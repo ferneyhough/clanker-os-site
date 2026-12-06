@@ -269,7 +269,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-1752";
+var CK_BUILD="v20261206-1805";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -892,15 +892,94 @@ SCREENS.media={title:"VOD",html:function(){
 }};
 /* ================= Streams ================= */
 SCREENS.streams={title:"Streams",html:function(){
-  return head("Streams","Click for sources & playback.")+
-  '<div class="grid g2">'+
-  '<div class="panel"><h3>Available streams</h3>'+
-  '<div class="listrow"><img class="poster" src="https://archive.org/services/img/charade-1963-4k" alt=""><div class="grow"><b>Charade (1963)</b><small>Click for sources &amp; playback</small></div><button class="btn small primary" data-go="media">Open in app</button></div>'+
-  '<div class="listrow"><div class="grow"><b>Live TV</b><small>'+GUIDE.length+' channels on the Canadian wire</small></div><button class="btn small primary" data-go="guide">Open in app</button></div>'+
-  '<div class="listrow"><div class="grow"><b>Sports</b><small>Live scores &amp; sports channels</small></div><button class="btn small primary" data-go="sports">Open in app</button></div></div>'+
-  '<div class="panel"><h3>Providers</h3><p class="small">In the full app, your services sit here with their sources. In this demo the free wires stand in — and they really play:</p>'+
-  '<button class="chip" data-go="guide">Live Guide — free TV wire</button><button class="chip" data-go="media">VOD — public domain shelf</button><button class="chip" data-go="radio">Radio — live stations</button><button class="chip" data-go="sports">Sports — live scores &amp; channels</button></div>'+
-  '</div>';
+  /* Mirrors his StreamsPage (fix-pack X6 layout): featured hero strip,
+     Providers strip, Popular Movies and Popular Series poster rails,
+     and a detail sheet with stream rows. Content is live: series from
+     TVMaze (posters, ratings, genres), movies from the Internet Archive
+     feature films (posters, years, ratings) — the demo's stand-in for
+     his guide catalog, and the movies actually play. */
+  var h='<div id="strwrap">';
+  h+='<div class="panel" id="strload"><p class="small">Loading the streaming catalogue…</p></div>';
+  h+='<section id="strhero" style="display:none"><div class="row" id="strherorow" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px"></div></section>';
+  h+='<section><div class="row" style="margin:14px 0 8px"><h3 style="color:#38bdf8;margin:0">Providers</h3><span class="small">| View All</span></div><div class="row" id="strprov" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px"></div></section>';
+  h+='<section id="strmovies" style="display:none"><div class="row" style="margin:14px 0 8px"><h3 style="color:#fb923c;margin:0">Popular Movies</h3><span class="small">| View All</span></div><div class="row" id="strmovierow" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px;align-items:flex-start"></div></section>';
+  h+='<section id="strseries" style="display:none"><div class="row" style="margin:14px 0 8px"><h3 style="color:#22d3ee;margin:0">Popular Series</h3><span class="small">| View All</span></div><div class="row" id="strseriesrow" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px;align-items:flex-start"></div></section>';
+  h+='<p class="small">In the app, the catalogue and the stream rows come from Clanker\'s own guide service. Here the series come from TVMaze and the movies from the Internet Archive — real posters, real ratings, and the movies play in the app\'s player.</p>';
+  h+='</div>';
+  h+='<div id="strsheet" style="display:none;position:fixed;inset:0;z-index:80"><div id="strsheetbg" style="position:absolute;inset:0;background:rgba(0,0,0,.7)"></div><div class="panel" style="position:absolute;top:0;right:0;bottom:0;width:500px;max-width:94vw;overflow-y:auto;margin:0;border-radius:0" id="strsheetbody"></div></div>';
+  return h;
+},init:function(){
+  var PROVIDERS=[
+    ["Prime Video","#00a8e1","https://www.primevideo.com",1],["Pluto TV","#141414","https://pluto.tv",1],["Tubi","#fa382f","https://tubitv.com",1],
+    ["Plex","#e5a00d","https://watch.plex.tv",0],["The Roku Channel","#662d91","https://therokuchannel.roku.com",0],["YouTube","#ff0000","https://www.youtube.com",0],
+    ["Internet Archive","#2e7d4f","https://archive.org/details/movies",0],["CBC Gem","#d52b1e","https://gem.cbc.ca",0],["CTV","#0057a8","https://www.ctv.ca",0],["Global TV","#f26522","https://www.globaltv.com",0]
+  ];
+  $("#strprov").innerHTML=PROVIDERS.map(function(p){
+    return '<a href="'+p[2]+'" target="_blank" rel="noopener" '+(p[3]?'data-ext ':'')+'title="'+esc(p[0])+'" style="flex:0 0 auto;width:96px;height:96px;border-radius:12px;background:'+p[1]+';color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:12px;padding:8px;text-decoration:none">'+esc(p[0])+'</a>';
+  }).join("");
+  var MOVIES=[], SERIES=[];
+  function badge(r){ return r?'<span style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,.65);border:1px solid rgba(255,217,138,.4);color:#ffd98a;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700">★ '+r+'</span>':"" }
+  function posterCard(it,rail){
+    var art=it.poster||"";
+    return '<div data-str="'+rail+':'+it.idx+'" style="flex:0 0 auto;width:160px;cursor:pointer"><div style="position:relative;aspect-ratio:2/3;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#101826">'+(art?'<img src="'+esc(art)+'" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover">':'<div style="height:100%;display:flex;align-items:center;justify-content:center;padding:10px;text-align:center" class="small">'+esc(it.name)+'</div>')+badge(it.rating)+'</div><div style="margin-top:6px;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(it.name)+'</div><div class="small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(it.sub||"")+'</div></div>';
+  }
+  function heroTile(it){
+    var art=it.backdrop||it.poster||"";
+    return '<div data-str="movie:'+it.idx+'" style="flex:0 0 auto;width:336px;height:176px;position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);cursor:pointer;background:linear-gradient(120deg,#101826,#0a0d13)">'+(art?'<img src="'+esc(art)+'" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">':"")+'<div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.85),transparent)">'+'</div>'+badge(it.rating)+'<div style="position:absolute;left:16px;right:16px;bottom:30px;font-weight:700;color:#fff;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(it.name)+'</div><div style="position:absolute;left:16px;right:16px;bottom:12px;font-size:11px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(it.genres||"")+'</div></div>';
+  }
+  function openSheet(rail,idx){
+    var it=(rail==="movie"?MOVIES:SERIES)[idx]; if(!it)return;
+    var sh=$("#strsheet"), body=$("#strsheetbody");
+    var art=it.backdrop||it.poster||"";
+    var streamsHtml="";
+    if(rail==="movie"){
+      streamsHtml='<div class="listrow"><div class="grow"><b>Internet Archive</b><small>Public domain feature · plays in the app player</small></div><button class="btn small primary" id="strplay">▶ Play</button></div>';
+    } else {
+      streamsHtml='<p class="small">No free stream for this one in the demo. In the app, this sheet lists the real stream rows Clanker finds — quality, size, seeders — each with its own Play.</p>'+(it.official?'<div class="listrow"><div class="grow"><b>'+esc(it.name)+' — official site</b><small>Opens on the show\'s own site</small></div><a class="btn small" href="'+esc(it.official)+'" target="_blank" rel="noopener">Open</a></div>':"");
+    }
+    body.innerHTML='<div style="position:relative;height:220px;margin:-16px -16px 0">'+(art?'<img src="'+esc(art)+'" style="width:100%;height:100%;object-fit:cover">':'<div style="height:100%;background:linear-gradient(120deg,#101826,#0a0d13)"></div>')+'<button class="btn small" id="strclose" style="position:absolute;top:12px;right:12px">✕</button></div>'+
+    '<h2 style="margin:14px 0 8px">'+esc(it.name)+'</h2>'+
+    '<div class="row">'+(it.year?'<span class="tag">'+esc(it.year)+'</span>':"")+(it.rating?'<span class="tag" style="color:#ffd98a">★ '+it.rating+(rail==="movie"?" / 5":"")+'</span>':"")+(it.genres?esc(it.genres).split("·").slice(0,3).map(function(g){return '<span class="tag">'+g.trim()+'</span>'}).join(""):"")+'<span class="tag">'+rail.toUpperCase()+'</span></div>'+
+    (it.desc?'<p style="margin-top:12px">'+it.desc+'</p>':"")+
+    '<h3 style="margin-top:16px">Available streams</h3>'+streamsHtml;
+    sh.style.display="";
+    $("#strclose").addEventListener("click",function(){ sh.style.display="none" });
+    $("#strsheetbg").addEventListener("click",function(){ sh.style.display="none" });
+    var pb=$("#strplay");
+    if(pb)pb.addEventListener("click",function(){ sh.style.display="none"; playMedia(it.name,it.url,"vod") });
+  }
+  document.addEventListener("click",function(e){
+    var el=e.target.closest?e.target.closest("[data-str]"):null; if(!el)return;
+    var parts=el.getAttribute("data-str").split(":"); openSheet(parts[0],+parts[1]);
+  });
+  function stripTags(s){ var d=document.createElement("div"); d.innerHTML=s||""; return (d.textContent||"").trim() }
+  /* series — TVMaze, sorted by rating */
+  fetch("https://api.tvmaze.com/shows?page=0").then(function(r){return r.json()}).then(function(d){
+    var list=d.filter(function(s){ return s.image && s.rating && s.rating.average }).sort(function(a,b){ return b.rating.average-a.rating.average }).slice(0,20);
+    SERIES=list.map(function(s,i){ return {idx:i, name:s.name, poster:s.image.original||s.image.medium, backdrop:s.image.original||s.image.medium, rating:s.rating.average.toFixed(1), year:(s.premiered||"").slice(0,4), genres:(s.genres||[]).join(" · "), sub:((s.premiered||"").slice(0,4))+" · "+(s.genres||[]).slice(0,2).join(" · "), desc:stripTags(s.summary), official:s.officialSite||""} });
+    if(SERIES.length){ $("#strseriesrow").innerHTML=SERIES.map(function(it){ return posterCard(it,"series") }).join(""); $("#strseries").style.display="" }
+  }).catch(function(){});
+  /* movies — Internet Archive feature films, best rated first */
+  var q="mediatype:movies AND collection:feature_films AND avg_rating:[4 TO 5]";
+  var url="https://archive.org/advancedsearch.php?q="+encodeURIComponent(q)+"&fl[]=identifier&fl[]=title&fl[]=year&fl[]=avg_rating&fl[]=description&fl[]=genre&sort[]=avg_rating desc&rows=25&output=json";
+  fetch(url).then(function(r){return r.json()}).then(function(d){
+    var docs=(d.response&&d.response.docs)||[];
+    MOVIES=docs.map(function(m,i){ return {idx:i, name:m.title, poster:"https://archive.org/services/img/"+m.identifier, backdrop:"https://archive.org/services/img/"+m.identifier, rating:m.avg_rating?Number(m.avg_rating).toFixed(1):"", year:m.year||"", genres:(m.genre||[]).slice(0,3).join(" · "), sub:(m.year||"")+" · "+(m.genre||[]).slice(0,2).join(" · "), desc:stripTags(m.description||"").slice(0,600), url:"https://archive.org/download/"+m.identifier} });
+    /* resolve a playable file for each of the first 12 via metadata */
+    MOVIES.slice(0,12).forEach(function(m){
+      fetch("https://archive.org/metadata/"+docs[m.idx].identifier).then(function(r){return r.json()}).then(function(md){
+        var files=(md.files||[]).filter(function(f){ return /\.mp4$/i.test(f.name) && !/_ia\.mp4$/i.test(f.name) });
+        files.sort(function(a,b){ return (a.size||0)-(b.size||0) });
+        var mid=files[Math.min(1,files.length-1)]||files[0];
+        if(mid) m.url="https://archive.org/download/"+docs[m.idx].identifier+"/"+encodeURIComponent(mid.name);
+      }).catch(function(){});
+    });
+    if(MOVIES.length){
+      $("#strmovierow").innerHTML=MOVIES.map(function(it){ return posterCard(it,"movie") }).join(""); $("#strmovies").style.display="";
+      $("#strherorow").innerHTML=MOVIES.slice(0,5).map(heroTile).join(""); $("#strhero").style.display="";
+    }
+    $("#strload").style.display="none";
+  }).catch(function(){ $("#strload").innerHTML='<p class="small">Could not load the streaming catalogue — the movie wire didn\'t answer. The rest of the demo still works.</p>' });
 }};
 
 /* ================= Sports ================= */
@@ -2564,42 +2643,249 @@ function mirrorScreen(title,sub,panels){
   }};
 }
 SCREENS.datasources=SCREENS.files;
-SCREENS.family=mirrorScreen("Family Tree","local only · living people private · dossiers are living pages",[
- ["Dossier","Pick a person to open their dossier. Summary — written from the records below. No one yet — add a person or import a GEDCOM (in the app, on the PC, where the tree lives)."],
- ["Timeline","No dated records yet — gaps stay visible as gaps."],
- ["Pictures & media","The person's pictures and media, attached to the dossier."],
- ["Documents","The person's documents, attached to the dossier."],
- ["Sources","No sources recorded — every fact here is lead-grade until one is attached. PROVEN and LEAD are kept apart, always."],
- ["Leads to check","Leads wait here until a source promotes them."]]);
-SCREENS.canada=mirrorScreen("Canada","Canadian sources, built in — Statistics Canada, Environment Canada, Library and Archives Canada, Nova Scotia Archives.",[
- ["Ask Canada","Ask against the Canadian sources on the PC — the answer comes from the records, not from memory."],
- ["Home Ground — 2021 Census","The home-ground census picture, from Statistics Canada's free WDS."],
- ["Environment Canada — alerts","Weather alerts for home ground. Alert content is never altered — it runs exactly as Environment Canada issues it."],
- ["StatCan release calendar","No releases tracked. (In the app, the calendar fills from StatCan's release schedule.)"]]);
-SCREENS.records=mirrorScreen("Records","Collections of records — kept on the PC, scanned from the project.",[
- ["Collections","Record collections live here, one shelf per kind."],
- ["All records","Every record across the collections."],
- ["Scan project","Scan project — the app walks the project and files what it finds as records."]]);
-SCREENS.archives=mirrorScreen("Archives","7-Zip engine · parity backups · disc images — all local",[
- ["Create / inspect archive","Archives are made and inspected locally, with the 7-Zip engine."],
- ["Parity backup","Parity backups keep the archives repairable."],
- ["Disc images","No disc images found. (On the PC, the scan looks where you point it — F:\\ by default.)"]]);
+SCREENS.family={title:"Family Tree",html:function(){
+  /* His FamilyPage, working: person list with living?/private chips,
+     a dossier per person — summary written from the records, timeline
+     with PROVEN/LEAD chips, sources, leads strip, the free-source hunt
+     list — plus Add person and real GEDCOM export/import. Local only:
+     everything lives in this browser's storage, nothing is published,
+     and the seeded people are Jef's own family as he gave them.
+     Facts without a source attached stay LEAD — that is his rule. */
+  var h=head("Family Tree","local only · living people private · dossiers are living pages");
+  h+='<div class="row" style="margin-bottom:10px"><input type="text" id="famnew" placeholder="Add a person…" style="width:200px"><button class="btn small primary" id="famadd">＋ Add</button><label class="btn small" for="famimp">⬆ Import GEDCOM</label><input type="file" id="famimp" accept=".ged,.gedcom,.txt" style="display:none"><button class="btn small" id="famexp">⬇ Export GEDCOM</button><span class="tag" id="famst"></span></div>';
+  h+='<div style="display:flex;gap:0;align-items:stretch"><div id="famlist" style="width:250px;flex:0 0 auto;border:1px solid var(--line);border-radius:12px;overflow:hidden"></div><div id="famdoss" style="flex:1;min-width:0;padding:4px 0 0 16px"><p class="small">Pick a person to open their dossier.</p></div></div>';
+  return h;
+},init:function(){
+  var SEED=[
+    {id:"elsie",name:"Elsie Ferneyhough",rel:"Oldest known Ferneyhough ancestor — the anchor of the tree",living:0,priv:0,
+     timeline:[["~1816","Born — Nova Scotia","event",0]],
+     sources:[],leads:["Born around 1816 in Nova Scotia — unproven family knowledge, no source attached yet.","A Ferneyhough grocery store once existed — Cape Breton is the working guess."],
+     summary:""},
+    {id:"jim",name:"James “Jim” Ferneyhough",rel:"Jef's grandfather — “papa” · Sydney Mines family",living:0,priv:0,
+     timeline:[["1950–53","Korean War service — veteran","event",0]],
+     sources:[],leads:["Service record to pull from Library and Archives Canada — would move the war service to PROVEN."],
+     summary:""},
+    {id:"cedella",name:"Cedella",rel:"Jef's grandmother — named alongside papa Jim",living:0,priv:0,timeline:[],sources:[],leads:[],summary:""},
+    {id:"ken",name:"Ken Ferneyhough",rel:"Jef's father — one of the people he has lost; Clanker is built in his memory",living:0,priv:0,timeline:[],sources:[],leads:[],summary:""},
+    {id:"gary",name:"Gary Ferneyhough",rel:"Jef's uncle — died when Ken was still a kid",living:0,priv:0,timeline:[],sources:[],leads:[],summary:""},
+    {id:"donna",name:"Donna",rel:"Jef's aunt",living:0,priv:0,timeline:[],sources:[],leads:["Which side of the family — not yet confirmed."],summary:""},
+    {id:"irene",name:"Irene Bradley",rel:"Jef's great-aunt",living:0,priv:0,timeline:[],sources:[],leads:["Connection to the Ferneyhough line — unconfirmed."],summary:""},
+    {id:"jef",name:"Jeff “Jef” Ferneyhough",rel:"Jef himself — St. Thomas, Ontario · originally from Sydney Mines, Cape Breton",living:1,priv:1,timeline:[],sources:[],leads:[],summary:""},
+    {id:"linc",name:"Lincoln “Linc” Ferneyhough",rel:"Jef's nephew — one of his anchors; Clanker is a legacy piece for him",living:1,priv:1,timeline:[],sources:[],leads:[],summary:""},
+    {id:"mom",name:"Mom",rel:"Jef's mom — likes coloring and diamond art",living:1,priv:1,timeline:[],sources:[],leads:[],summary:""},
+    {id:"gord",name:"Gord",rel:"Jef's stepdad — huge Leafs fan",living:1,priv:1,timeline:[],sources:[],leads:[],summary:""}
+  ];
+  var CHECKLIST=[
+    ["Nova Scotia Archives","Vital statistics + Cape Breton records, free online","Start with Sydney Mines — Jim, Cedella and the store lead all point there."],
+    ["Library and Archives Canada","Census returns + military service files, free","Jim's Korean War service file is the first pull — it turns a lead into a proof."],
+    ["FamilySearch","Free account — Nova Scotia church and civil records","Good for Elsie's generation (~1816) where civil records run thin."],
+    ["Statistics Canada","Historical census tables, free","Confirms households decade by decade once names and places are pinned."]
+  ];
+  var people=store("family");
+  if(!people||!people.length){ people=SEED; store("family",people) }
+  var sel=null;
+  function save(){ store("family",people) }
+  function renderList(){
+    $("#famst").textContent=people.length+" people · local only";
+    $("#famlist").innerHTML=people.map(function(p){
+      return '<button data-famp="'+p.id+'" style="display:block;width:100%;text-align:left;padding:9px 12px;background:'+(sel===p.id?"var(--glass2)":"transparent")+';border:none;border-bottom:1px solid var(--line);color:var(--ink);cursor:pointer"><span>'+esc(p.name)+'</span>'+(p.living?' <span class="tag" style="font-size:9px">living?</span>':"")+(p.priv?' <span class="tag warn" style="font-size:9px">private</span>':"")+'</button>';
+    }).join("")||'<p class="small" style="padding:12px">No one yet — add a person or import a GEDCOM.</p>';
+    $$("[data-famp]").forEach(function(b){ b.addEventListener("click",function(){ sel=b.getAttribute("data-famp"); renderList(); renderDossier() }) });
+  }
+  function renderDossier(){
+    var p=people.filter(function(x){return x.id===sel})[0]; var box=$("#famdoss"); if(!p){ box.innerHTML='<p class="small">Pick a person to open their dossier.</p>'; return }
+    var h='<div class="row"><div class="grow"><h3 style="margin:0">'+esc(p.name)+'</h3><p class="small">'+esc(p.rel||"")+(p.living?" · possibly living":"")+'</p></div><button class="btn small" id="famsum">✨ '+(p.summary?"Re-summarise":"Write summary")+'</button></div>';
+    if(p.summary) h+='<div class="panel"><h3>Summary — written from the records below</h3><p>'+esc(p.summary)+'</p></div>';
+    else h+='<p class="small">No summary yet — Write summary builds one from the records on this page, nothing invented.</p>';
+    h+='<div class="panel"><h3>Timeline</h3>';
+    if(!p.timeline||!p.timeline.length) h+='<p class="small">No dated records yet — gaps stay visible as gaps.</p>';
+    (p.timeline||[]).forEach(function(t){
+      h+='<div class="row" style="margin:4px 0"><span class="small" style="width:110px;flex:0 0 auto;font-family:var(--mono)">'+esc(t[0]||"—")+'</span><span class="grow">'+esc(t[1])+'</span>'+(t[2]==="event"?'<span class="tag '+(t[3]?"ok":"warn")+'">'+(t[3]?"PROVEN":"LEAD")+'</span>':"")+'</div>';
+    });
+    h+='</div>';
+    h+='<div class="panel"><h3>Sources ('+(p.sources?p.sources.length:0)+')</h3>';
+    if(!p.sources||!p.sources.length) h+='<p class="small">No sources recorded — every fact here is lead-grade until one is attached.</p>';
+    (p.sources||[]).forEach(function(s){ h+='<div class="listrow"><div class="grow"><b>'+esc(s[0])+'</b><small>'+esc(s[1])+'</small></div></div>' });
+    h+='</div>';
+    if(p.leads&&p.leads.length){
+      h+='<div class="panel" style="border-color:rgba(255,180,84,.5)"><h3 style="color:var(--gold)">Leads to check ('+p.leads.length+')</h3>'+p.leads.map(function(l){ return '<p class="small">• '+esc(l)+'</p>' }).join("")+'</div>';
+    }
+    h+='<div class="panel"><h3>Free-source hunt list</h3>'+CHECKLIST.map(function(c){ return '<div class="listrow"><div class="grow"><b>'+esc(c[0])+'</b><small>'+esc(c[1])+' — '+esc(c[2])+'</small></div></div>' }).join("")+'</div>';
+    box.innerHTML=h;
+    var sb=$("#famsum");
+    if(sb)sb.addEventListener("click",function(){
+      var lines=[p.name+". "+(p.rel||"")];
+      (p.timeline||[]).forEach(function(t){ lines.push(t[0]+": "+t[1]+" ("+(t[3]?"proven":"lead — no source yet")+")") });
+      if(p.leads&&p.leads.length)lines.push("Open leads: "+p.leads.join(" "));
+      if(!p.sources||!p.sources.length)lines.push("No sources attached yet — treat every fact as lead-grade.");
+      p.summary=lines.join(" "); save(); renderDossier();
+    });
+  }
+  renderList();
+  $("#famadd").addEventListener("click",function(){
+    var n=($("#famnew").value||"").trim(); if(!n)return;
+    people.push({id:"p"+Date.now(),name:n,rel:"",living:1,priv:1,timeline:[],sources:[],leads:[],summary:""});
+    $("#famnew").value=""; save(); renderList();
+  });
+  $("#famexp").addEventListener("click",function(){
+    var out="0 HEAD\n1 SOURC Clanker Demo\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n";
+    people.forEach(function(p,i){ out+="0 @I"+(i+1)+"@ INDI\n1 NAME "+p.name.replace(/[“”]/g,'"')+"\n"; if(p.rel)out+="1 NOTE "+p.rel+"\n" });
+    out+="0 TRLR\n";
+    var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([out],{type:"text/plain"})); a.download="family.gedcom"; a.click();
+    logAct("Family GEDCOM exported");
+  });
+  $("#famimp").addEventListener("change",function(){
+    var f=this.files&&this.files[0]; if(!f)return;
+    f.text().then(function(t){
+      var names=[]; t.split(/\r?\n/).forEach(function(l){ var m=l.match(/^1 NAME (.+)$/); if(m)names.push(m[1].replace(/\//g,"").trim()) });
+      var added=0;
+      names.forEach(function(n){ if(n&&!people.some(function(p){return p.name===n})){ people.push({id:"p"+Date.now()+added,name:n,rel:"Imported from GEDCOM",living:0,priv:0,timeline:[],sources:[],leads:[],summary:""}); added++ } });
+      save(); renderList(); $("#famst").textContent="Imported "+added+" people from "+f.name;
+    });
+  });
+}};
+SCREENS.canada={title:"Canada",html:function(){
+  var h=head("Canada","Canadian sources, built in — Statistics Canada, Environment Canada, Library and Archives Canada, Nova Scotia Archives.");
+  h+='<div class="panel"><h3>St. Thomas — right now</h3><p class="small" id="canwx">Pulling the weather wire…</p><p class="small">Alerts are Environment Canada\'s word, never altered — <a href="https://weather.gc.ca/en/location/index.html?coords=42.779,-81.183" target="_blank" rel="noopener">the official St. Thomas page</a> carries them.</p></div>';
+  h+='<div class="panel"><h3>Ask Canada</h3><div class="row"><input type="text" id="canq" placeholder="Ask about a Canadian service, benefit, record…" style="flex:1;min-width:200px"><button class="btn primary" id="canqgo">Search Canada.ca</button></div><p class="small">Searches the government\'s own site. It opens in its own tab — Canada.ca won\'t sit inside another app.</p></div>';
+  h+='<div class="panel"><h3>The sources</h3>'+
+  '<div class="listrow"><div class="grow"><b>Statistics Canada</b><small>Census and data tables — free</small></div><a class="btn small" href="https://www150.statcan.gc.ca" target="_blank" rel="noopener">Open</a></div>'+
+  '<div class="listrow"><div class="grow"><b>Environment Canada</b><small>Weather and alerts — the St. Thomas page</small></div><a class="btn small" href="https://weather.gc.ca/en/location/index.html?coords=42.779,-81.183" target="_blank" rel="noopener">Open</a></div>'+
+  '<div class="listrow"><div class="grow"><b>Library and Archives Canada</b><small>Census returns, military files, genealogy — free</small></div><a class="btn small" href="https://library-archives.canada.ca" target="_blank" rel="noopener">Open</a></div>'+
+  '<div class="listrow"><div class="grow"><b>Nova Scotia Archives</b><small>Vital statistics and Cape Breton records — free</small></div><a class="btn small" href="https://archives.novascotia.ca" target="_blank" rel="noopener">Open</a></div></div>';
+  h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+  return h;
+},init:function(){
+  fetch("https://api.open-meteo.com/v1/forecast?latitude=42.78&longitude=-81.18&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=America%2FToronto").then(function(r){return r.json()}).then(function(d){
+    var c=d.current, codes={0:"Clear",1:"Mainly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Fog",51:"Light drizzle",53:"Drizzle",55:"Drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",71:"Light snow",73:"Snow",75:"Heavy snow",80:"Showers",81:"Showers",82:"Heavy showers",95:"Thunderstorm"};
+    $("#canwx").innerHTML="<b>"+Math.round(c.temperature_2m)+"°C</b> · "+(codes[c.weather_code]||"—")+" · wind "+Math.round(c.wind_speed_10m)+" km/h · today "+Math.round(d.daily.temperature_2m_min[0])+"° to "+Math.round(d.daily.temperature_2m_max[0])+"°";
+  }).catch(function(){ $("#canwx").textContent="The weather wire didn't answer — the official page link below always works." });
+  $("#canqgo").addEventListener("click",function(){
+    var q=($("#canq").value||"").trim(); if(!q)return;
+    window.open("https://www.google.com/search?q=site%3Acanada.ca+"+encodeURIComponent(q),"_blank","noopener");
+  });
+}};
+SCREENS.records={title:"Records",html:function(){
+  var h=head("Records","Collections of records — kept right here in this browser, on this device.");
+  h+='<div class="panel"><div class="row"><input type="text" id="rect" placeholder="Record title" style="flex:1;min-width:160px"><input type="text" id="reck" placeholder="Kind (bill, letter, result…)" style="width:180px"><input type="text" id="recn" placeholder="Note" style="flex:1;min-width:160px"><button class="btn primary" id="recadd">＋ Add record</button></div><div class="row" style="margin-top:8px"><input type="text" id="recq" placeholder="Search records…" style="flex:1;min-width:160px"><span class="tag" id="recn2"></span></div><div id="reclist" style="margin-top:10px"></div></div>';
+  h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+  return h;
+},init:function(){
+  function render(){
+    var q=(($("#recq")||{}).value||"").toLowerCase();
+    var rows=(store("records")||[]).filter(function(r){ return !q||(r.t+" "+r.k+" "+r.n).toLowerCase().indexOf(q)>=0 });
+    $("#recn2").textContent=rows.length+" records";
+    $("#reclist").innerHTML=rows.map(function(r){
+      var i=(store("records")||[]).indexOf(r);
+      return '<div class="listrow"><div class="grow"><b>'+esc(r.t)+'</b><small>'+esc(r.k)+(r.n?" · "+esc(r.n):"")+'</small></div><span class="small">'+esc(r.d||"")+'</span><button class="btn small" data-recdel="'+i+'">Delete</button></div>';
+    }).join("")||'<p class="small">No records yet — add the first one above.</p>';
+    $$("[data-recdel]").forEach(function(b){ b.addEventListener("click",function(){ var a=store("records")||[]; a.splice(+b.getAttribute("data-recdel"),1); store("records",a); render() }) });
+  }
+  render();
+  $("#recq").addEventListener("input",render);
+  $("#recadd").addEventListener("click",function(){
+    var t=($("#rect").value||"").trim(); if(!t)return;
+    var a=store("records")||[]; a.push({t:t,k:($("#reck").value||"").trim()||"record",n:($("#recn").value||"").trim(),d:new Date().toLocaleDateString()}); store("records",a);
+    $("#rect").value=""; $("#reck").value=""; $("#recn").value=""; render();
+  });
+}};
+SCREENS.archives={title:"Archives",html:function(){
+  var h=head("Archives","Make a real .zip right in the browser, and fingerprint any file with SHA-256 — all local, nothing uploaded.");
+  h+='<div class="panel"><h3>Make a .zip</h3><div class="row"><label class="btn small primary" for="zipfiles">📁 Pick files</label><input type="file" id="zipfiles" multiple style="display:none"><span class="small" id="zipn">No files picked</span><button class="btn primary" id="zipgo" disabled>Build the .zip</button></div><div id="zipout" style="margin-top:8px"></div></div>';
+  h+='<div class="panel"><h3>File fingerprint (SHA-256)</h3><div class="row"><label class="btn small" for="hashfile">Pick a file</label><input type="file" id="hashfile" style="display:none"><span class="small" id="hashn"></span></div><p class="small" id="hashout" style="word-break:break-all"></p></div>';
+  h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+  return h;
+},init:function(){
+  var picked=[];
+  $("#zipfiles").addEventListener("change",function(){ picked=Array.prototype.slice.call(this.files||[]); $("#zipn").textContent=picked.length?picked.length+" files picked":"No files picked"; $("#zipgo").disabled=!picked.length; $("#zipout").innerHTML="" });
+  $("#zipgo").addEventListener("click",function(){
+    buildZip(picked).then(function(blob){
+      var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="clanker-archive.zip";
+      $("#zipout").innerHTML='<p class="small">Built — '+(blob.size/1024).toFixed(1)+' KB, '+picked.length+' files.</p>'; a.click(); logAct("Zip built in Archives");
+    }).catch(function(){ $("#zipout").innerHTML='<p class="small">The zip build hit a snag — try fewer or smaller files.</p>' });
+  });
+  $("#hashfile").addEventListener("change",function(){
+    var f=this.files&&this.files[0]; if(!f)return;
+    $("#hashn").textContent=f.name+" · "+(f.size/1024).toFixed(1)+" KB";
+    f.arrayBuffer().then(function(buf){ return crypto.subtle.digest("SHA-256",buf) }).then(function(h){
+      $("#hashout").textContent=Array.prototype.map.call(new Uint8Array(h),function(b){ return ("0"+b.toString(16)).slice(-2) }).join("");
+    });
+  });
+  function crc32(buf){
+    var table=crc32.t; if(!table){ table=[]; for(var n=0;n<256;n++){ var c=n; for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1; table.push(c>>>0) } crc32.t=table }
+    var crc=0xFFFFFFFF; for(var i=0;i<buf.length;i++)crc=table[(crc^buf[i])&0xFF]^(crc>>>8); return (crc^0xFFFFFFFF)>>>0;
+  }
+  function buildZip(files){
+    var enc=new TextEncoder();
+    return Promise.all(files.map(function(f){ return f.arrayBuffer().then(function(b){ return {name:f.name,data:new Uint8Array(b)} }) })).then(function(items){
+      var chunks=[], central=[], offset=0;
+      function u16(v){ return [v&255,(v>>8)&255] } function u32(v){ return [v&255,(v>>8)&255,(v>>16)&255,(v>>24)&255] }
+      items.forEach(function(it){
+        var nb=enc.encode(it.name), crc=crc32(it.data);
+        var local=new Uint8Array([].concat(u32(0x04034b50),u16(20),u16(0x0800),u16(0),u16(0),u16(0),u32(crc),u32(it.data.length),u32(it.data.length),u16(nb.length),u16(0)));
+        chunks.push(local,nb,it.data);
+        var cen=new Uint8Array([].concat(u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(0),u16(0),u16(0),u32(crc),u32(it.data.length),u32(it.data.length),u16(nb.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset)));
+        central.push(cen,nb);
+        offset+=local.length+nb.length+it.data.length;
+      });
+      var csize=central.reduce(function(a,c){ return a+c.length },0);
+      var end=new Uint8Array([].concat(u32(0x06054b50),u16(0),u16(0),u16(items.length),u16(items.length),u32(csize),u32(offset),u16(0)));
+      return new Blob(chunks.concat(central,[end]),{type:"application/zip"});
+    });
+  }
+}};
 SCREENS.modes=mirrorScreen("Modes","Fifteen modes, full-auto switching — every rule rides with its mode, and a build that lands modeless is unfinished.",[
  ["The modes","Default (Presence) · GAME · MEDIA · CREATE-PICS · CREATE-VIDS · CREATE-3D · PROJECT · MINING · INVESTMENT · APP BUILD · CODE · SALES · SEARCH · MEMORY · MODS. The thinking layer runs in its set order: Presence \u2192 Away sense \u2192 NOTICE \u2192 Memory Mode \u2192 Brain routing \u2192 Verifier \u2192 Second brain."],
  ["Owner tier override","Owner tier override: the owner's word outranks a mode's defaults, and the override is what's kept."],
  ["Mode events","no mode events yet — switches and flags land here as they happen. Nothing worth flagging."]]);
-SCREENS.grab=mirrorScreen("Grab","Downloads, watched by Clanker — what a link becomes is checked before it lands.",[
- ["Active","Downloads in flight show here, with their state."],
- ["Recent jobs","Finished and failed grabs, in order."],
- ["Downloaded files","What landed, where it landed — downloads through Clanker's browser arrive on Clanker's side, hash-checked."]]);
-SCREENS.phones=mirrorScreen("Phones","Your phones and the small trackers that ride along.",[
- ["Your phones","The phones Clanker knows — the paired handset is the one that matters."],
- ["Item trackers","Trackers and where they last showed."],
- ["Phone states","Charge, reachability, state — read on the PC side."],
- ["Battery reminders","Battery reminders land before a phone dies, not after."]]);
-SCREENS.librarian=mirrorScreen("Librarian","The library, indexed — roots you name, searched from one place.",[
- ["Indexed roots","none — add folders to index. Index (with embeddings) or Index (metadata only) — your pick per root."],
- ["Search","No hits. Index some roots first, or try a kind chip."]]);
+SCREENS.grab={title:"Grab",html:function(){
+  var h=head("Grab","Downloads, watched by Clanker — paste a link and it lands here first, so what it is gets a look before it becomes a file on the machine.");
+  h+='<div class="panel"><div class="row"><input type="text" id="graburl" placeholder="https://…/file.zip" style="flex:1;min-width:220px"><button class="btn primary" id="grabadd">＋ Watch this link</button></div><div id="grablist" style="margin-top:10px"></div></div>';
+  h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+  return h;
+},init:function(){
+  function kindOf(u){ var m=u.split("?")[0].match(/\.([a-z0-9]{2,5})$/i); return m?m[1].toUpperCase()+" file":"web link" }
+  function render(){
+    var rows=store("grab")||[];
+    $("#grablist").innerHTML=rows.map(function(g,i){
+      return '<div class="listrow"><div class="grow"><b>'+esc(g.u.split("/").pop()||g.u)+'</b><small>'+esc(kindOf(g.u))+' · '+esc(g.u)+'</small></div><a class="btn small primary" href="'+esc(g.u)+'" download>Download</a><a class="btn small" href="'+esc(g.u)+'" target="_blank" rel="noopener">Open</a><button class="btn small" data-grabdel="'+i+'">Remove</button></div>';
+    }).join("")||'<p class="small">Nothing watched yet — paste a link above.</p>';
+    $$("[data-grabdel]").forEach(function(b){ b.addEventListener("click",function(){ var a=store("grab")||[]; a.splice(+b.getAttribute("data-grabdel"),1); store("grab",a); render() }) });
+  }
+  render();
+  $("#grabadd").addEventListener("click",function(){
+    var u=($("#graburl").value||"").trim(); if(!u)return;
+    var a=store("grab")||[]; a.push({u:u}); store("grab",a); $("#graburl").value=""; render();
+  });
+}};
+SCREENS.phones={title:"Phones",html:function(){
+  var h=head("Phones","Your phones and the small trackers that ride along.");
+  h+='<div class="panel"><h3>Find a lost phone</h3><div class="listrow"><div class="grow"><b>Google Find My Device</b><small>For an Android phone signed into Google</small></div><a class="btn small" href="https://www.google.com/android/find" target="_blank" rel="noopener" data-ext>Open</a></div><div class="listrow"><div class="grow"><b>Apple Find My</b><small>For an iPhone signed into iCloud</small></div><a class="btn small" href="https://www.icloud.com/find" target="_blank" rel="noopener" data-ext>Open</a></div><p class="small">Both open in their own tab — the phone companies won\'t let those pages sit inside another app.</p></div>';
+  h+='<div class="panel"><h3>How it works in the full app</h3><p class="small">On the PC, Clanker keeps the roster of your phones and trackers, watches battery and last-seen, and rings a phone from the desk. A web demo can\'t reach your phones — this page keeps the two finder doors above, which do work.</p></div>';
+  h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+  return h;
+}};
+SCREENS.librarian={title:"Librarian",html:function(){
+  var h=head("Librarian","The library, indexed — name the roots, index the files, search it all from one place. The index lives on this device; the files stay where they are.");
+  h+='<div class="panel"><div class="row"><label class="btn small primary" for="libfiles">📁 Index files</label><input type="file" id="libfiles" multiple style="display:none"><input type="text" id="libq" placeholder="Search the index…" style="flex:1;min-width:160px"><span class="tag" id="libn"></span></div><div id="liblist" style="margin-top:10px"></div></div>';
+  h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+  return h;
+},init:function(){
+  function render(){
+    var q=(($("#libq")||{}).value||"").toLowerCase();
+    var idx=store("libidx")||[];
+    var rows=idx.filter(function(f){ return !q||f.n.toLowerCase().indexOf(q)>=0 });
+    $("#libn").textContent=idx.length+" files indexed";
+    $("#liblist").innerHTML=rows.map(function(f){ return '<div class="listrow"><div class="grow"><b>'+esc(f.n)+'</b><small>'+esc(f.t||"file")+'</small></div><span class="small">'+(f.s/1024).toFixed(1)+' KB</span></div>' }).join("")||'<p class="small">'+(idx.length?"Nothing matches that search.":"Nothing indexed yet — pick files and they land in the index.")+'</p>';
+  }
+  render();
+  $("#libq").addEventListener("input",render);
+  $("#libfiles").addEventListener("change",function(){
+    var idx=store("libidx")||[];
+    for(var i=0;i<this.files.length;i++){ var f=this.files[i]; if(!idx.some(function(x){return x.n===f.name&&x.s===f.size}))idx.push({n:f.name,s:f.size,t:f.type||""}) }
+    store("libidx",idx); render();
+  });
+}};
 SCREENS.remaster=mirrorScreen("Job REMASTER","Disassemble \u2192 reassemble \u2192 rebrand. Mechanics and methods in; names, brands, art and proprietary code out. Rebuild must run clean with zero original-name hits.",[
  ["Step by step","Take it apart piece by piece, rebuild it working, then rebrand: takeable is mechanics, methods, open-source code and open-licence data; names, brands, art and characters stay behind. A rebrand needs a mapping — the full run auto-maps discovered brand candidates to the new brand."]]);
 SCREENS.apicat=mirrorScreen("API Catalogue","Pre-set free APIs per mode — no-key rows live now, key rows wait on your sign-in. Rows are leads until verified on first use.",[
@@ -2607,14 +2893,47 @@ SCREENS.apicat=mirrorScreen("API Catalogue","Pre-set free APIs per mode — no-k
  ["What's an API?","An API is a door a service leaves open on purpose: a program knocks with a key, asks a tidy question, and gets a tidy answer back. Every live thing in this demo comes through a door like that."]]);
 SCREENS.musictrainer=mirrorScreen("Music trainer","Ear training, in steps — hear it, name it, check it.",[
  ["Exercises","Note and interval exercises, one at a time. Restart exercise — the trainer keeps the streak on the PC."]]);
-SCREENS.documents=mirrorScreen("Documents","The document shelf — what Clanker has written, read and kept, on the PC.",[
- ["Documents","Documents live with the projects on the PC (F: drive). A web page doesn't hold them — this page is the shelf they'd sit on."]]);
+SCREENS.documents={title:"Documents",html:function(){
+  var h=head("Documents","The document shelf — write it here, keep it here, take it with you as a file.");
+  h+='<div class="panel"><div class="row"><input type="text" id="doct" placeholder="Document title" style="flex:1;min-width:180px"><button class="btn primary" id="docnew">＋ New document</button></div><div id="doclist" style="margin-top:10px"></div><div id="docedit" style="margin-top:10px"></div></div>';
+  h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+  return h;
+},init:function(){
+  var openId=null;
+  function render(){
+    var docs=store("docs2")||[];
+    $("#doclist").innerHTML=docs.map(function(d,i){
+      return '<div class="listrow"><div class="grow"><b>'+esc(d.t)+'</b><small>'+esc((d.body||"").slice(0,60))+'…</small></div><button class="btn small" data-docopen="'+i+'">Open</button><button class="btn small" data-docdl="'+i+'">Download</button><button class="btn small" data-docdel="'+i+'">Delete</button></div>';
+    }).join("")||'<p class="small">No documents yet — write the first one.</p>';
+    $$("[data-docopen]").forEach(function(b){ b.addEventListener("click",function(){ openId=+b.getAttribute("data-docopen"); render() }) });
+    $$("[data-docdel]").forEach(function(b){ b.addEventListener("click",function(){ var a=store("docs2")||[]; a.splice(+b.getAttribute("data-docdel"),1); store("docs2",a); openId=null; render() }) });
+    $$("[data-docdl]").forEach(function(b){ b.addEventListener("click",function(){ var d=(store("docs2")||[])[+b.getAttribute("data-docdl")]; if(!d)return; var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([d.body||""],{type:"text/plain"})); a.download=(d.t||"document")+".txt"; a.click() }) });
+    var ed=$("#docedit");
+    if(openId!=null&&docs[openId]){
+      var d=docs[openId];
+      ed.innerHTML='<h3>'+esc(d.t)+'</h3><textarea id="docbody" style="min-height:180px">'+esc(d.body||"")+'</textarea><div class="row" style="margin-top:8px"><button class="btn primary" id="docsave">Save</button><span class="small" id="docst"></span></div>';
+      $("#docsave").addEventListener("click",function(){ var a=store("docs2")||[]; a[openId].body=$("#docbody").value; store("docs2",a); $("#docst").textContent="Saved ✓"; render() });
+    } else ed.innerHTML="";
+  }
+  render();
+  $("#docnew").addEventListener("click",function(){
+    var t=($("#doct").value||"").trim()||"Untitled";
+    var a=store("docs2")||[]; a.push({t:t,body:""}); store("docs2",a); $("#doct").value=""; openId=a.length-1; render();
+  });
+}};
 SCREENS.audio=mirrorScreen("Job Audio","Mics, speakers, headsets and home theatre — all local, nothing leaves the PC.",[
  ["Inputs","Microphones and line-ins the PC can hear, with the monitor staying local."],
  ["Outputs","Speakers, headsets and the home theatre — and which one Clanker's voice uses."],
  ["Presets","The offline voice presets — George LIGHT is the locked voice; presets never leave the machine."]]);
-SCREENS.apps=mirrorScreen("Apps","Installed apps, grouped — scanned from the registry, filesystem, and Start Menu.",[
- ["All","Every installed app, grouped the way the app groups them. The scan runs on the PC; the demo's installed shelf is on the Launchpad."]]);
+SCREENS.apps={title:"Apps",html:function(){
+  var h=head("Apps","Installed apps, grouped — these live on the PC; the demo names them honestly instead of pretending to run them.");
+  h+='<div class="grid g3">';
+  LP_APPS.forEach(function(a){ h+='<button class="tile" data-app="'+esc(a[0])+'|'+esc(a[1])+'"><span class="tic">▣</span><span><b>'+esc(a[0])+'</b><small>'+esc(a[1])+' · installed on this PC</small></span></button>' });
+  h+='</div><p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+  return h;
+},init:function(){
+  $$("[data-app]").forEach(function(b){ b.addEventListener("click",function(){ window.APPSEL=b.getAttribute("data-app"); show("appinfo") }) });
+}};
 SCREENS.getstarted=mirrorScreen("Get Started","Private AI that runs on your hardware. Chat, tools, agents, and energy profiling — no cloud required.",[
  ["Desktop App","Your local AI is ready. Everything runs on your device — no data leaves your machine."],
  ["System Requirements","Install floor: 8 GB RAM · 4-core CPU · Vulkan-capable graphics. Below the LOW line (\u226416 GB RAM or \u22648 GB VRAM) only the 1.7B brain is offered. Platforms: macOS (Apple Silicon) · macOS (Intel) · Windows (64-bit) · Linux (DEB) · Linux (RPM)."]]);
