@@ -269,7 +269,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-1826";
+var CK_BUILD="v20261206-1833";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -1455,9 +1455,9 @@ SCREENS.genpics={title:"Pictures",html:function(){
   '<button class="btn primary" id="picgo">🎨 Paint it</button><span class="tag" id="picst">ready</span></div>'+
   '<div id="picout" style="margin-top:12px"></div></div>'+
   '<div class="panel"><h3>🖍 Coloring pages &amp; 💎 diamond art</h3>'+
-  '<p class="small">Works on the picture you just painted — or on a photo of your own. Pick a photo, or paint one first.</p>'+
+  '<p class="small">One click and it goes: type what you\u2019d like to colour in the box up top — or don\u2019t, it\u2019ll paint a unicorn — and press the coloring button. A picture you already painted works too, and so does a photo of your own.</p>'+
   '<div class="row"><input type="file" id="craftfile" accept="image/*"><span class="tag" id="craftsrc">nothing loaded yet</span></div>'+
-  '<div class="row" style="margin-top:10px"><button class="btn" id="colorbtn">🖍 Make a coloring page</button>'+
+  '<div class="row" style="margin-top:10px"><button class="btn primary" id="colorbtn">🖍 Coloring page — click and go</button>'+
   '<select id="diamondcols"><option value="40">Diamond — 40 across</option><option value="60" selected>Diamond — 60 across</option><option value="80">Diamond — 80 across</option></select>'+
   '<button class="btn" id="diamondbtn">💎 Make a diamond art pattern</button><span class="tag" id="craftst"></span></div>'+
   '<div id="craftout" style="margin-top:12px"></div></div>'+
@@ -1543,7 +1543,23 @@ SCREENS.genpics={title:"Pictures",html:function(){
     setCraft(URL.createObjectURL(f),"your photo — "+f.name);
   });
   $("#colorbtn").addEventListener("click",function(){
-    if(!CRAFTSRC){ cst.textContent="paint a picture or pick a photo first"; cst.className="tag bad"; return }
+    if(!CRAFTSRC && !CRAFTPR){
+      var base0=(($("#picprompt")||{}).value||"").trim()||"a cute baby unicorn with a big flowing mane, standing in a flower garden";
+      var p0=base0+", coloring book page, clean black line art, bold outlines, pure white background, no shading, no color, no grey";
+      cst.textContent="painting your coloring page…"; cst.className="tag warn";
+      cout.innerHTML='<p class="small">Painting \u201c'+esc(base0)+'\u201d as a coloring page — one click, that\u2019s all it takes…</p>';
+      var f0=(lockLeft()>0)?Promise.reject(new Error("resting")):enginePollinations(p0);
+      f0.catch(function(){ return engineHorde(p0) }).then(function(url){
+        LASTPIC=url; setCraft(url,"the picture you just painted",base0);
+        cst.textContent="coloring page made ✓"; cst.className="tag ok";
+        cout.innerHTML='<img src="'+url+'" style="width:100%;border-radius:10px;border:1px solid var(--line);background:#fff" alt="coloring page"><p class="row" style="margin-top:10px"><a class="btn small primary" href="'+url+'" download="coloring-page.png">Save it — print it and color away</a><span class="small">Painted fresh as a coloring page — clean outlines, white spaces, ready to colour.</span></p>';
+        logAct("Coloring page (click-and-go): "+base0.slice(0,40));
+      }).catch(function(){
+        cst.textContent="the painters are resting — press it again in a bit"; cst.className="tag bad";
+        cout.innerHTML='<p class="bad">Both painters are resting right now. Wait a minute and press the button again — it never locks you out.</p>';
+      });
+      return;
+    }
     if(CRAFTPR){
       var p=CRAFTPR+", coloring book page, clean black line art, bold outlines, pure white background, no shading, no color, no grey";
       cst.textContent="repainting it as a coloring page — fresh line art, not a filter…"; cst.className="tag warn";
