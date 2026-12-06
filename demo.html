@@ -253,7 +253,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-1425";
+var CK_BUILD="v20261206-1445";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -747,24 +747,65 @@ var PRIME_VOD=[
  {t:"Invincible",kind:"Series",note:"5 seasons",url:"https://www.primevideo.com/detail/0K677J96WQ96K6UY6BL15O70CO"}
 ];
 SCREENS.media={title:"VOD",html:function(){
-  var h=head("VOD","Movies & Shows — the public-domain shelf streams right here; the Prime shelf plays on Prime Video with Jef's membership. A title only lands on either shelf after it has been checked.");
-  h+='<div class="panel"><h3>Movies</h3>';
+  /* Mirrors the real app's VOD (MediaPage): same subtitle, same three tabs —
+     Movies and Shows · Local · Links — and the where-to-watch provider
+     rails. Playable titles stream in the app's own player; provider titles
+     open on the provider (Amazon's player can't live inside another app). */
+  var h=head("VOD","Movies and shows on demand, PVR recordings, local media, and your own links.");
+  h+='<div class="row" style="margin-bottom:10px"><button class="chip" data-vtab="movies">🎬 Movies and Shows</button><button class="chip" data-vtab="local">📁 Local</button><button class="chip" data-vtab="links">🔗 Links</button></div>';
+  h+='<div data-vpane="movies">';
+  h+='<div class="panel"><h3>Movies — where to watch</h3><div class="row"><span class="tag">Prime Video — his membership ✓</span><span class="tag">Internet Archive — public domain, plays in-app ✓</span><span class="tag">Free TV wire — Live Guide</span></div></div>';
+  h+='<div class="panel"><h3>Shows — where to watch</h3><div class="row"><span class="tag">Prime Video — his membership ✓</span><span class="tag">Free TV wire — Live Guide</span></div></div>';
+  h+='<div class="panel"><h3>Movies — Included with Prime</h3><p class="small">Checked on the account today (Dec 6): the Included with Prime badge on every one — no rent, no buy. These open on Prime Video; Amazon\'s player can\'t be embedded inside another app, in the demo or the real one.</p>';
+  PRIME_VOD.filter(function(p){return p.kind==="Movie"}).forEach(function(p){
+    h+='<div class="listrow"><div class="grow"><b>'+esc(p.t)+'</b><small>'+esc(p.note)+' · Included with Prime</small></div><a class="btn small primary" href="'+p.url+'" target="_blank" rel="noopener">▶ Watch on Prime</a></div>';
+  });
+  h+='</div>';
+  h+='<div class="panel"><h3>Shows — Included with Prime</h3>';
+  PRIME_VOD.filter(function(p){return p.kind==="Series"}).forEach(function(p){
+    h+='<div class="listrow"><div class="grow"><b>'+esc(p.t)+'</b><small>'+esc(p.note)+' · Included with Prime</small></div><a class="btn small primary" href="'+p.url+'" target="_blank" rel="noopener">▶ Watch on Prime</a></div>';
+  });
+  h+='</div>';
+  h+='<div class="panel"><h3>Movies — public domain shelf (plays in-app)</h3>';
   FILMS.forEach(function(f,i){
     h+='<div class="listrow"><img class="poster" src="https://archive.org/services/img/'+f.id+'" alt="" onerror="this.style.display=\'none\'">'+
     '<div class="grow"><b>'+esc(f.t)+' ('+f.y+')</b><small>'+esc(f.note)+'</small></div>'+
-    '<button class="btn small primary" data-film="'+i+'">▶ Play</button>'+
-    '<a class="btn small" href="https://archive.org/download/'+f.id+'/'+f.id+'_archive.torrent">Torrent</a></div>';
+    '<button class="btn small primary" data-film="'+i+'">▶ Play</button></div>';
   });
-  h+='<p class="small">Films stream from the Internet Archive\'s public domain collection — free and legal. More titles join the shelf as each one is verified to play.</p></div>';
-  h+='<div class="panel"><h3>Prime Video — Included with Prime</h3><p class="small">Checked on Jef\'s Prime account today (Dec 6): every title below carries the Included with Prime badge — no rent, no buy. Watch opens Prime Video in a new tab; it plays where that account is signed in.</p>';
-  PRIME_VOD.forEach(function(p){
-    h+='<div class="listrow"><div class="grow"><b>'+esc(p.t)+'</b><small>'+esc(p.kind)+' · '+esc(p.note)+' · Included with Prime</small></div><a class="btn small primary" href="'+p.url+'" target="_blank" rel="noopener">▶ Watch on Prime</a></div>';
-  });
+  h+='<p class="small">These stream from the Internet Archive\'s public-domain collection, right in the player above — free and legal. ❮ ❯ steps the shelf while one plays.</p></div>';
   h+='</div>';
+  h+='<div data-vpane="local" style="display:none"><div class="panel"><h3>Local</h3>'+
+  '<p class="small">In the real app this tab browses the PC\'s own media. Here, pick a video file from this device and it plays in the app\'s player — the file never leaves the device.</p>'+
+  '<p class="row"><label class="btn primary" style="cursor:pointer">▶ Play a file from this device<input type="file" id="vodfile" accept="video/*" style="display:none"></label></p></div></div>';
+  h+='<div data-vpane="links" style="display:none"><div class="panel"><h3>Links</h3>'+
+  '<p class="small">Your own links — paste a video link (mp4, webm or a stream link) and it plays in the app\'s player. Links you add are kept on this device.</p>'+
+  '<div class="row"><input type="text" id="vodlink" placeholder="https://…/movie.mp4" style="flex:1;min-width:200px"><button class="btn primary" id="vodlinkgo">▶ Play link</button></div>'+
+  '<div id="vodlinks" style="margin-top:10px"></div></div></div>';
   return h;
 },init:function(){
   var flist=FILMS.map(function(f){ return {name:f.t+" ("+f.y+")",url:"https://archive.org/download/"+f.id+"/"+f.file} });
   $$("[data-film]").forEach(function(b){ b.addEventListener("click",function(){ playFromList(flist,+b.getAttribute("data-film"),"vod") }) });
+  $$("[data-vtab]").forEach(function(b){ b.addEventListener("click",function(){
+    var t=b.getAttribute("data-vtab");
+    $$("[data-vpane]").forEach(function(p){ p.style.display=p.getAttribute("data-vpane")===t?"":"none" });
+    $$("[data-vtab]").forEach(function(x){ x.style.borderColor=x===b?"var(--gold)":"" });
+  }) });
+  var vf=$("#vodfile");
+  if(vf)vf.addEventListener("change",function(){ var f=vf.files&&vf.files[0]; if(f)playMedia(f.name,URL.createObjectURL(f),"vod") });
+  function renderLinks(){
+    var box=$("#vodlinks"); if(!box)return;
+    var links=store("vodlinks")||[];
+    box.innerHTML=links.map(function(L,i){ return '<div class="listrow"><div class="grow"><b>'+esc(L.t)+'</b><small>'+esc(L.u)+'</small></div><button class="btn small primary" data-vl="'+i+'">▶ Play</button><button class="btn small" data-vldel="'+i+'">Remove</button></div>' }).join("")||'<p class="small">No links saved yet.</p>';
+    $$("[data-vl]",box).forEach(function(b){ b.addEventListener("click",function(){ var L=(store("vodlinks")||[])[+b.getAttribute("data-vl")]; if(L)playMedia(L.t,L.u,"vod") }) });
+    $$("[data-vldel]",box).forEach(function(b){ b.addEventListener("click",function(){ var links=store("vodlinks")||[]; links.splice(+b.getAttribute("data-vldel"),1); store("vodlinks",links); renderLinks() }) });
+  }
+  renderLinks();
+  var go=$("#vodlinkgo");
+  if(go)go.addEventListener("click",function(){
+    var u=($("#vodlink").value||"").trim(); if(!u)return;
+    var links=store("vodlinks")||[]; links.push({t:u.split("/").pop()||"Link",u:u}); store("vodlinks",links); renderLinks();
+    playMedia(u.split("/").pop()||"Link",u,"vod");
+  });
 }};
 
 /* ================= Streams ================= */
