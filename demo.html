@@ -640,21 +640,31 @@ function fmtT(ms){ return new Date(ms).toLocaleTimeString("en-CA",{timeZone:"Ame
 SCREENS.guide={title:"Live Guide",html:function(){
   return head("Live Guide","A real guide, like the app's: channels down the side, time across the top, what's playing in the blocks — click a block to watch. Every channel listed has been proven to play: the guide tests each one itself before it lists it.")+
   '<div class="panel"><div class="row"><input type="text" id="gq" placeholder="Search channels…" style="flex:1;min-width:180px">'+
-  '<select id="gcat"><option value="">All groups</option></select>'+
   '<span class="tag" id="gcount">…</span></div>'+
-  '<div class="row" style="margin-top:8px"><button class="chip" id="gall">Everything</button><button class="chip" id="glocal">Local &amp; mainstream</button><button class="chip" id="gsports">Sports</button></div></div>'+
+  '<div class="row" style="margin-top:8px"><button class="chip" data-shelf="all">Everything</button><button class="chip" data-shelf="ontario">🍁 Ontario</button><button class="chip" data-shelf="sports">🏒 Sports</button><button class="chip" data-shelf="movies">🎬 Movies</button><button class="chip" data-shelf="shows">📺 TV Shows &amp; Sitcoms</button><button class="chip" data-shelf="games">🎲 Game Shows</button></div></div>'+
   '<div id="glist"></div>';
 },init:function(){
-  var list=$("#glist"), q=$("#gq"), cat=$("#gcat"), mode="all";
-  var LOCAL_RE=/\b(cbc|ctv|global|citytv|cp24|chch|omni|tvo|aptn|cpac|weather network|bnn|yes tv|vision tv|tva|radio-canada|src|noovo|ami|ntd|daystar|legislative|city |ctv2|omni)\b/i;
-  function isSports(c){ return /sport|tsn|rds|fight|golf|tennis|racing|red bull|fuel/i.test(c.name+" "+c.group) }
+  var list=$("#glist"), q=$("#gq"), mode="all";
+  /* The owner's shelves (2026-12-06): the wire's raw groups aren't how he
+     watches — channels get sorted into Ontario / Sports / Movies / Shows &
+     Sitcoms / Game Shows, everything else only under Everything. */
+  function shelfOf(c){
+    var n=(c.name+" "+(c.group||"")).toLowerCase();
+    if(/toronto|ontario|hamilton|london|kitchener|waterloo|windsor|ottawa|cp24|chch|\btvo\b|omni/.test(n))return "ontario";
+    if(/sport|tsn|rds|fight|golf|tennis|racing|red bull|fuel|willow|stadium|sportsgrid|fifa/.test(n))return "sports";
+    if(/game show|gameshow|buzzr|jeopardy|wheel of fortune|family feud|price is right/.test(n))return "games";
+    if(/movie|cinema|film/.test(n))return "movies";
+    if(/series|comedy|sitcom|classic|entertainment|drama/.test(n))return "shows";
+    return "other";
+  }
   function render(){
-    var term=(q.value||"").toLowerCase(), g=cat.value;
+    var term=(q.value||"").toLowerCase();
     var pool=guidePool();
+    var counts={all:pool.length,ontario:0,sports:0,movies:0,shows:0,games:0};
+    pool.forEach(function(c){ var s=shelfOf(c); if(counts[s]!=null)counts[s]++ });
+    $$("[data-shelf]").forEach(function(b){ var s=b.getAttribute("data-shelf"); var base={all:"Everything",ontario:"🍁 Ontario",sports:"🏒 Sports",movies:"🎬 Movies",shows:"📺 TV Shows & Sitcoms",games:"🎲 Game Shows"}[s]; b.textContent=base+" ("+counts[s]+")"; b.style.borderColor=(mode===s)?"var(--gold)":"" });
     var rows=pool.filter(function(c){
-      if(g && c.group!==g) return false;
-      if(mode==="sports" && !isSports(c)) return false;
-      if(mode==="local" && !LOCAL_RE.test(c.name)) return false;
+      if(mode!=="all" && shelfOf(c)!==mode) return false;
       if(term && c.name.toLowerCase().indexOf(term)<0) return false;
       return true;
     });
@@ -687,16 +697,10 @@ SCREENS.guide={title:"Live Guide",html:function(){
     (rows.length===0?(GTEST.started&&!GTEST.done?'<p class="small">Testing the wire — channels appear here the moment they prove they play…</p>':'<p class="small">No channels match that — clear the search.</p>'):"");
     $$("[data-watch]",list).forEach(function(b){ b.addEventListener("click",function(){ playFromList(rows,+b.getAttribute("data-watch"),"tv") }) });
   }
-  function fillCats(){
-    var seen={}; guidePool().forEach(function(c){ if(c.group)seen[c.group]=1 });
-    var cur=cat.value;
-    cat.innerHTML='<option value="">All groups</option>'+Object.keys(seen).sort().map(function(k){return '<option>'+esc(k)+'</option>'}).join("");
-    if(cur)cat.value=cur;
-  }
-  function begin(){ startGuideTest(); loadEPG(); fillCats(); render();
+  function begin(){ startGuideTest(); loadEPG(); render();
     var iv=setInterval(function(){
       if(!document.body.contains(list)){ clearInterval(iv); return }
-      fillCats(); render();
+      render();
       if(GTEST.done&&EPGSTATE!=="loading")clearInterval(iv);
     },3000);
   }
@@ -704,10 +708,8 @@ SCREENS.guide={title:"Live Guide",html:function(){
     list.innerHTML='<p class="small">Pulling the wire…</p>';
     fetch("https://iptv-org.github.io/iptv/countries/ca.m3u").then(function(r){return r.text()}).then(function(t){ GUIDE=parseM3U(t); begin(); }).catch(function(){ list.innerHTML='<p class="bad">The TV wire didn\'t answer. Reload to try again.</p>' });
   } else { begin(); }
-  q.addEventListener("input",render); cat.addEventListener("change",render);
-  $("#gsports").addEventListener("click",function(){ mode="sports"; render(); });
-  $("#glocal").addEventListener("click",function(){ mode="local"; render(); });
-  $("#gall").addEventListener("click",function(){ mode="all"; render(); });
+  q.addEventListener("input",render);
+  $$("[data-shelf]").forEach(function(b){ b.addEventListener("click",function(){ mode=b.getAttribute("data-shelf"); render(); }) });
 }};
 
 /* ================= VOD ================= */
