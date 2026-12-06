@@ -253,7 +253,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-1410";
+var CK_BUILD="v20261206-1425";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -814,8 +814,24 @@ SCREENS.sports={title:"Sports",html:function(){
         if(bc.length)extra.push("📺 On: "+esc(bc.join(" · ")));
         var od=comp.odds&&comp.odds[0];
         if(od&&(od.details||od.overUnder))extra.push("Book line ("+esc((od.provider&&od.provider.name)||"the book")+"): "+esc(od.details||"")+(od.overUnder?" · O/U "+esc(String(od.overUnder)):""));
-        box.innerHTML='<p><b>'+esc(ev.name)+'</b><br>'+extra.join("<br>")+'<br><span class="small">Pulling the rest of the game file…</span></p>';
+        /* Watch row (owner, 2026-12-06): Details carries a play button —
+           live games open the game's source page where the feeds are open;
+           scheduled games get a waitstream: countdown + when feeds unlock. */
+        var gst=(ev.status&&ev.status.type&&ev.status.type.state)||"pre";
+        var gsrc=cur==="nhl"?{name:"NHLBite",url:"https://nhlbite.org/",open:"feeds unlock ~60 min before puck drop (Home / Away / Server 2)"}:{name:"MethStreams",url:"https://methstreams.gdn/",open:"links open 1h before start"};
+        var startMs=new Date(ev.date).getTime();
+        function watchBlock(){
+          if(gst==="in")return '<p class="row" style="margin-top:8px"><a class="btn primary" href="'+gsrc.url+'" target="_blank" rel="noopener">▶ Watch live on '+gsrc.name+'</a><span class="small">The game is live — its feeds are open on '+gsrc.name+' now. Playback stays on the source\'s own page, the way the sources are registered.</span></p>';
+          if(gst==="post")return '<p class="row" style="margin-top:8px"><a class="btn primary" href="'+gsrc.url+'" target="_blank" rel="noopener">▶ Replays &amp; highlights on '+gsrc.name+'</a><span class="small">Final — the replay and highlight reels live on the source page.</span></p>';
+          return '<div style="margin-top:8px;border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px"><b>⏳ Stream watch</b> — this game hasn\'t started. <span class="small">On '+gsrc.name+', '+gsrc.open+'. Starts in <b data-wdcount>…</b> ('+esc(when2)+' Toronto).</span><p class="row" style="margin-top:8px"><a class="btn" href="'+gsrc.url+'" target="_blank" rel="noopener">Open '+gsrc.name+' now</a></p></div>';
+        }
+        if(window._wdT)clearInterval(window._wdT);
+        box.innerHTML='<p><b>'+esc(ev.name)+'</b><br>'+extra.join("<br>")+'<br><span class="small">Pulling the rest of the game file…</span></p>'+watchBlock();
         box.scrollIntoView({block:"center"});
+        if(gst==="pre"){
+          var tickWd=function(){ var el=box.querySelector("[data-wdcount]"); if(!el){ clearInterval(window._wdT); return } var ms=startMs-Date.now(); if(ms<=0){ el.textContent="now — feeds should be open"; return } var h=Math.floor(ms/3600000), m=Math.floor(ms%3600000/60000), s=Math.floor(ms%60000/1000); el.textContent=(h>0?h+"h ":"")+m+"m "+s+"s" };
+          tickWd(); window._wdT=setInterval(tickWd,1000);
+        }
         fetch("https://site.api.espn.com/apis/site/v2/sports/"+SPORTPATH[cur]+"/summary?event="+ev.id).then(function(r){return r.json()}).then(function(s){
           var gi=s.gameInfo||{}; var venue=gi.venue?gi.venue.fullName:"";
           var lines=["<b>"+esc(ev.name)+"</b>"].concat(extra);
@@ -824,8 +840,9 @@ SCREENS.sports={title:"Sports",html:function(){
           var leaders=[];
           (s.leaders||[]).slice(0,3).forEach(function(L){ if(L.leaders&&L.leaders[0])leaders.push(esc(L.displayName)+": "+esc(L.leaders[0].displayValue)+" ("+esc(L.leaders[0].athlete.displayName)+")") });
           if(leaders.length)lines.push(leaders.join("<br>"));
-          box.innerHTML='<p>'+lines.join("<br>")+'</p>'; b.textContent="Details";
-        }).catch(function(){ box.innerHTML='<p><b>'+esc(ev.name)+'</b><br>'+extra.join("<br>")+'<br>The wire gave the score but not the rest of the detail file this time — what\'s above is off the scoreboard itself.</p>'; b.textContent="Details" });
+          box.innerHTML='<p>'+lines.join("<br>")+'</p>'+watchBlock(); b.textContent="Details";
+          if(gst==="pre"){ var el2=box.querySelector("[data-wdcount]"); if(el2){ var tick2=function(){ var ms=startMs-Date.now(); if(ms<=0){ el2.textContent="now — feeds should be open"; return } var h=Math.floor(ms/3600000), m=Math.floor(ms%3600000/60000), s=Math.floor(ms%60000/1000); el2.textContent=(h>0?h+"h ":"")+m+"m "+s+"s" }; tick2(); if(window._wdT)clearInterval(window._wdT); window._wdT=setInterval(tick2,1000) } }
+        }).catch(function(){ box.innerHTML='<p><b>'+esc(ev.name)+'</b><br>'+extra.join("<br>")+'<br>The wire gave the score but not the rest of the detail file this time — what\'s above is off the scoreboard itself.</p>'+watchBlock(); b.textContent="Details" });
       }) });
       buildPicks(lg,evs);
     }).catch(function(){ $("#splist").innerHTML='<p class="bad">The sports wire didn\'t answer — reload to try again.</p>' });
