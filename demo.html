@@ -3905,20 +3905,7 @@ SCREENS.gencode={title:"Create — Generate Code",html:function(){
   function sample(lang,ask){
     if(lang==="Python")return "# Generated with AI for: "+ask+"\n# Written small, tested after each step.\n\ndef greet(name):\n    msg = \"Hello, \" + name + \"!\"\n    print(msg)\n    return msg\n\ngreet(\"Jef\")";
     if(lang==="HTML page")return "<!-- Generated with AI for: "+ask+" -->\n<!DOCTYPE html>\n<html>\n<head><title>My page</title></head>\n<body>\n  <h1>Hello from Clanker</h1>\n  <p>This page was generated with AI.</p>\n
-<script id="demoGateJs">
-(function(){
-  function unlock(){ document.documentElement.classList.remove('gate-locked');
-    var g=document.getElementById('demoGate'); if(g) g.remove(); }
-  try{ if(sessionStorage.getItem('clankerDemoOk')==='1'){ unlock(); return; } }catch(e){}
-  function tryIt(){
-    var v=document.getElementById('demoGateInput').value.trim().toLowerCase();
-    if(v==='momandgord'){ try{ sessionStorage.setItem('clankerDemoOk','1'); }catch(e){} unlock(); }
-    else{ document.getElementById('demoGateErr').textContent='That password didn\'t work — try again.'; }
-  }
-  document.getElementById('demoGateBtn').addEventListener('click', tryIt);
-  document.getElementById('demoGateInput').addEventListener('keydown', function(e){ if(e.key==='Enter') tryIt(); });
-})();
-</script>
+
 </body>\n</html>";
     return "// Generated with AI for: "+ask+"\n// Written small, tested after each step.\n\nfunction greet(name) {\n  var msg = \"Hello, \" + name + \"!\";\n  console.log(msg);\n  return msg;\n}\n\ngreet(\"Jef\");";
   }
@@ -4380,3 +4367,17 @@ runBoot();
 </script>
 </body>
 </html>
+<script id="demoGateJs">
+(function(){
+  function unlock(){ document.documentElement.classList.remove('gate-locked');
+    var g=document.getElementById('demoGate'); if(g) g.remove(); }
+  try{ if(sessionStorage.getItem('clankerDemoOk')==='1'){ unlock(); return; } }catch(e){}
+  function tryIt(){
+    var v=document.getElementById('demoGateInput').value.trim().toLowerCase();
+    if(v==='momandgord'){ try{ sessionStorage.setItem('clankerDemoOk','1'); }catch(e){} unlock(); }
+    else{ document.getElementById('demoGateErr').textContent='That password didn\'t work — try again.'; }
+  }
+  document.getElementById('demoGateBtn').addEventListener('click', tryIt);
+  document.getElementById('demoGateInput').addEventListener('keydown', function(e){ if(e.key==='Enter') tryIt(); });
+})();
+</script>
