@@ -1354,6 +1354,13 @@ function pfmt(s){s=Math.max(0,Math.round(s));var h=Math.floor(s/3600),m=Math.flo
 function openPlayer(title,sub,opts){
   opts=opts||{};
   if(PTIMER){clearInterval(PTIMER);PTIMER=null}
+  if(opts.stream){
+    openSheet(title,'<video id="pvideo" controls autoplay playsinline style="width:100%;border-radius:12px;background:#000"></video>'
+      +'<p id="pstat" style="margin:8px 0 0;color:var(--muted)">Starting the stream\u2026</p>'
+      +'<p style="margin:12px 0 0"><button class="btn" data-go="guide">Live Guide</button></p>',null,null);
+    var v=$("#pvideo");if(v)playStream(v,opts.stream,$("#pstat"));
+    return;
+  }
   var dur=opts.dur||2700;
   var pos=(opts.start!=null)?Math.round(dur*opts.start/100):Math.round(dur*0.38);
   var live=!!opts.live;
@@ -1362,12 +1369,12 @@ function openPlayer(title,sub,opts){
     +(live?'<span class="tag live" style="margin-top:4px">● LIVE</span>':"")+'</div>'
     +'<div class="prog" style="margin-top:12px"><i id="pprog" style="width:0%"></i></div>'
     +'<p id="ptime" style="margin:8px 0 0;color:var(--muted)"></p>'
-    +'<p style="margin:12px 0 0"><button class="btn primary" id="pausebtn">❚❚ Pause</button> <button class="btn" id="restartbtn">↺ Restart</button> '+(opts.pvr?'<button class="btn" data-pvrrec="'+esc(opts.pvr.title)+'|'+esc(opts.pvr.channel)+'|'+esc(opts.pvr.when||"")+'">＋ Record on PVR</button>':'<button class="btn" data-go="pvr">＋ Record it — in PVR</button>')+' <button class="btn" data-go="guide">Live Guide</button></p>',
+    +'<p style="margin:12px 0 0"> '+(opts.pvr?'<button class="btn" data-pvrrec="'+esc(opts.pvr.title)+'|'+esc(opts.pvr.channel)+'|'+esc(opts.pvr.when||"")+'">＋ Record on PVR</button>':'<button class="btn" data-go="pvr">＋ Record it — in PVR</button>')+' <button class="btn" data-go="guide">Live Guide</button></p>',
     null,null);
   var pb=$("#pausebtn"),rb=$("#restartbtn"),ic2=$("#pplayic"),bar=$("#pprog"),tl=$("#ptime"),paused=false,ended=false;
   function render(){
     if(bar)bar.style.width=Math.min(100,pos/dur*100)+"%";
-    if(tl)tl.textContent=pfmt(pos)+" / "+pfmt(dur)+(live?" · live — playing on the big screen":" · playing on the big screen");
+    if(tl)tl.textContent=pfmt(pos)+" / "+pfmt(dur)+(live?" · live":" · no stream here — the real channels play in the Live Guide");
   }
   function tickFn(){
     if(paused||ended)return;
@@ -1376,7 +1383,7 @@ function openPlayer(title,sub,opts){
     render();
   }
   render();
-  PTIMER=setInterval(tickFn,500);
+  if(pb)PTIMER=setInterval(tickFn,500);
   if(pb)pb.addEventListener("click",function(){
     if(ended){ended=false;pos=0;paused=false;pb.textContent="❚❚ Pause";if(ic2)ic2.textContent="▶";if(!PTIMER)PTIMER=setInterval(tickFn,500);render();return}
     paused=!paused;
@@ -3815,6 +3822,84 @@ function loadLiveScores(){
   });
 }
 (function(){var oi=SCREENS.sports.init;SCREENS.sports.init=function(){if(oi)oi();loadLiveScores();};})();
+
+/* =============== REAL STREAMS \u2014 player machinery + guide channels ===============
+   The guide's real channels come from the playlist the boot fetched
+   (iptv-org, Canada). Streams play with hls.js (loaded on demand) or
+   the browser's own HLS support. A stream that will not answer says
+   so \u2014 nothing pretends to play. */
+var HLS_READY=null;
+function loadHls(){
+  if(window.Hls)return Promise.resolve();
+  if(HLS_READY)return HLS_READY;
+  HLS_READY=new Promise(function(res,rej){
+    var sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js";
+    sc.onload=function(){res()};sc.onerror=function(){rej(new Error("hls"))};
+    document.head.appendChild(sc);
+  });
+  return HLS_READY;
+}
+function playStream(v,url,st){
+  function fail(m){if(st)st.textContent=m}
+  v.addEventListener("error",function(){fail("This stream did not answer \u2014 it may be offline, or blocked where you are.")});
+  if(v.canPlayType("application/vnd.apple.mpegurl")){
+    v.src=url;var p=v.play();if(p&&p.catch)p.catch(function(){fail("The stream would not start.")});
+    if(st)st.textContent="Playing \u2014 live stream.";return;
+  }
+  loadHls().then(function(){
+    if(window.Hls&&Hls.isSupported()){
+      var h=new Hls();h.loadSource(url);h.attachMedia(v);
+      h.on(Hls.Events.MANIFEST_PARSED,function(){var p2=v.play();if(p2&&p2.catch)p2.catch(function(){});if(st)st.textContent="Playing \u2014 live stream."});
+      h.on(Hls.Events.ERROR,function(e,data){if(data&&data.fatal)fail("This stream did not answer \u2014 it may be offline, or blocked where you are.")});
+    }else fail("This browser cannot play live streams of this kind.");
+  }).catch(function(){fail("The stream player could not be loaded.")});
+}
+function parseM3U(t){
+  var out=[],lines=t.split(/\r?\n/),cur=null;
+  lines.forEach(function(ln){
+    if(ln.indexOf("#EXTINF:")===0){
+      cur={};
+      cur.name=ln.slice(ln.lastIndexOf(",")+1).trim();
+      var lg=/tvg-logo="([^"]*)"/.exec(ln);cur.logo=lg?lg[1]:"";
+      var gr=/group-title="([^"]*)"/.exec(ln);cur.group=gr?gr[1]:"";
+    }else if(ln&&ln.charAt(0)!=="#"&&cur){cur.url=ln.trim();out.push(cur);cur=null;}
+  });
+  return out.filter(function(c){return c.url.indexOf("https://")===0&&!/\[Geo-blocked\]/i.test(c.name)});
+}
+function initRealChannels(){
+  var list=$("#rclist"),note=$("#rcnote");if(!list||list._done)return;list._done=1;
+  function build(t){
+    var chans=parseM3U(t);
+    if(note)note.textContent=chans.length+" real channels from the wire (iptv-org, Canada) \u2014 pick one and it plays right here. Some streams are offline or blocked in some places; the player will say so if one does not answer.";
+    var inp=document.createElement("input");inp.className="geninput";inp.placeholder="Filter channels\u2026";inp.setAttribute("aria-label","Filter channels");inp.style.margin="10px 0";
+    list.appendChild(inp);
+    var wrap=document.createElement("div");list.appendChild(wrap);
+    function draw(){
+      var q=inp.value.trim().toLowerCase();
+      var show=chans.filter(function(c){return !q||c.name.toLowerCase().indexOf(q)>-1||(c.group||"").toLowerCase().indexOf(q)>-1}).slice(0,50);
+      wrap.innerHTML=show.map(function(c){
+        return '<div class="listrow"><div class="grow"><b>'+esc(c.name)+'</b><small>'+esc(c.group||"Live")+'</small></div><button class="btn primary" data-stream="'+esc(c.url)+'" data-sname="'+esc(c.name)+'">\u25b6 Watch</button></div>';
+      }).join("")||'<p style="color:var(--muted)">No channels match that.</p>';
+      $$("[data-stream]",wrap).forEach(function(b){b.addEventListener("click",function(){openPlayer(b.getAttribute("data-sname"),"Live stream",{stream:b.getAttribute("data-stream"),live:true})})});
+    }
+    inp.addEventListener("input",draw);draw();
+  }
+  if(window.CLANKER_GUIDE_M3U)build(window.CLANKER_GUIDE_M3U);
+  else fetch("https://iptv-org.github.io/iptv/countries/ca.m3u").then(function(r){return r.text()}).then(build).catch(function(){if(note)note.textContent="The channel wire did not answer \u2014 reopen the guide to try again."});
+}
+(function(){
+  var oh=SCREENS.guide.html;
+  SCREENS.guide.html=function(){
+    var h=oh();
+    var panel='<div class="panel" id="realchannels" style="margin-bottom:14px"><h3 style="margin-top:0">Real channels \u2014 live streams that play here</h3><p style="color:var(--muted);margin:0" id="rcnote">Loading the channel wire\u2026</p><div id="rclist"></div></div>';
+    var marker='<div class="mediaroot guideroot">';
+    var i=h.indexOf(marker);
+    if(i>-1)h=h.slice(0,i)+panel+h.slice(i);
+    return h;
+  };
+  var oi=SCREENS.guide.init;
+  SCREENS.guide.init=function(){if(oi)oi();initRealChannels();};
+})();
 
 /* =============== CREATE — AI GENERATOR FACTORY =============== */
 /* Every generator in Create works the same way: describe it, the AI
