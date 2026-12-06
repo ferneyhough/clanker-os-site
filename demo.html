@@ -133,11 +133,6 @@ canvas.game{background:#06101d;border:1px solid var(--line);border-radius:10px;w
   <p class="small" id="bootnote">Running the checks…</p>
 </div>
 
-<div id="introov" class="overlay" style="display:none">
-  <video id="introvid" src="intro-video.mp4" playsinline></video>
-  <button class="btn gold" id="skipbtn">Skip ▸</button>
-</div>
-
 <div id="app">
   <div class="topbar">
     <div class="mark">CLANKER<small>DEMO — EVERYTHING HERE REALLY WORKS, OR SAYS WHY NOT</small></div>
@@ -315,18 +310,10 @@ function gateTry(){
   else { $("#gatemsg").textContent="That's not it — try again."; }
 }
 function beginApp(){
+  /* Owner's word (2026-12-06): the glass-smash intro is out — Begin goes
+     straight to the Chat screen, where Clanker rests and greets. */
   $("#boot").style.display="none";
-  var iv=$("#introvid"), ov=$("#introov");
-  ov.style.display="flex"; ov.style.opacity="1"; ov.style.transition="";
-  var ended=false;
-  function toApp(){ if(ended)return; ended=true;
-    ov.style.transition="opacity .35s"; ov.style.opacity="0";
-    setTimeout(function(){ ov.style.display="none"; try{iv.pause()}catch(e){} },360);
-    $("#app").style.display="block"; show("chat"); playGreeting(); }
-  $("#skipbtn").onclick=toApp;
-  iv.onended=toApp;
-  iv.currentTime=0;
-  var pr=iv.play(); if(pr&&pr.catch)pr.catch(function(){});
+  $("#app").style.display="block"; show("chat"); playGreeting();
 }
 var greetArm=false;
 function playGreeting(){
