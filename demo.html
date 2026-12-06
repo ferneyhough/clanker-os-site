@@ -93,6 +93,27 @@ audio{width:100%}
 #skipbtn{position:absolute;right:18px;bottom:18px;z-index:2}
 #playerov{position:fixed;inset:0;z-index:90;background:rgba(2,4,8,.92);display:none;align-items:center;justify-content:center;padding:18px}
 #playerbox{width:min(920px,96vw);background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:16px}
+#pstage{position:relative;background:#000;border-radius:10px}
+#pstage:fullscreen{width:100%;height:100%;border-radius:0;display:flex;align-items:center}
+#pstage:fullscreen video.pv{max-height:100%;height:100%}
+#pstage.hidecur{cursor:none}
+.pchrome{position:absolute;inset:0;pointer-events:none;opacity:1;transition:opacity .35s;z-index:6}
+.pchrome.hide{opacity:0}
+.pnav{position:absolute;top:50%;transform:translateY(-50%);pointer-events:auto;background:rgba(4,10,18,.55);border:1px solid var(--line);color:#eaf7ff;font-size:24px;width:50px;height:74px;border-radius:10px;cursor:pointer}
+.pnav:hover{background:rgba(22,46,72,.85)}
+#pprev{left:12px}
+#pnext{right:12px}
+.pbar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;align-items:center;padding:26px 12px 10px;background:linear-gradient(transparent,rgba(2,6,12,.88));pointer-events:auto}
+.grow2{display:flex;gap:10px;align-items:stretch;padding:8px 10px;border:1px solid var(--line-soft);border-radius:10px;margin-bottom:8px;background:rgba(10,18,30,.55)}
+.gch{width:178px;flex:none;overflow:hidden}
+.gch small{display:block}
+.gtrack{position:relative;flex:1;min-height:46px;background:rgba(4,8,14,.6);border-radius:8px;overflow:hidden}
+.gblk{position:absolute;top:4px;bottom:4px;border-radius:6px;background:rgba(24,52,84,.85);border:1px solid var(--line-soft);color:#dceeff;font-size:11px;line-height:1.25;padding:3px 6px;overflow:hidden;cursor:pointer;text-align:left}
+.gblk.liveblk{background:rgba(14,36,28,.85)}
+.gblk:hover{border-color:var(--cyan)}
+.gnow{position:absolute;top:0;bottom:0;width:2px;background:#ff5470;opacity:.85;z-index:2}
+.gruler{position:relative;height:15px;margin:0 0 6px 188px;font-size:11px;color:#9fb6cc}
+.gruler span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 #ptitle{margin:0 0 10px;font-size:17px}
 #thread{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
 .msg{display:flex;gap:10px;align-items:flex-start}
@@ -167,7 +188,20 @@ canvas.game{background:#06101d;border:1px solid var(--line);border-radius:10px;w
       <h3 id="ptitle">Player</h3>
       <span id="pstatus" class="tag">…</span>
     </div>
-    <video id="pvideo" class="pv" controls playsinline></video>
+    <div id="pstage">
+      <video id="pvideo" class="pv" controls playsinline></video>
+      <div class="pchrome" id="pchrome">
+        <button class="pnav" id="pprev" title="Previous channel">❮</button>
+        <button class="pnav" id="pnext" title="Next channel">❯</button>
+        <div class="pbar">
+          <button class="btn small" id="pprev2">❮ Prev</button>
+          <button class="btn small" id="pnext2">Next ❯</button>
+          <span id="pnow" class="small"></span>
+          <span style="flex:1"></span>
+          <button class="btn small" id="pfs">⛶ Fullscreen</button>
+        </div>
+      </div>
+    </div>
     <div class="row" style="margin-top:10px">
       <button class="btn small" id="precbtn">● Record 30s (PVR)</button>
       <span id="precmsg" class="small"></span>
@@ -198,6 +232,21 @@ var NOTIFS=[
  ["Welcome in","Everything here really works — or says why not","Demo"]
 ];
 var HLS=null, hlsInst=null, curPlay={title:"",kind:""};
+var PLAYLIST=[], PLAYIDX=-1;
+function playFromList(list,idx,kind){ PLAYLIST=list||[]; PLAYIDX=idx; var c=PLAYLIST[idx]; if(c)playMedia(c.name,c.url,kind) }
+function stepChannel(dir){ if(PLAYLIST.length<2||PLAYIDX<0)return; var n=(PLAYIDX+dir+PLAYLIST.length)%PLAYLIST.length; PLAYIDX=n; var c=PLAYLIST[n]; playMedia(c.name,c.url,curPlay.kind) }
+function syncNav(){
+  var has=PLAYLIST.length>1&&PLAYIDX>=0;
+  ["pprev","pnext","pprev2","pnext2"].forEach(function(id){ var b=document.getElementById(id); if(b)b.style.display=has?"":"none" });
+  var pn=$("#pnow"); if(pn)pn.textContent=has?((PLAYIDX+1)+" of "+PLAYLIST.length+" · "+curPlay.title):"";
+}
+var chromeTimer=null;
+function showChrome(){
+  var ch=$("#pchrome"), st=$("#pstage"); if(!ch)return;
+  ch.classList.remove("hide"); if(st)st.classList.remove("hidecur");
+  if(chromeTimer)clearTimeout(chromeTimer);
+  chromeTimer=setTimeout(function(){ ch.classList.add("hide"); if(st)st.classList.add("hidecur") },2600);
+}
 function loadHls(cb){
   if(window.Hls){cb();return}
   var s=document.createElement("script");
@@ -208,6 +257,9 @@ function loadHls(cb){
 function setPStatus(t,cls){var p=$("#pstatus");p.textContent=t;p.className="tag "+(cls||"")}
 function playMedia(title,url,kind){
   curPlay={title:title,kind:kind||""};
+  var mi=-1; for(var i=0;i<PLAYLIST.length;i++){ if(PLAYLIST[i].url===url){ mi=i; break } }
+  if(mi>=0)PLAYIDX=mi; else { PLAYLIST=[]; PLAYIDX=-1 }
+  syncNav(); showChrome();
   $("#ptitle").textContent=title;
   setPStatus("Loading…","warn");
   $("#precmsg").textContent="";
@@ -266,7 +318,8 @@ function parseM3U(t){
       var name=(L.split(",").pop()||"Channel").trim();
       var grp=(/group-title="([^"]*)"/.exec(L)||[])[1]||"";
       var logo=(/tvg-logo="([^"]*)"/.exec(L)||[])[1]||"";
-      cur={name:name,group:grp,logo:logo,url:""};
+      var tvg=(/tvg-id="([^"]*)"/.exec(L)||[])[1]||"";
+      cur={name:name,group:grp,logo:logo,url:"",tvg:tvg};
     } else if(cur && /^https?:\/\//i.test(L)){
       cur.url=L.trim(); out.push(cur); cur=null;
     }
@@ -524,32 +577,85 @@ function startGuideTest(){
   next();
 }
 function guidePool(){ return GTEST.started?GTEST.ok:GUIDE }
+/* What's-playing info comes from the listings file the wire itself declares
+   in its header. Channels it covers get real now/next programmes in the grid;
+   channels it doesn't keep an honest LIVE block — never an invented show. */
+var EPG=null, EPGSTATE="idle";
+function xmltvTime(s){ var m=/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/.exec(s||""); if(!m)return 0; return Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6]) }
+function loadEPG(){
+  if(EPGSTATE!=="idle")return; EPGSTATE="loading";
+  fetch("https://epg.kanya.io/us/guide.xml.gz").then(function(r){ if(!r.ok)throw new Error("epg"); return r.arrayBuffer() }).then(function(buf){
+    return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+  }).then(function(xml){
+    var doc=new DOMParser().parseFromString(xml,"text/xml"), map={};
+    var ps=doc.getElementsByTagName("programme");
+    for(var i=0;i<ps.length;i++){ var p=ps[i], id=p.getAttribute("channel"); if(!id)continue;
+      var tEl=p.getElementsByTagName("title")[0];
+      (map[id]=map[id]||[]).push({t:tEl?tEl.textContent:"",s:xmltvTime(p.getAttribute("start")),e:xmltvTime(p.getAttribute("stop"))});
+    }
+    for(var k in map)map[k].sort(function(a,b){return a.s-b.s});
+    EPG=map; EPGSTATE="ready";
+  }).catch(function(){ EPGSTATE="failed" });
+}
+function epgList(c){
+  if(!EPG||!c.tvg)return null;
+  if(EPG[c.tvg])return EPG[c.tvg];
+  var base=c.tvg.replace(/@(SD|HD|FHD|UHD)$/i,"");
+  if(EPG[base])return EPG[base];
+  var lk=base.toLowerCase();
+  for(var k in EPG){ if(k.toLowerCase()===lk)return EPG[k] }
+  return null;
+}
+function fmtT(ms){ return new Date(ms).toLocaleTimeString("en-CA",{timeZone:"America/Toronto",hour:"numeric",minute:"2-digit"}) }
 SCREENS.guide={title:"Live Guide",html:function(){
-  return head("Live Guide","The real TV wire — and every channel listed here has been proven to play: the guide tests each one itself, on this page, before it lists it. Channels that don't play never get listed.")+
+  return head("Live Guide","A real guide, like the app's: channels down the side, time across the top, what's playing in the blocks — click a block to watch. Every channel listed has been proven to play: the guide tests each one itself before it lists it.")+
   '<div class="panel"><div class="row"><input type="text" id="gq" placeholder="Search channels…" style="flex:1;min-width:180px">'+
   '<select id="gcat"><option value="">All groups</option></select>'+
   '<span class="tag" id="gcount">…</span></div>'+
-  '<div class="row" style="margin-top:8px"><button class="chip" id="gsports">Sports channels only</button><button class="chip" id="gall">Everything</button></div></div>'+
+  '<div class="row" style="margin-top:8px"><button class="chip" id="gall">Everything</button><button class="chip" id="glocal">Local &amp; mainstream</button><button class="chip" id="gsports">Sports</button></div></div>'+
   '<div id="glist"></div>';
 },init:function(){
-  var list=$("#glist"), q=$("#gq"), cat=$("#gcat"), sportsOnly=false;
+  var list=$("#glist"), q=$("#gq"), cat=$("#gcat"), mode="all";
+  var LOCAL_RE=/\b(cbc|ctv|global|citytv|cp24|chch|omni|tvo|aptn|cpac|weather network|bnn|yes tv|vision tv|tva|radio-canada|src|noovo|ami|ntd|daystar|legislative|city |ctv2|omni)\b/i;
+  function isSports(c){ return /sport|tsn|rds|fight|golf|tennis|racing|red bull|fuel/i.test(c.name+" "+c.group) }
   function render(){
     var term=(q.value||"").toLowerCase(), g=cat.value;
     var pool=guidePool();
     var rows=pool.filter(function(c){
       if(g && c.group!==g) return false;
-      if(sportsOnly && !/sport|tsn|rds|fight|golf|tennis|racing|red bull|fuel/i.test(c.name+" "+c.group)) return false;
+      if(mode==="sports" && !isSports(c)) return false;
+      if(mode==="local" && !LOCAL_RE.test(c.name)) return false;
       if(term && c.name.toLowerCase().indexOf(term)<0) return false;
       return true;
     });
     $("#gcount").textContent=GTEST.done?(GTEST.ok.length+" channels — every one proven to play"):(GTEST.ok.length+" play so far · testing "+GTEST.checked+" of "+GUIDE.length+"…");
-    list.innerHTML=rows.slice(0,160).map(function(c,i){
-      return '<div class="listrow">'+(c.logo?'<img class="poster" style="width:44px;height:44px;object-fit:contain" src="'+esc(c.logo)+'" alt="" onerror="this.style.display=\'none\'">':'')+
-      '<div class="grow"><b>'+esc(c.name)+'</b><small>'+esc(c.group||"Live")+' · live stream</small></div>'+
-      '<button class="btn small primary" data-watch="'+i+'">▶ Watch</button></div>';
-    }).join("")+(rows.length>160?'<p class="small">Showing the first 160 — search to narrow it down.</p>':"")+
+    var now=Date.now(), winStart=Math.floor(now/1800000)*1800000, winLen=3*3600000, winEnd=winStart+winLen, nowPct=((now-winStart)/winLen*100).toFixed(2);
+    var ruler='<div class="gruler">'+[0,1,2,3].map(function(k){ return '<span style="left:'+(k*100/3)+'%">'+fmtT(winStart+k*3600000)+'</span>' }).join("")+'</div>';
+    list.innerHTML=ruler+rows.slice(0,80).map(function(c,i){
+      var progs=epgList(c), blocks="", nowTxt="";
+      if(progs){
+        var cur=null, nxt=null;
+        progs.forEach(function(p){
+          if(p.s<=now&&p.e>now)cur=p;
+          if(!nxt&&p.s>now)nxt=p;
+          if(p.e>winStart&&p.s<winEnd){
+            var l=Math.max(0,(p.s-winStart)/winLen*100), w=Math.min(100,(p.e-winStart)/winLen*100)-l;
+            if(w>1.2)blocks+='<button class="gblk" data-watch="'+i+'" style="left:'+l.toFixed(2)+'%;width:'+w.toFixed(2)+'%">'+esc(p.t)+'<br>'+fmtT(p.s)+'–'+fmtT(p.e)+'</button>';
+          }
+        });
+        if(cur)nowTxt="NOW: "+cur.t+" ("+fmtT(cur.s)+"–"+fmtT(cur.e)+")"; else nowTxt="● LIVE";
+        if(nxt)nowTxt+=" · NEXT: "+nxt.t+" at "+fmtT(nxt.s);
+        if(!blocks)blocks='<button class="gblk liveblk" data-watch="'+i+'" style="left:0;width:100%">● LIVE — no listings for this one</button>';
+      } else {
+        blocks='<button class="gblk liveblk" data-watch="'+i+'" style="left:0;width:100%">● LIVE</button>';
+        nowTxt="● LIVE now"+((EPGSTATE==="idle"||EPGSTATE==="loading")?" · listings loading…":"");
+      }
+      return '<div class="grow2"><div class="gch">'+(c.logo?'<img style="width:34px;height:34px;object-fit:contain;display:block;margin-bottom:3px" src="'+esc(c.logo)+'" alt="" onerror="this.style.display=\'none\'">':'')+
+      '<b>'+esc(c.name)+'</b><small>'+esc(c.group||"Live")+'</small><small>'+esc(nowTxt)+'</small></div>'+
+      '<div class="gtrack"><div class="gnow" style="left:'+nowPct+'%"></div>'+blocks+'</div></div>';
+    }).join("")+(rows.length>80?'<p class="small">Showing the first 80 — search or pick a group to narrow it down.</p>':"")+
     (rows.length===0?(GTEST.started&&!GTEST.done?'<p class="small">Testing the wire — channels appear here the moment they prove they play…</p>':'<p class="small">No channels match that — clear the search.</p>'):"");
-    $$("[data-watch]",list).forEach(function(b){ b.addEventListener("click",function(){ var c=rows[+b.getAttribute("data-watch")]; playMedia(c.name,c.url,"tv") }) });
+    $$("[data-watch]",list).forEach(function(b){ b.addEventListener("click",function(){ playFromList(rows,+b.getAttribute("data-watch"),"tv") }) });
   }
   function fillCats(){
     var seen={}; guidePool().forEach(function(c){ if(c.group)seen[c.group]=1 });
@@ -557,11 +663,11 @@ SCREENS.guide={title:"Live Guide",html:function(){
     cat.innerHTML='<option value="">All groups</option>'+Object.keys(seen).sort().map(function(k){return '<option>'+esc(k)+'</option>'}).join("");
     if(cur)cat.value=cur;
   }
-  function begin(){ startGuideTest(); fillCats(); render();
+  function begin(){ startGuideTest(); loadEPG(); fillCats(); render();
     var iv=setInterval(function(){
       if(!document.body.contains(list)){ clearInterval(iv); return }
       fillCats(); render();
-      if(GTEST.done)clearInterval(iv);
+      if(GTEST.done&&EPGSTATE!=="loading")clearInterval(iv);
     },3000);
   }
   if(!GUIDE.length){
@@ -569,8 +675,9 @@ SCREENS.guide={title:"Live Guide",html:function(){
     fetch("https://iptv-org.github.io/iptv/countries/ca.m3u").then(function(r){return r.text()}).then(function(t){ GUIDE=parseM3U(t); begin(); }).catch(function(){ list.innerHTML='<p class="bad">The TV wire didn\'t answer. Reload to try again.</p>' });
   } else { begin(); }
   q.addEventListener("input",render); cat.addEventListener("change",render);
-  $("#gsports").addEventListener("click",function(){ sportsOnly=true; render(); });
-  $("#gall").addEventListener("click",function(){ sportsOnly=false; render(); });
+  $("#gsports").addEventListener("click",function(){ mode="sports"; render(); });
+  $("#glocal").addEventListener("click",function(){ mode="local"; render(); });
+  $("#gall").addEventListener("click",function(){ mode="all"; render(); });
 }};
 
 /* ================= VOD ================= */
@@ -579,8 +686,20 @@ var FILMS=[
  {t:"Charade",y:"1963",id:"charade-1963-4k",file:"Charade%20(1963)%204K.ia.mp4",note:"Cary Grant & Audrey Hepburn — Paris thriller. Public domain."},
  {t:"Sherlock Jr.",y:"1924",id:"turner_video_115885",file:"115885.ia.mp4",note:"Buster Keaton — the dream detective short. Public domain."}
 ];
+var PRIME_VOD=[
+ {t:"The Man with the Bag",kind:"Movie",note:"1h 53min · #1 in Canada",url:"https://www.primevideo.com/detail/0KNW7EGFPTSTAD0R3T05LT9JVU"},
+ {t:"Red One",kind:"Movie",note:"1h 51min · 2024",url:"https://www.primevideo.com/detail/0RNA7FGRLKHSV1BNM01TY8Q33T"},
+ {t:"The Mongoose",kind:"Movie",note:"1h 40min · new",url:"https://www.primevideo.com/detail/0HSU2MBUM9YF7PS5CBP59F27UK"},
+ {t:"In the Grey",kind:"Movie",note:"1h 37min · new",url:"https://www.primevideo.com/detail/0LAG8BEAVVYUDOJP6N98P68JPR"},
+ {t:"Apocalypse Z: New World",kind:"Movie",note:"1h 38min",url:"https://www.primevideo.com/detail/0NBVXAJ6EQW7OTHPOIWASZ9313"},
+ {t:"The Lord of the Rings: The Rings of Power",kind:"Series",note:"3 seasons",url:"https://www.primevideo.com/detail/0NGJWN4I3V9O8AY50RRY31MQV4"},
+ {t:"Blade Runner 2099",kind:"Series",note:"new episodes Fridays",url:"https://www.primevideo.com/detail/0LB7N1ZYZ2AFOEXO5IJ1YUWQVF"},
+ {t:"Panchayat",kind:"Series",note:"5 seasons",url:"https://www.primevideo.com/detail/0T5V7A8BMUUO5ZZG1DT4BL70BR"},
+ {t:"The Devil's Hour",kind:"Series",note:"3 seasons",url:"https://www.primevideo.com/detail/0NDR5GGLIOFDOP1LCI1IXQC3UA"},
+ {t:"Invincible",kind:"Series",note:"5 seasons",url:"https://www.primevideo.com/detail/0K677J96WQ96K6UY6BL15O70CO"}
+];
 SCREENS.media={title:"VOD",html:function(){
-  var h=head("VOD","Movies & Shows — every title here streams for real, with its torrent file beside it, the way VOD is built. A title only lands on this shelf after its file has been checked to play.");
+  var h=head("VOD","Movies & Shows — the public-domain shelf streams right here; the Prime shelf plays on Prime Video with Jef's membership. A title only lands on either shelf after it has been checked.");
   h+='<div class="panel"><h3>Movies</h3>';
   FILMS.forEach(function(f,i){
     h+='<div class="listrow"><img class="poster" src="https://archive.org/services/img/'+f.id+'" alt="" onerror="this.style.display=\'none\'">'+
@@ -589,10 +708,15 @@ SCREENS.media={title:"VOD",html:function(){
     '<a class="btn small" href="https://archive.org/download/'+f.id+'/'+f.id+'_archive.torrent">Torrent</a></div>';
   });
   h+='<p class="small">Films stream from the Internet Archive\'s public domain collection — free and legal. More titles join the shelf as each one is verified to play.</p></div>';
-  h+='<div class="panel"><h3>Shows</h3><p class="small">The show shelf fills the same way — episode files get checked one by one before they\'re listed, so nothing here is a poster with nothing behind it.</p></div>';
+  h+='<div class="panel"><h3>Prime Video — Included with Prime</h3><p class="small">Checked on Jef\'s Prime account today (Dec 6): every title below carries the Included with Prime badge — no rent, no buy. Watch opens Prime Video in a new tab; it plays where that account is signed in.</p>';
+  PRIME_VOD.forEach(function(p){
+    h+='<div class="listrow"><div class="grow"><b>'+esc(p.t)+'</b><small>'+esc(p.kind)+' · '+esc(p.note)+' · Included with Prime</small></div><a class="btn small primary" href="'+p.url+'" target="_blank" rel="noopener">▶ Watch on Prime</a></div>';
+  });
+  h+='</div>';
   return h;
 },init:function(){
-  $$("[data-film]").forEach(function(b){ b.addEventListener("click",function(){ var f=FILMS[+b.getAttribute("data-film")]; playMedia(f.t+" ("+f.y+")","https://archive.org/download/"+f.id+"/"+f.file,"vod") }) });
+  var flist=FILMS.map(function(f){ return {name:f.t+" ("+f.y+")",url:"https://archive.org/download/"+f.id+"/"+f.file} });
+  $$("[data-film]").forEach(function(b){ b.addEventListener("click",function(){ playFromList(flist,+b.getAttribute("data-film"),"vod") }) });
 }};
 
 /* ================= Streams ================= */
@@ -683,7 +807,7 @@ SCREENS.sports={title:"Sports",html:function(){
     $("#spchan").innerHTML=rows.length?rows.slice(0,14).map(function(c,i){
       return '<div class="listrow"><div class="grow"><b>'+esc(c.name)+'</b><small>'+esc(c.group||"Sports")+' · live</small></div><button class="btn small primary" data-spw="'+i+'">▶ Watch</button></div>';
     }).join(""):(GTEST.done?'<p class="small">No sports channels on the Canadian wire right now — the scores above are live regardless.</p>':'<p class="small">Testing the sports channels — each one has to prove it plays before it\'s listed…</p>');
-    $$("[data-spw]").forEach(function(b){ b.addEventListener("click",function(){ var c=rows[+b.getAttribute("data-spw")]; playMedia(c.name,c.url,"tv") }) });
+    $$("[data-spw]").forEach(function(b){ b.addEventListener("click",function(){ playFromList(rows,+b.getAttribute("data-spw"),"tv") }) });
     if(!GTEST.done){ var el=$("#spchan"); var n=+(el.getAttribute("data-retry")||0); if(n<12){ el.setAttribute("data-retry",n+1); setTimeout(function(){ if(document.body.contains(el))chans() },8000) } }
   }
   if(GUIDE.length)chans(); else fetch("https://iptv-org.github.io/iptv/countries/ca.m3u").then(function(r){return r.text()}).then(function(t){GUIDE=parseM3U(t);chans()}).catch(function(){ $("#spchan").innerHTML='<p class="small">The TV wire didn\'t answer.</p>' });
@@ -1740,6 +1864,26 @@ $("#chathead").addEventListener("click",function(){ show("chat") });
 $$(".navbtn[data-nav]").forEach(function(b){ b.addEventListener("click",function(){ show(b.getAttribute("data-nav")) }) });
 $("#pclose").addEventListener("click",function(){ stopPlayerMedia(true) });
 $("#precbtn").addEventListener("click",pvrRecord);
+$("#pprev").addEventListener("click",function(){ stepChannel(-1) });
+$("#pnext").addEventListener("click",function(){ stepChannel(1) });
+$("#pprev2").addEventListener("click",function(){ stepChannel(-1) });
+$("#pnext2").addEventListener("click",function(){ stepChannel(1) });
+$("#pfs").addEventListener("click",function(){
+  var st=$("#pstage");
+  if(document.fullscreenElement){ document.exitFullscreen() }
+  else if(st.requestFullscreen){ st.requestFullscreen() }
+});
+(function(){
+  var st=$("#pstage"); if(!st)return;
+  st.addEventListener("mousemove",showChrome);
+  st.addEventListener("touchstart",showChrome,{passive:true});
+  st.addEventListener("click",showChrome);
+})();
+document.addEventListener("keydown",function(e){
+  if($("#playerov").style.display!=="flex")return;
+  if(e.key==="ArrowLeft")stepChannel(-1);
+  else if(e.key==="ArrowRight")stepChannel(1);
+});
 $("#headbtn").addEventListener("click",function(){
   var pop=$("#avatarpop");
   if(pop.hidden){
