@@ -315,14 +315,7 @@ function gateTry(){
 }
 function beginApp(){
   $("#boot").style.display="none";
-  var iv=$("#introvid"), ov=$("#introov");
-  ov.style.display="flex";
-  var ended=false;
-  function toApp(){ if(ended)return; ended=true; ov.style.display="none"; try{iv.pause()}catch(e){}
-    $("#app").style.display="block"; show("chat"); playGreeting(); }
-  $("#skipbtn").onclick=toApp;
-  iv.onended=toApp;
-  iv.play().catch(function(){});
+  $("#app").style.display="block"; show("chat"); playGreeting();
 }
 var greetArm=false;
 function playGreeting(){
@@ -455,7 +448,7 @@ SCREENS.chat={title:"Chat",html:function(){
   '<div class="panel"><div class="row"><div style="width:120px;height:120px;border-radius:50%;overflow:hidden;border:3px solid var(--cyan);flex:none;background:#000">'+
   '<video id="chatavatarvid" src="avatar-video.mp4" playsinline style="width:100%;height:100%;object-fit:cover"></video></div>'+
   '<div><h3 style="margin:0">Clanker</h3><p class="small" id="greetstatus">Greeting ready</p>'+
-  '<button class="btn small" id="replaygreet">↻ Play the greeting again</button> <button class="btn small gold" id="greetplay" hidden>▶ Play the greeting</button></div></div></div>'+
+  '<button class="btn small" id="replaygreet">↻ Play the greeting again</button> <button class="btn small gold" id="greetplay" hidden>▶ Play the greeting</button> <button class="btn small" id="watchintro">▶ Watch the intro</button></div></div></div>'+
   '<div id="thread"></div>'+
   '<div class="row" style="margin-bottom:10px"><button class="chip" data-ask="What\'s the weather?">What\'s the weather?</button>'+
   '<button class="chip" data-ask="How did the Leafs do?">How did the Leafs do?</button>'+
@@ -490,6 +483,7 @@ SCREENS.chat={title:"Chat",html:function(){
   $$("[data-ask]").forEach(function(b){ b.addEventListener("click",function(){ $("#chatin").value=b.getAttribute("data-ask"); send(); }) });
   var rb=$("#replaygreet"); if(rb) rb.addEventListener("click",playGreeting);
   var gp2=$("#greetplay"); if(gp2) gp2.addEventListener("click",playGreeting);
+  var wi=$("#watchintro"); if(wi) wi.addEventListener("click",function(){ openPlayer({title:"Clanker — the intro", sub:"His intro video", kind:"vod", url:"intro-video.mp4"}) });
   var av2=$("#chatavatarvid"); if(av2) av2.addEventListener("click",function(){ if(av2.paused) playGreeting() });
 }};
 
