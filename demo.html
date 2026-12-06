@@ -249,6 +249,22 @@ function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){retur
 function seedOf(str){var h=2166136261;str=String(str||"clanker");for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0)}
 function rng(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem("ck_"+k)||"null");localStorage.setItem("ck_"+k,JSON.stringify(v))}catch(e){return null}}
+/* Self-update: Edge kept serving Jef a cached old build while new ones
+   shipped — the "I see no change" loop. The page now checks its own build
+   stamp against version.txt (fetched uncached) and reloads itself ONCE
+   onto the newest build when they differ. */
+var CK_BUILD="v20261206-1410";
+(function(){
+  try{
+    fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
+      var latest=(t||"").trim();
+      if(latest&&latest!==CK_BUILD&&sessionStorage.getItem("ck_vcheck")!==latest){
+        sessionStorage.setItem("ck_vcheck",latest);
+        var u=new URL(location.href); u.searchParams.set("v",latest); location.replace(u.toString());
+      }
+    }).catch(function(){});
+  }catch(e){}
+})();
 function logAct(what){var L=store("log")||[];L.unshift({t:new Date().toLocaleTimeString(),what:what});store("log",L.slice(0,120))}
 var GUIDE=[];
 var RECORDINGS=[];
@@ -770,7 +786,7 @@ SCREENS.sports={title:"Sports",html:function(){
   '<div id="splist"></div>'+
   '<div class="panel"><h3>Game details</h3><div id="spdetail"><p class="small">Click any game above and its details land here — time, venue, broadcast, and the book line, straight off the wire.</p></div></div>'+
   '<div class="panel"><h3>Standings</h3><div id="spstand"><p class="small">Pulling the table…</p></div></div>'+
-  '<div class="panel"><h3>⭐ Clanker\'s Picks — the PROLINE+ board</h3><div id="sp-picks"><p class="small">Building the picks board…</p></div><p class="small" style="margin-top:8px">How the demo picks: team records + home edge, worked out in the open — the full app runs Clanker\'s real model. Book lines are the real ones off the feed, book named on each game. If you bet, it\'s on PROLINE+ itself: <a href="https://proline.ca" target="_blank" rel="noopener">proline.ca</a> — you sign in there yourself; <b>Clanker never holds that login, ever</b>, and nothing is bet from inside Clanker.</p></div>'+
+  '<div class="panel"><h3>⭐ Clanker\'s Picks — the PROLINE+ board</h3><div id="sp-picks"><p class="small">Building the picks board…</p></div><p class="small" style="margin-top:8px">How the demo picks: hard stats — both records, the team leaders and the venue off each game\'s own file, plus home edge, worked out in the open — the full app runs Clanker\'s real model. Book lines are the real ones off the feed, book named on each game. If you bet, it\'s on PROLINE+ itself: <a href="https://proline.ca" target="_blank" rel="noopener">proline.ca</a> — you sign in there yourself; <b>Clanker never holds that login, ever</b>, and nothing is bet from inside Clanker.</p></div>'+
   '<div class="panel"><h3>Live sports channels</h3><div id="spchan"><p class="small">Pulling from the TV wire…</p></div></div>';
 },init:function(){
   var cur="nhl";
@@ -833,7 +849,7 @@ SCREENS.sports={title:"Sports",html:function(){
       var pick=null, chance=null;
       if(hp!=null&&ap!=null){ var est=0.5+(hp-ap)*0.85+0.035; est=Math.max(0.06,Math.min(0.94,est)); pick=est>=0.5?home:away; chance=Math.round((est>=0.5?est:1-est)*100) }
       var od=c.odds&&c.odds[0];
-      return {ev:ev,home:home,away:away,homeRec:recOf(home),awayRec:recOf(away),hp:hp,ap:ap,pick:pick,chance:chance,od:od,mlH:null,mlA:null,prov:od&&od.provider?od.provider.name:""};
+      return {ev:ev,home:home,away:away,homeRec:recOf(home),awayRec:recOf(away),hp:hp,ap:ap,pick:pick,chance:chance,od:od,mlH:null,mlA:null,prov:od&&od.provider?od.provider.name:"",leaders:"",venue:""};
     });
     function renderBoard(){
       box.innerHTML=picks.map(function(P){
@@ -860,6 +876,8 @@ SCREENS.sports={title:"Sports",html:function(){
         '<small>'+esc(P.ev.name)+' · 🕖 '+esc(when)+' Toronto time</small>'+
         (bookBits.length?'<small>Book'+(P.prov?" ("+esc(P.prov)+")":"")+': '+bookBits.join(" · ")+'</small>':"")+
         (why.length?'<small>Why: '+why.join(" · ")+'</small>':"")+
+        (P.leaders?'<small>Hard stats — leaders: '+P.leaders+'</small>':"")+
+        (P.venue?'<small>'+esc(P.venue)+'</small>':"")+
         '</div></div>';
       }).join("")||'<p class="small">No games on this slate to pick.</p>';
     }
@@ -869,6 +887,12 @@ SCREENS.sports={title:"Sports",html:function(){
         var hc=s.header&&s.header.competitions&&s.header.competitions[0];
         var od=hc&&hc.odds&&hc.odds[0];
         if(od){ if(od.homeTeamOdds&&od.homeTeamOdds.moneyLine!=null)P.mlH=od.homeTeamOdds.moneyLine; if(od.awayTeamOdds&&od.awayTeamOdds.moneyLine!=null)P.mlA=od.awayTeamOdds.moneyLine; if(!P.prov&&od.provider)P.prov=od.provider.name||"" }
+        if(s.gameInfo&&s.gameInfo.venue)P.venue=s.gameInfo.venue.fullName||"";
+        var ld=[];
+        (s.leaders||[]).slice(0,4).forEach(function(L){
+          if(L.leaders&&L.leaders[0]&&L.leaders[0].athlete)ld.push(esc(L.leaders[0].athlete.displayName)+" — "+esc(L.leaders[0].displayValue||"")+" "+esc(L.displayName||""));
+        });
+        if(ld.length)P.leaders=ld.join(" · ");
       }).catch(function(){});
     })).then(function(){ if(document.body.contains(box))renderBoard() });
   }
@@ -877,12 +901,12 @@ SCREENS.sports={title:"Sports",html:function(){
     box.innerHTML='<p class="small">Pulling the table…</p>';
     fetch("https://site.api.espn.com/apis/v2/sports/"+SPORTPATH[lg]+"/standings").then(function(r){return r.json()}).then(function(d){
       var groups=d.children||[];
-      var want={wins:1,losses:1,otLosses:1,points:1,winPercent:1,gamesBehind:1};
+      var order=["wins","losses","otLosses","points","winPercent","gamesBehind"];
       var html=groups.map(function(g){
         var entries=(g.standings&&g.standings.entries)||[];
         if(!entries.length)return "";
         var rows=entries.slice(0,10).map(function(e){
-          var stats=(e.stats||[]).filter(function(s){return want[s.name]}).map(function(s){return esc(s.abbreviation||s.name)+" "+esc(s.displayValue||"")}).join(" · ");
+          var stats=(e.stats||[]).filter(function(s){return order.indexOf(s.name)>=0&&!(lg==="nhl"&&s.name==="gamesBehind")}).sort(function(a,b){return order.indexOf(a.name)-order.indexOf(b.name)}).map(function(s){return esc(s.abbreviation||s.name)+" "+esc(s.displayValue||"")}).join(" · ");
           return '<div class="listrow"><div class="grow"><b>'+esc(e.team.displayName)+'</b><small>'+stats+'</small></div></div>';
         }).join("");
         return '<h4 style="margin:12px 0 6px">'+esc(g.name||"")+'</h4>'+rows;
