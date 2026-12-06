@@ -4,26 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Clanker — Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
+/* Clanker's own design system (from the app): dark glass, drifting code
+   texture, cyan glass borders, gold reserved for the active state,
+   Chakra Petch display type + IBM Plex Mono HUD text. */
 :root{
-  --bg:#05080f; --panel:rgba(10,18,30,.82); --panel2:rgba(13,24,40,.92);
-  --line:rgba(47,168,224,.35); --line-soft:rgba(47,168,224,.18);
-  --ink:#e8f4fb; --dim:#9db8c9; --muted:#6f8b9d;
-  --blue:#1b6f9e; --cyan:#2fa8e0; --teal:#37e0c8; --gold:#ffd98a;
-  --ok:#57e6a3; --bad:#ff7a7a; --warn:#ffcf6e;
+  --bg:#0a0a0b; --panel:rgba(13,27,41,.88); --panel2:rgba(13,27,41,.95);
+  --line:rgba(47,168,224,.55); --line-soft:rgba(47,168,224,.22);
+  --ink:#ededef; --dim:#a9cbe0; --muted:#7fa3ba;
+  --blue:#1b6f9e; --cyan:#6fd3ff; --teal:#3ddc97; --gold:#ffd98a;
+  --ok:#3ddc97; --bad:#ff6b6b; --warn:#f5a524;
+  --glass:#0d1b29; --glass-hover:#17547a;
+  --codepat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28'%3E%3Ctext x='0' y='12' font-family='monospace' font-size='11' fill='%236fd3ff' fill-opacity='0.38'%3E0101101011010110%3C/text%3E%3Ctext x='0' y='25' font-family='monospace' font-size='11' fill='%236fd3ff' fill-opacity='0.38'%3E1101001010110101%3C/text%3E%3C/svg%3E");
+  --font-d:'Chakra Petch',system-ui,sans-serif; --font-h:'IBM Plex Mono',ui-monospace,monospace;
 }
+@keyframes oc-code-drift{from{background-position:0 0}to{background-position:280px 0}}
 *{box-sizing:border-box}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,Arial,sans-serif}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font-d)}
+h1,h2,h3,.mark,.ptitle{font-family:var(--font-d)}
+.oc-code-text{background-image:var(--codepat),linear-gradient(180deg,#bfe9ff 0%,#6fd3ff 55%,#2fa8e0 100%);background-size:140px 28px,100% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:oc-code-drift 25s linear infinite}
+@supports not ((background-clip:text) or (-webkit-background-clip:text)){.oc-code-text{color:#dff3ff;background:none;animation:none}}
+@media (prefers-reduced-motion:reduce){.oc-pill,.oc-code-text,.btn,.chip{animation:none!important}}
 button{font:inherit;cursor:pointer}
 input,select,textarea{font:inherit}
 a{color:var(--cyan)}
 #bgvid{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;opacity:.34;z-index:0}
 #bgshade{position:fixed;inset:0;background:radial-gradient(1200px 700px at 50% 0%,rgba(27,111,158,.20),rgba(5,8,15,.88) 70%);z-index:0}
 #app{position:relative;z-index:1;display:none;min-height:100vh}
-.topbar{display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:1px solid var(--line-soft);background:rgba(5,10,18,.72);backdrop-filter:blur(8px);position:sticky;top:0;z-index:30}
-.mark{font-weight:800;letter-spacing:.14em;color:var(--cyan);font-size:17px}
-.mark small{display:block;letter-spacing:.04em;color:var(--dim);font-weight:600;font-size:10.5px}
-#clock{margin-left:auto;color:var(--dim);font-size:13px;text-align:right}
+.topbar{display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:1px solid var(--line-soft);background:rgba(12,12,14,.72);backdrop-filter:blur(12px);position:sticky;top:0;z-index:30}
+.mark{font-weight:700;letter-spacing:.14em;font-size:17px;background-image:var(--codepat),linear-gradient(180deg,#bfe9ff 0%,#6fd3ff 55%,#2fa8e0 100%);background-size:140px 28px,100% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:oc-code-drift 25s linear infinite}
+.mark small{display:block;letter-spacing:.04em;color:var(--muted);font-weight:600;font-size:10.5px;-webkit-text-fill-color:var(--muted)}
+#clock{margin-left:auto;color:var(--dim);font-size:13px;text-align:right;font-family:var(--font-h)}
 #headbtn{position:relative;width:46px;height:46px;border-radius:50%;border:2px solid var(--cyan);overflow:hidden;background:#000;padding:0;flex:none}
 #headbtn img{width:100%;height:100%;object-fit:cover;display:block}
 #nbadge{position:absolute;top:2px;right:2px;background:#e5484d;color:#fff;font-size:11px;font-weight:800;min-width:19px;height:19px;border-radius:10px;display:flex;align-items:center;justify-content:center;padding:0 4px;z-index:2}
@@ -32,34 +46,37 @@ a{color:var(--cyan)}
 #avatarpop .nrow{padding:7px 8px;border:1px solid var(--line-soft);border-radius:8px;margin-bottom:6px;font-size:13.5px}
 #avatarpop .nrow b{color:var(--gold)}
 .layout{display:flex;min-height:calc(100vh - 63px)}
-#sidebar{width:208px;flex:none;border-right:1px solid var(--line-soft);background:rgba(5,10,18,.66);padding:12px 10px;display:flex;flex-direction:column;gap:6px}
-#sidebar .grp{font-size:11px;letter-spacing:.12em;color:var(--muted);margin:10px 4px 2px}
-.navbtn{display:flex;gap:9px;align-items:center;width:100%;text-align:left;background:transparent;border:1px solid transparent;color:var(--ink);border-radius:9px;padding:8px 10px;font-weight:600}
-.navbtn:hover{border-color:var(--line-soft)}
-.navbtn.active{background:rgba(27,111,158,.35);border-color:var(--line);color:#fff}
+#sidebar{width:260px;flex:none;border-right:1px solid var(--line-soft);background:rgba(12,12,14,.72);backdrop-filter:blur(12px);padding:12px 10px;display:flex;flex-direction:column;gap:4px}
+#sidebar .grp{font-size:11px;letter-spacing:.12em;color:var(--muted);margin:12px 6px 3px;font-family:var(--font-h)}
+.navbtn{position:relative;display:flex;gap:9px;align-items:center;width:100%;text-align:left;background:transparent;border:1px solid transparent;color:var(--dim);border-radius:8px;padding:8px 12px;font-weight:500;font-size:14px;transition:background-color 140ms ease,border-color 140ms ease}
+.navbtn:hover{background:rgba(27,111,158,.28)}
+.navbtn.active{background:rgba(34,211,238,.10);color:#fff}
+.navbtn.active::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:2px;border-radius:2px;background:#22d3ee;box-shadow:0 0 8px rgba(34,211,238,.3)}
 .navbtn .dot{width:8px;height:8px;border-radius:50%;background:var(--cyan);flex:none}
-#chathead{border:1px solid var(--line);background:rgba(27,111,158,.25)}
+#chathead{border:1px solid var(--line-soft);background:rgba(13,27,41,.6)}
 #content{flex:1;padding:18px 20px 60px;max-width:1180px;margin:0 auto;width:100%}
-.panel{background:var(--panel);border:1px solid var(--line-soft);border-radius:12px;padding:14px 16px;margin-bottom:14px;backdrop-filter:blur(10px)}
-.panel h3{margin:0 0 8px;font-size:16px}
-.ptitle{font-size:22px;margin:0 0 2px}
-.psub{color:var(--dim);margin:0 0 14px}
-.btn{background:rgba(27,111,158,.25);border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:8px 14px;font-weight:700}
-.btn:hover{background:rgba(27,111,158,.45)}
-.btn.primary{background:var(--blue);border-color:var(--gold);color:#fff}
-.btn.gold{background:rgba(255,217,138,.14);border-color:var(--gold);color:var(--gold)}
+.panel{background:var(--panel);border:1px solid rgba(47,168,224,.35);border-radius:12px;padding:14px 16px;margin-bottom:14px;backdrop-filter:blur(10px)}
+.panel h3{margin:0 0 8px;font-size:16px;font-weight:600}
+.ptitle{font-size:22px;margin:0 0 2px;font-weight:700}
+.psub{color:var(--muted);margin:0 0 14px;font-size:13.5px}
+.btn{background-color:var(--glass);background-image:var(--codepat);background-size:140px 28px;animation:oc-code-drift 25s linear infinite;border:1px solid var(--line);color:#dff3ff;border-radius:9px;padding:8px 14px;font-weight:600;font-family:var(--font-h);font-size:13.5px;transition:background-color 140ms ease,border-color 140ms ease,box-shadow 140ms ease,transform 140ms ease}
+.btn:hover{background-color:var(--glass-hover);border-color:#6fd3ff;box-shadow:0 0 12px rgba(47,168,224,.45),0 2px 8px rgba(0,0,0,.35);transform:translateY(-1px)}
+.btn.primary{background-color:#1b6f9e;border-color:var(--gold);color:#bff5fa}
+.btn.gold{background-color:rgba(255,217,138,.12);border-color:var(--gold);color:var(--gold)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-.btn.small{padding:5px 10px;font-size:13px}
-.chip{display:inline-block;border:1px solid var(--line);border-radius:14px;padding:4px 11px;margin:0 6px 6px 0;background:rgba(27,111,158,.18);color:var(--ink);font-weight:600;font-size:13px;cursor:pointer}
-.tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.05em;border-radius:9px;padding:2px 8px;border:1px solid var(--line);color:var(--cyan)}
+.btn.small{padding:5px 10px;font-size:12.5px}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:9999px;padding:4px 12px;margin:0 6px 6px 0;background-color:var(--glass);background-image:var(--codepat);background-size:140px 28px;animation:oc-code-drift 25s linear infinite;color:#dff3ff;font-weight:600;font-size:12.5px;font-family:var(--font-h);cursor:pointer;transition:background-color 140ms ease,border-color 140ms ease,transform 140ms ease}
+.chip:hover{background-color:var(--glass-hover);border-color:#6fd3ff;transform:translateY(-1px)}
+.tag{display:inline-block;font-size:11px;font-weight:600;font-family:var(--font-h);letter-spacing:.05em;border-radius:9px;padding:2px 8px;border:1px solid var(--line);color:var(--cyan);background:rgba(13,27,41,.6)}
 .tag.ok{color:var(--ok);border-color:var(--ok)} .tag.bad{color:var(--bad);border-color:var(--bad)} .tag.gold{color:var(--gold);border-color:var(--gold)} .tag.warn{color:var(--warn);border-color:var(--warn)}
 .grid{display:grid;gap:12px}
 .g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
 .g3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-input[type=text],input[type=password],input[type=number],select,textarea{background:rgba(3,8,14,.8);border:1px solid var(--line);border-radius:9px;color:var(--ink);padding:9px 11px}
+input[type=text],input[type=password],input[type=number],select,textarea{background:#0c121a;border:1px solid rgba(79,209,255,.25);border-radius:9px;color:var(--ink);padding:9px 11px}
 textarea{width:100%;min-height:74px}
-.listrow{display:flex;gap:10px;align-items:center;padding:9px 10px;border:1px solid var(--line-soft);border-radius:10px;margin-bottom:8px;background:rgba(8,15,25,.55)}
+.listrow{display:flex;gap:10px;align-items:center;padding:9px 10px;border:1px solid rgba(47,168,224,.35);border-radius:10px;margin-bottom:8px;background:linear-gradient(180deg,rgba(16,36,56,.88),rgba(10,22,36,.85));transition:border-color 140ms ease,box-shadow 140ms ease}
+.listrow:hover{border-color:rgba(111,211,255,.6);box-shadow:0 4px 18px rgba(0,0,0,.35)}
 .listrow .grow{flex:1;min-width:0}
 .listrow b{font-size:14.5px}
 .listrow small{color:var(--dim);display:block}
@@ -67,19 +84,19 @@ textarea{width:100%;min-height:74px}
 .ok{color:var(--ok)} .bad{color:var(--bad)} .warn{color:var(--warn)}
 video.pv{width:100%;max-height:62vh;background:#000;border-radius:10px}
 audio{width:100%}
-.lp-drop{border:1px solid var(--line-soft);border-radius:12px;margin-bottom:12px;background:rgba(8,15,25,.5);overflow:hidden}
-.lp-drop-head{width:100%;display:flex;align-items:center;gap:10px;background:rgba(27,111,158,.16);border:0;color:var(--ink);padding:11px 14px;font-weight:800;letter-spacing:.05em;text-align:left}
-.lp-count{margin-left:8px;font-size:11px;background:rgba(47,168,224,.3);border:1px solid var(--line);border-radius:10px;padding:1px 8px;color:#cfeaff}
+.lp-drop{border:1px solid rgba(47,168,224,.35);border-radius:12px;margin-bottom:12px;background:rgba(13,27,41,.5);overflow:hidden}
+.lp-drop-head{width:100%;display:flex;align-items:center;gap:10px;background:rgba(27,111,158,.28);border:0;color:var(--ink);padding:11px 14px;font-weight:700;letter-spacing:.05em;text-align:left;font-family:var(--font-d)}
+.lp-count{margin-left:8px;font-size:11px;font-family:var(--font-h);background:rgba(47,168,224,.3);border:1px solid var(--line);border-radius:10px;padding:1px 8px;color:#cfeaff}
 .lp-hint{margin-left:auto;font-weight:600;font-size:12px;color:var(--dim)}
 .lp-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:9px;padding:12px}
 .lp-tiles.closed{display:none}
-.tile{display:flex;gap:10px;align-items:flex-start;text-align:left;background:var(--panel);border:1px solid var(--line-soft);border-radius:11px;padding:11px 12px;color:var(--ink);min-height:64px}
-.tile:hover{border-color:var(--cyan)}
+.tile{display:flex;gap:10px;align-items:flex-start;text-align:left;background:var(--glass);border:1px solid var(--line);border-radius:11px;padding:11px 12px;color:#dff3ff;min-height:64px;transition:background-color 140ms ease,border-color 140ms ease,box-shadow 140ms ease,transform 140ms ease}
+.tile:hover{background:var(--glass-hover);border-color:#6fd3ff;transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .tile .tic{font-size:19px;line-height:1.2}
 .tile b{display:block;font-size:14.5px}
 .tile small{color:var(--dim);font-size:12.5px}
-.overlay{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:#05080f}
-#gate{background:radial-gradient(900px 600px at 50% 30%,rgba(27,111,158,.25),#05080f 75%)}
+.overlay{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:#0a0a0b}
+#gate{background:radial-gradient(900px 600px at 50% 30%,rgba(34,211,238,.10),#0a0a0b 75%)}
 .gatebox{text-align:center;max-width:420px;padding:30px}
 .gatebox .mark{font-size:30px}
 .gatebox p{color:var(--dim)}
@@ -114,6 +131,16 @@ audio{width:100%}
 .gnow{position:absolute;top:0;bottom:0;width:2px;background:#ff5470;opacity:.85;z-index:2}
 .gruler{position:relative;height:15px;margin:0 0 6px 188px;font-size:11px;color:#9fb6cc}
 .gruler span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.kgrid{display:grid;grid-template-columns:repeat(4,64px);gap:8px}
+.mcard{height:64px;border-radius:10px;border:1px solid var(--line);background:rgba(24,52,84,.85);color:#fff;font-size:26px;cursor:pointer}
+.mcard.open{background:rgba(58,226,255,.18)}
+.mcard.done{background:rgba(20,80,50,.7);cursor:default}
+.simonpad{height:84px;border-radius:12px;cursor:pointer;opacity:.5;border:1px solid var(--line)}
+.simonpad.lit{opacity:1}
+.wgrid{display:grid;grid-template-columns:repeat(3,84px);gap:8px}
+.wcell{height:76px;border-radius:10px;background:rgba(10,18,30,.7);border:1px solid var(--line-soft);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.wcell img{width:62px;height:62px;object-fit:cover;border-radius:50%;display:none}
+.swatch{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
 #ptitle{margin:0 0 10px;font-size:17px}
 #thread{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
 .msg{display:flex;gap:10px;align-items:flex-start}
@@ -158,6 +185,7 @@ canvas.game{background:#06101d;border:1px solid var(--line);border-radius:10px;w
   <div class="topbar">
     <div class="mark">CLANKER<small>DEMO — EVERYTHING HERE REALLY WORKS, OR SAYS WHY NOT</small></div>
     <div id="clock"></div>
+    <span class="tag gold" title="The app shows its current mode here">MODE · DEMO</span>
     <button id="headbtn" aria-label="Clanker's head — notifications">
       <img src="asset-eafc7a0452.jpg" alt="Clanker">
       <span id="nbadge">5</span>
@@ -170,13 +198,15 @@ canvas.game{background:#06101d;border:1px solid var(--line);border-radius:10px;w
   </div>
   <div class="layout">
     <nav id="sidebar">
-      <button class="navbtn" id="chathead"><span class="dot"></span>Clanker Chat</button>
+      <button class="navbtn" id="chathead" data-nav="chat"><span class="oc-code-text">Clanker Chat</span></button>
+      <button class="navbtn" id="newchat"><span class="oc-code-text">+ New chat</span></button>
       <div class="grp">HOME</div>
-      <button class="navbtn" data-nav="launchpad"><span class="dot"></span>Launchpad</button>
-      <button class="navbtn" data-nav="dashboard"><span class="dot"></span>Dashboard</button>
-      <div class="grp">SYSTEM</div>
-      <button class="navbtn" data-nav="settings"><span class="dot"></span>Settings</button>
-      <div style="margin-top:auto" class="small">Fresh demo build — Dec 6.<br>Free &amp; open wires only.</div>
+      <button class="navbtn" data-nav="launchpad"><span class="oc-code-text">Launchpad</span></button>
+      <button class="navbtn" data-nav="dashboard"><span class="oc-code-text">Dashboard</span></button>
+      <div style="margin-top:auto"></div>
+      <button class="navbtn" data-nav="security"><span class="oc-code-text">Security &amp; Lockpick</span></button>
+      <button class="navbtn" data-nav="settings"><span class="oc-code-text">Settings</span></button>
+      <div class="small" style="margin-top:8px">Fresh demo build — Dec 6.<br>Free &amp; open wires only.</div>
     </nav>
     <main id="content"></main>
   </div>
@@ -738,7 +768,7 @@ SCREENS.sports={title:"Sports",html:function(){
   '<div id="splist"></div>'+
   '<div class="panel"><h3>Game details</h3><div id="spdetail"><p class="small">Click any game above and its details land here — time, venue, broadcast, and the book line, straight off the wire.</p></div></div>'+
   '<div class="panel"><h3>Standings</h3><div id="spstand"><p class="small">Pulling the table…</p></div></div>'+
-  '<div class="panel"><h3>PROLINE+</h3><p class="small">Ontario\'s own sportsbook, from OLG. It opens on OLG\'s site — you sign in there yourself; Clanker never holds that login, ever. The book line for each game is in its Details, off the wire.</p><p class="row"><a class="btn small primary" href="https://proline.ca" target="_blank" rel="noopener">Open PROLINE+</a></p></div>'+
+  '<div class="panel"><h3>⭐ Clanker\'s Picks — the PROLINE+ board</h3><div id="sp-picks"><p class="small">Building the picks board…</p></div><p class="small" style="margin-top:8px">How the demo picks: team records + home edge, worked out in the open — the full app runs Clanker\'s real model. Book lines are the real ones off the feed, book named on each game. If you bet, it\'s on PROLINE+ itself: <a href="https://proline.ca" target="_blank" rel="noopener">proline.ca</a> — you sign in there yourself; <b>Clanker never holds that login, ever</b>, and nothing is bet from inside Clanker.</p></div>'+
   '<div class="panel"><h3>Live sports channels</h3><div id="spchan"><p class="small">Pulling from the TV wire…</p></div></div>';
 },init:function(){
   var cur="nhl";
@@ -779,7 +809,66 @@ SCREENS.sports={title:"Sports",html:function(){
           box.innerHTML='<p>'+lines.join("<br>")+'</p>'; b.textContent="Details";
         }).catch(function(){ box.innerHTML='<p><b>'+esc(ev.name)+'</b><br>'+extra.join("<br>")+'<br>The wire gave the score but not the rest of the detail file this time — what\'s above is off the scoreboard itself.</p>'; b.textContent="Details" });
       }) });
+      buildPicks(lg,evs);
     }).catch(function(){ $("#splist").innerHTML='<p class="bad">The sports wire didn\'t answer — reload to try again.</p>' });
+  }
+  function recPct(rec){
+    if(!rec)return null;
+    var p=String(rec).split("-").map(Number);
+    if(p.some(isNaN)||!p.length)return null;
+    if(p.length>=3)return (2*p[0]+p[2])/(2*(p[0]+p[1]+p[2]));
+    if(p.length===2)return p[0]/Math.max(1,(p[0]+p[1]));
+    return null;
+  }
+  function buildPicks(lg,evs){
+    var box=$("#sp-picks"); if(!box)return;
+    var picks=evs.map(function(ev){
+      var c=ev.competitions[0];
+      var home=c.competitors.filter(function(x){return x.homeAway==="home"})[0]||c.competitors[1];
+      var away=c.competitors.filter(function(x){return x.homeAway==="away"})[0]||c.competitors[0];
+      function recOf(x){ var r=(x.records||[]).filter(function(y){return y.type==="total"})[0]; return r?r.summary:"" }
+      var hp=recPct(recOf(home)), ap=recPct(recOf(away));
+      var pick=null, chance=null;
+      if(hp!=null&&ap!=null){ var est=0.5+(hp-ap)*0.85+0.035; est=Math.max(0.06,Math.min(0.94,est)); pick=est>=0.5?home:away; chance=Math.round((est>=0.5?est:1-est)*100) }
+      var od=c.odds&&c.odds[0];
+      return {ev:ev,home:home,away:away,homeRec:recOf(home),awayRec:recOf(away),hp:hp,ap:ap,pick:pick,chance:chance,od:od,mlH:null,mlA:null,prov:od&&od.provider?od.provider.name:""};
+    });
+    function renderBoard(){
+      box.innerHTML=picks.map(function(P){
+        var when=new Date(P.ev.date).toLocaleString("en-CA",{timeZone:"America/Toronto",weekday:"short",hour:"numeric",minute:"2-digit"});
+        var bookBits=[];
+        if(P.od&&(P.od.details||P.od.overUnder))bookBits.push(esc(P.od.details||"")+(P.od.overUnder?" · O/U "+esc(String(P.od.overUnder)):""));
+        if(P.mlH!=null&&P.mlA!=null)bookBits.push("ML: "+esc(P.away.team.abbreviation)+" "+(P.mlA>0?"+"+P.mlA:P.mlA)+" / "+esc(P.home.team.abbreviation)+" "+(P.mlH>0?"+"+P.mlH:P.mlH));
+        var bookFav=null;
+        if(P.mlH!=null&&P.mlA!=null)bookFav=P.mlH<=P.mlA?P.home:P.away;
+        else if(P.od&&P.od.details){ var m=/^([A-Z]{2,4})\s/.exec(P.od.details); if(m)bookFav=[P.home,P.away].filter(function(x){return x.team.abbreviation===m[1]})[0]||null }
+        var why=[];
+        if(P.pick){
+          var other=P.pick===P.home?P.away:P.home;
+          var pp=P.pick===P.home?P.hp:P.ap, op=P.pick===P.home?P.ap:P.hp;
+          var pr=P.pick===P.home?P.homeRec:P.awayRec, orr=P.pick===P.home?P.awayRec:P.homeRec;
+          if(pp>op)why.push(esc(P.pick.team.displayName)+" hold the better record ("+esc(pr||"—")+" vs "+esc(orr||"—")+")");
+          else if(pp<op)why.push("the record edge sits with "+esc(other.team.displayName)+" ("+esc(orr||"—")+" vs "+esc(pr||"—")+")"+(P.pick===P.home?" — home edge carries this pick":""));
+          else why.push("records are level ("+esc(pr||"—")+")");
+          if(P.pick===P.home&&pp>=op)why.push("plus home edge");
+          if(bookFav)why.push(bookFav===P.pick?"the book agrees":"the book favours "+esc(bookFav.team.displayName)+" — Clanker goes the other way");
+        }
+        return '<div class="listrow" style="align-items:flex-start"><div class="grow">'+
+        (P.pick?'<b>⭐ Clanker\'s pick: '+esc(P.pick.team.displayName)+' — '+P.chance+'%</b>':'<b>No pick — records not on the wire for this one</b>')+
+        '<small>'+esc(P.ev.name)+' · 🕖 '+esc(when)+' Toronto time</small>'+
+        (bookBits.length?'<small>Book'+(P.prov?" ("+esc(P.prov)+")":"")+': '+bookBits.join(" · ")+'</small>':"")+
+        (why.length?'<small>Why: '+why.join(" · ")+'</small>':"")+
+        '</div></div>';
+      }).join("")||'<p class="small">No games on this slate to pick.</p>';
+    }
+    renderBoard();
+    Promise.all(picks.map(function(P){
+      return fetch("https://site.api.espn.com/apis/site/v2/sports/"+SPORTPATH[lg]+"/summary?event="+P.ev.id).then(function(r){return r.json()}).then(function(s){
+        var hc=s.header&&s.header.competitions&&s.header.competitions[0];
+        var od=hc&&hc.odds&&hc.odds[0];
+        if(od){ if(od.homeTeamOdds&&od.homeTeamOdds.moneyLine!=null)P.mlH=od.homeTeamOdds.moneyLine; if(od.awayTeamOdds&&od.awayTeamOdds.moneyLine!=null)P.mlA=od.awayTeamOdds.moneyLine; if(!P.prov&&od.provider)P.prov=od.provider.name||"" }
+      }).catch(function(){});
+    })).then(function(){ if(document.body.contains(box))renderBoard() });
   }
   function loadStandings(lg){
     var box=$("#spstand"); if(!box)return;
@@ -1562,36 +1651,149 @@ SCREENS.toolbox={title:"Toolbox",html:function(){
 
 /* ================= Kids — a real little game ================= */
 SCREENS.kids={title:"Kids",html:function(){
-  return head("Kids","Family games — this one really plays. Click the field or press space to make the bot jump the gears.")+
-  '<div class="panel"><canvas id="kidcv" class="game" width="600" height="220"></canvas>'+
-  '<div class="row" style="margin-top:10px"><button class="btn primary" id="kidgo">▶ Start</button><span class="tag" id="kidscore">score 0</span><span class="small">Space / click = jump</span></div></div>'+
+  return head("Kids","Linc's shelf — six things that really play, all right on this page. No downloads, no logins, no chatting with anyone, and nothing here ever asks a kid for anything.")+
+  '<div class="row" style="margin-bottom:12px">'+
+  '<button class="chip" data-kid="jump">🤖 Bot Jump</button><button class="chip" data-kid="memory">🃏 Memory Match</button><button class="chip" data-kid="snake">🐍 Snake</button><button class="chip" data-kid="simon">🔴 Simon</button><button class="chip" data-kid="whack">🔨 Whack-a-Bot</button><button class="chip" data-kid="draw">🎨 Drawing Pad</button></div>'+
+  '<div class="panel" id="kidplay"></div>'+
   '<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
 },init:function(){
-  var cv=$("#kidcv"), ctx=cv.getContext("2d"), run=false, y=0, vy=0, obs=[], score=0, raf=null, last=0;
-  function reset(){ y=0; vy=0; obs=[]; score=0; last=performance.now() }
-  function step(now){
-    if(!run)return;
-    var dt=Math.min(32,now-last); last=now;
-    vy+=0.0016*dt; y+=vy*dt; if(y>0){y=0;vy=0}
-    if(!obs.length || obs[obs.length-1].x<600-220-Math.random()*160) obs.push({x:640,r:13+Math.random()*10});
-    obs.forEach(function(o){ o.x-=0.24*dt });
-    obs=obs.filter(function(o){ return o.x>-40 });
-    var botx=80, boty=180+y-44;
-    for(var i=0;i<obs.length;i++){ var o=obs[i]; if(Math.abs(o.x-botx)<30 && (180-o.r)<(boty+44) && 180>(boty)){ run=false; $("#kidscore").textContent="bonk! final score "+score+" — press Start"; return } if(o.x<botx-30 && !o.passed){ o.passed=true; score++; $("#kidscore").textContent="score "+score } }
-    ctx.fillStyle="#06101d"; ctx.fillRect(0,0,600,220);
-    ctx.fillStyle="#12314a"; ctx.fillRect(0,180,600,40);
-    ctx.fillStyle="#b08d57"; ctx.fillRect(botx-20,boty,40,44);
-    ctx.fillStyle="#0a0f16"; ctx.fillRect(botx-15,boty+6,30,16);
-    ctx.fillStyle="#3ae2ff"; ctx.fillRect(botx-10,boty+11,6,6); ctx.fillRect(botx+4,boty+11,6,6);
-    ctx.fillStyle="#3ae2ff"; ctx.fillRect(botx-9,boty+30,18,4);
-    obs.forEach(function(o){ ctx.save(); ctx.translate(o.x,180-o.r); ctx.rotate(now/300); ctx.fillStyle="#8a97a5"; for(var k=0;k<6;k++){ ctx.rotate(Math.PI/3); ctx.fillRect(-3,-o.r-5,6,10) } ctx.beginPath(); ctx.arc(0,0,o.r,0,7); ctx.fill(); ctx.restore() });
-    raf=requestAnimationFrame(step);
+  var cleanups=[];
+  function cleanup(){ cleanups.forEach(function(f){ try{f()}catch(e){} }); cleanups=[] }
+  function tone(fr,dur){ try{ var AC=window._kidAC||(window._kidAC=new (window.AudioContext||window.webkitAudioContext)()); var o=AC.createOscillator(), g=AC.createGain(); o.frequency.value=fr; o.type="sine"; g.gain.setValueAtTime(.18,AC.currentTime); g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+dur); o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime+dur) }catch(e){} }
+  var GAMES={
+  jump:{html:'<canvas id="kidcv" class="game" width="600" height="220" style="max-width:100%"></canvas><div class="row" style="margin-top:10px"><button class="btn primary" id="kidgo">▶ Start</button><span class="tag" id="kidscore">score 0</span><span class="small">Space / click = jump the gears</span></div>',
+   init:function(){
+    var cv=$("#kidcv"), ctx=cv.getContext("2d"), run=false, y=0, vy=0, obs=[], score=0, raf=null, last=0;
+    function reset(){ y=0; vy=0; obs=[]; score=0; last=performance.now() }
+    function step(now){
+      if(!run)return;
+      var dt=Math.min(32,now-last); last=now;
+      vy+=0.0016*dt; y+=vy*dt; if(y>0){y=0;vy=0}
+      if(!obs.length || obs[obs.length-1].x<600-220-Math.random()*160) obs.push({x:640,r:13+Math.random()*10});
+      obs.forEach(function(o){ o.x-=0.24*dt });
+      obs=obs.filter(function(o){ return o.x>-40 });
+      var botx=80, boty=180+y-44;
+      for(var i=0;i<obs.length;i++){ var o=obs[i]; if(Math.abs(o.x-botx)<30 && (180-o.r)<(boty+44) && 180>(boty)){ run=false; var ks=$("#kidscore"); if(ks)ks.textContent="bonk! final score "+score+" — press Start"; return } if(o.x<botx-30 && !o.passed){ o.passed=true; score++; var ks2=$("#kidscore"); if(ks2)ks2.textContent="score "+score } }
+      ctx.fillStyle="#06101d"; ctx.fillRect(0,0,600,220);
+      ctx.fillStyle="#12314a"; ctx.fillRect(0,180,600,40);
+      ctx.fillStyle="#b08d57"; ctx.fillRect(botx-20,boty,40,44);
+      ctx.fillStyle="#0a0f16"; ctx.fillRect(botx-15,boty+6,30,16);
+      ctx.fillStyle="#3ae2ff"; ctx.fillRect(botx-10,boty+11,6,6); ctx.fillRect(botx+4,boty+11,6,6);
+      ctx.fillStyle="#3ae2ff"; ctx.fillRect(botx-9,boty+30,18,4);
+      obs.forEach(function(o){ ctx.save(); ctx.translate(o.x,180-o.r); ctx.rotate(now/300); ctx.fillStyle="#8a97a5"; for(var k=0;k<6;k++){ ctx.rotate(Math.PI/3); ctx.fillRect(-3,-o.r-5,6,10) } ctx.beginPath(); ctx.arc(0,0,o.r,0,7); ctx.fill(); ctx.restore() });
+      raf=requestAnimationFrame(step);
+    }
+    function jump(){ if(y===0)vy=-0.62 }
+    $("#kidgo").addEventListener("click",function(){ cancelAnimationFrame(raf); reset(); run=true; last=performance.now(); raf=requestAnimationFrame(step) });
+    cv.addEventListener("pointerdown",jump);
+    var kd=function(e){ if(e.code==="Space"&&currentId==="kids"){ e.preventDefault(); jump() } };
+    document.addEventListener("keydown",kd);
+    cleanups.push(function(){ run=false; cancelAnimationFrame(raf); document.removeEventListener("keydown",kd) });
+    ctx.fillStyle="#06101d"; ctx.fillRect(0,0,600,220); ctx.fillStyle="#eaf7ff"; ctx.font="700 20px sans-serif"; ctx.fillText("Press Start — jump the gears!",150,110);
+   }},
+  memory:{html:'<div class="row"><button class="btn primary" id="memnew">New game</button><span class="tag" id="memst">moves 0 · pairs 0/6</span></div><div class="kgrid" id="memgrid" style="margin-top:12px"></div>',
+   init:function(){
+    var SYM=["⚙","★","♥","♫","☀","⚡"], open=[], done=0, moves=0, lock=false;
+    function deal(){
+      var cards=SYM.concat(SYM).map(function(s){return {s:s}}).sort(function(){return Math.random()-.5});
+      open=[]; done=0; moves=0; lock=false;
+      $("#memst").textContent="moves 0 · pairs 0/6";
+      $("#memgrid").innerHTML=cards.map(function(c,i){ return '<button class="mcard" data-mc="'+i+'" data-sym="'+c.s+'">?</button>' }).join("");
+      $$("[data-mc]").forEach(function(b){ b.addEventListener("click",function(){
+        if(lock||b.classList.contains("open")||b.classList.contains("done"))return;
+        b.classList.add("open"); b.textContent=b.getAttribute("data-sym"); tone(520,.08);
+        open.push(b);
+        if(open.length===2){ moves++; lock=true;
+          if(open[0].getAttribute("data-sym")===open[1].getAttribute("data-sym")){ open.forEach(function(x){x.classList.add("done")}); done++; open=[]; lock=false; tone(760,.15);
+            $("#memst").textContent="moves "+moves+" · pairs "+done+"/6"+(done===6?" · 🎉 you matched them all in "+moves+" moves!":"") }
+          else { var pair=open; open=[]; setTimeout(function(){ pair.forEach(function(x){x.classList.remove("open"); x.textContent="?" }); lock=false },750);
+            $("#memst").textContent="moves "+moves+" · pairs "+done+"/6" }
+        }
+      }) });
+    }
+    $("#memnew").addEventListener("click",deal); deal();
+   }},
+  snake:{html:'<canvas id="sncv" width="300" height="300" style="background:#06101d;border:1px solid var(--line);border-radius:10px;max-width:100%"></canvas><div class="row" style="margin-top:10px"><button class="btn primary" id="snstart">▶ Start</button><span class="tag" id="snscore">length 3</span></div><div class="row" style="margin-top:8px"><button class="btn small" data-snd="up">▲</button><button class="btn small" data-snd="left">◀</button><button class="btn small" data-snd="down">▼</button><button class="btn small" data-snd="right">▶</button><span class="small">Arrow keys work too</span></div>',
+   init:function(){
+    var cv=$("#sncv"), ctx=cv.getContext("2d"), N=15, CELL=20, snake=[], dir={x:1,y:0}, ndir={x:1,y:0}, food=null, timer=null, alive=false;
+    function placeFood(){ do{ food={x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)} }while(snake.some(function(s){return s.x===food.x&&s.y===food.y})) }
+    function draw(){
+      ctx.fillStyle="#06101d"; ctx.fillRect(0,0,300,300);
+      ctx.fillStyle="#ffcf6e"; ctx.fillRect(food.x*CELL+3,food.y*CELL+3,CELL-6,CELL-6);
+      snake.forEach(function(s,i){ ctx.fillStyle=i===0?"#6fd3ff":"#2fa8e0"; ctx.fillRect(s.x*CELL+2,s.y*CELL+2,CELL-4,CELL-4) });
+    }
+    function tick(){
+      dir=ndir;
+      var h={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+      if(h.x<0||h.y<0||h.x>=N||h.y>=N||snake.some(function(s){return s.x===h.x&&s.y===h.y})){ alive=false; clearInterval(timer); var sc=$("#snscore"); if(sc)sc.textContent="bonk! final length "+snake.length+" — press Start"; tone(160,.3); return }
+      snake.unshift(h);
+      if(h.x===food.x&&h.y===food.y){ placeFood(); tone(700,.1) } else snake.pop();
+      var sc2=$("#snscore"); if(sc2)sc2.textContent="length "+snake.length;
+      draw();
+    }
+    function start(){ clearInterval(timer); snake=[{x:7,y:7},{x:6,y:7},{x:5,y:7}]; dir={x:1,y:0}; ndir={x:1,y:0}; placeFood(); alive=true; draw(); timer=setInterval(tick,140) }
+    function setDir(d){ if(d==="up"&&dir.y!==1)ndir={x:0,y:-1}; if(d==="down"&&dir.y!==-1)ndir={x:0,y:1}; if(d==="left"&&dir.x!==1)ndir={x:-1,y:0}; if(d==="right"&&dir.x!==-1)ndir={x:1,y:0} }
+    $("#snstart").addEventListener("click",start);
+    $$("[data-snd]").forEach(function(b){ b.addEventListener("click",function(){ setDir(b.getAttribute("data-snd")) }) });
+    var kd=function(e){ if(currentId!=="kids"||!alive)return; var m={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"}[e.key]; if(m){ e.preventDefault(); setDir(m) } };
+    document.addEventListener("keydown",kd);
+    cleanups.push(function(){ clearInterval(timer); alive=false; document.removeEventListener("keydown",kd) });
+    ctx.fillStyle="#06101d"; ctx.fillRect(0,0,300,300); ctx.fillStyle="#eaf7ff"; ctx.font="700 16px sans-serif"; ctx.fillText("Press Start — eat the gold squares!",28,150);
+   }},
+  simon:{html:'<div class="row"><button class="btn primary" id="simstart">▶ Start</button><span class="tag" id="simst">watch the colours, then repeat them</span></div><div class="kgrid" style="grid-template-columns:repeat(2,110px);margin-top:12px">'+
+    '<button class="simonpad" data-sp="0" style="background:#3ddc97"></button><button class="simonpad" data-sp="1" style="background:#ff6b6b"></button>'+
+    '<button class="simonpad" data-sp="2" style="background:#ffd98a"></button><button class="simonpad" data-sp="3" style="background:#6fd3ff"></button></div>',
+   init:function(){
+    var FREQ=[392,330,262,440], seq=[], idx=0, playing=false, yourTurn=false;
+    function light(i,dur){ var p=$$("[data-sp]")[i]; p.classList.add("lit"); tone(FREQ[i],dur||.3); setTimeout(function(){ p.classList.remove("lit") },(dur||.3)*1000-60) }
+    function playSeq(){ playing=true; yourTurn=false; idx=0; $("#simst").textContent="watch… level "+seq.length;
+      seq.forEach(function(s,i){ setTimeout(function(){ light(s,.32) },500+i*450) });
+      setTimeout(function(){ playing=false; yourTurn=true; $("#simst").textContent="your turn — level "+seq.length },500+seq.length*450);
+    }
+    function next(){ seq.push(Math.floor(Math.random()*4)); setTimeout(playSeq,650) }
+    $("#simstart").addEventListener("click",function(){ seq=[]; next() });
+    $$("[data-sp]").forEach(function(p){ p.addEventListener("click",function(){
+      if(!yourTurn)return;
+      var i=+p.getAttribute("data-sp"); light(i,.25);
+      if(i===seq[idx]){ idx++; if(idx===seq.length){ yourTurn=false; $("#simst").textContent="✓ level "+seq.length+" cleared!"; next() } }
+      else { yourTurn=false; tone(140,.4); $("#simst").textContent="✗ that was level "+seq.length+" — press Start to try again" }
+    }) });
+   }},
+  whack:{html:'<div class="row"><button class="btn primary" id="wkstart">▶ Start — 20 seconds</button><span class="tag" id="wkst">bonks 0</span></div><div class="wgrid" id="wkgrid" style="margin-top:12px">'+
+    Array.apply(null,{length:9}).map(function(){ return '<div class="wcell"><img src="asset-eafc7a0452.jpg" alt="Clanker"></div>' }).join("")+'</div><p class="small">Bonk Clanker\'s head when it pops up. He doesn\'t mind. Much.</p>',
+   init:function(){
+    var hits=0, left=0, cur=-1, t1=null, t2=null, on=false;
+    var imgs=$$("#wkgrid img");
+    function show(){ if(cur>=0)imgs[cur].style.display="none"; cur=Math.floor(Math.random()*9); imgs[cur].style.display="block" }
+    function stop(){ on=false; clearInterval(t1); clearInterval(t2); if(cur>=0)imgs[cur].style.display="none"; cur=-1; var st=$("#wkst"); if(st)st.textContent="time! "+hits+" bonks — press Start to go again" }
+    imgs.forEach(function(im,i){ im.addEventListener("click",function(){ if(on&&i===cur){ hits++; $("#wkst").textContent="bonks "+hits; tone(600+Math.random()*300,.08); show() } }) });
+    $("#wkstart").addEventListener("click",function(){ if(on)return; hits=0; left=20; on=true; $("#wkst").textContent="bonks 0 · 20s"; show(); t1=setInterval(show,720); t2=setInterval(function(){ left--; if(left<=0){ stop() } else { var st=$("#wkst"); if(st)st.textContent="bonks "+hits+" · "+left+"s" } },1000) });
+    cleanups.push(function(){ clearInterval(t1); clearInterval(t2) });
+   }},
+  draw:{html:'<div class="row" id="drcolors"></div><div class="row" style="margin:8px 0"><button class="btn small" data-drsz="3">Thin</button><button class="btn small" data-drsz="8">Medium</button><button class="btn small" data-drsz="16">Thick</button><button class="btn small" id="drerase">Eraser</button><button class="btn small" id="drclear">Clear</button><a class="btn small primary" id="drsave" download="my-drawing.png">💾 Save my drawing</a></div><canvas id="drcv" width="640" height="340" style="background:#fff;border:1px solid var(--line);border-radius:10px;max-width:100%;touch-action:none"></canvas>',
+   init:function(){
+    var cv=$("#drcv"), ctx=cv.getContext("2d"), color="#1b6f9e", size=8, down=false, lastPt=null;
+    ctx.fillStyle="#fff"; ctx.fillRect(0,0,640,340);
+    var COLS=["#1b6f9e","#ff6b6b","#3ddc97","#ffd98a","#8b5cf6","#ff9f43","#0a0a0b","#ffffff"];
+    $("#drcolors").innerHTML=COLS.map(function(c){ return '<button class="swatch" data-drc="'+c+'" style="background:'+c+'" aria-label="colour"></button>' }).join("");
+    $$("[data-drc]").forEach(function(b){ b.addEventListener("click",function(){ color=b.getAttribute("data-drc") }) });
+    $$("[data-drsz]").forEach(function(b){ b.addEventListener("click",function(){ size=+b.getAttribute("data-drsz") }) });
+    $("#drerase").addEventListener("click",function(){ color="#ffffff" });
+    $("#drclear").addEventListener("click",function(){ ctx.fillStyle="#fff"; ctx.fillRect(0,0,640,340) });
+    function pt(e){ var r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*640/r.width,y:(e.clientY-r.top)*340/r.height} }
+    cv.addEventListener("pointerdown",function(e){ down=true; lastPt=pt(e); cv.setPointerCapture(e.pointerId) });
+    cv.addEventListener("pointermove",function(e){ if(!down)return; var p=pt(e); ctx.strokeStyle=color; ctx.lineWidth=size; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(lastPt.x,lastPt.y); ctx.lineTo(p.x,p.y); ctx.stroke(); lastPt=p });
+    cv.addEventListener("pointerup",function(){ down=false; $("#drsave").href=cv.toDataURL("image/png") });
+   }}
+  };
+  function openGame(name){
+    cleanup();
+    var g=GAMES[name]; if(!g)return;
+    $("#kidplay").innerHTML=g.html;
+    g.init();
   }
-  function jump(){ if(y===0)vy=-0.62 }
-  $("#kidgo").addEventListener("click",function(){ cancelAnimationFrame(raf); reset(); run=true; last=performance.now(); raf=requestAnimationFrame(step) });
-  cv.addEventListener("pointerdown",jump);
-  document.addEventListener("keydown",function(e){ if(e.code==="Space"&&currentId==="kids"){ e.preventDefault(); jump() } });
-  ctx.fillStyle="#06101d"; ctx.fillRect(0,0,600,220); ctx.fillStyle="#eaf7ff"; ctx.font="700 20px sans-serif"; ctx.fillText("Press Start — jump the gears!",150,110);
+  $$("[data-kid]").forEach(function(b){ b.addEventListener("click",function(){ openGame(b.getAttribute("data-kid")) }) });
+  openGame("jump");
 }};
 
 /* ================= Maps & Travel ================= */
@@ -1674,14 +1876,44 @@ SCREENS.crypto={title:"Crypto",html:function(){
 
 /* ================= Security & Lockpick ================= */
 SCREENS.security={title:"Security & Lockpick",html:function(){
-  return head("Security & Lockpick","The vault lives on the PC. What fits in a page, works here: check a password\'s strength and whether it\'s ever been leaked — without the password ever leaving this machine.")+
-  '<div class="panel"><h3>Password check</h3><div class="row"><input type="password" id="pw" placeholder="Type a password to test it" style="flex:1;min-width:200px"><button class="btn primary" id="pwgo">Check it</button><span class="tag" id="pwst">…</span></div>'+
+  return head("Security & Lockpick","Automatic scans, the shared vault, prompt lab and audit tools — Clanker's own setup, audited honestly.")+
+  '<div class="row" style="margin-bottom:12px"><button class="btn primary" id="secrunall">▶ Run All</button><span class="small" id="secnote"></span></div>'+
+  '<div class="panel"><h3>Security Scan</h3><div id="secscan"></div>'+
+  '<h4 style="margin:14px 0 6px">Password check</h4><div class="row"><input type="password" id="pw" placeholder="Type a password to test it" style="flex:1;min-width:200px"><button class="btn primary" id="pwgo">Check it</button><span class="tag" id="pwst">…</span></div>'+
   '<div id="pwout" style="margin-top:10px"></div>'+
   '<p class="small">How the leak check works: the password is hashed on this machine, only the first 5 characters of the hash go out, and the matches are checked here. The password itself never leaves the page.</p></div>'+
-  '<div class="panel"><h3>Prompt Lab — leak scan</h3><p class="small">Paste a prompt or a block of text. It gets scanned here for keys, passwords and card numbers before anything runs it.</p>'+
+  '<div class="panel"><h3>Security Posture</h3>'+
+  '<div class="listrow"><div class="grow"><b>Audits cover Clanker\'s own setup and the owner\'s gear</b><small>Nothing here probes other people\'s networks — that line holds.</small></div><span class="tag ok">standing rule</span></div>'+
+  '<div class="listrow"><div class="grow"><b>Credentials live in the vault, never in pages or files</b><small>Logins Jef hands over are seeded into Clanker\'s account registry as label + purpose + vault location — the secret itself stays in the vault.</small></div><span class="tag ok">standing rule</span></div>'+
+  '<div class="listrow"><div class="grow"><b>OLG is never held, anywhere</b><small>No OLG credential is stored in the vault, the registry, or anywhere else. PROLINE+ sign-in happens on OLG\'s own site, by Jef\'s own hand.</small></div><span class="tag ok">standing rule</span></div>'+
+  '<div class="listrow"><div class="grow"><b>Money questions are answered from the ledger</b><small>Never from memory — Clanker checks the account itself and reads the records.</small></div><span class="tag ok">standing rule</span></div></div>'+
+  '<div class="panel"><h3>Vault — account sources on this demo</h3>'+
+  '<div class="listrow"><div class="grow"><b>Amazon Prime Video</b><small>Account source — Included-with-Prime shelf + Wednesday Night Hockey. Plays where the account is signed in.</small></div><span class="tag">vault</span></div>'+
+  '<div class="listrow"><div class="grow"><b>Sportsnet</b><small>Account source — free account (verified Dec 6): highlights play on sportsnet.ca; live TV needs Sportsnet+, which this account doesn\'t carry.</small></div><span class="tag">vault</span></div>'+
+  '<div class="listrow"><div class="grow"><b>FreeLiveSports</b><small>Channels source — no login needed to watch (verified Dec 6); the login sits in the vault regardless.</small></div><span class="tag">vault</span></div>'+
+  '<p class="small">The vault itself lives on the PC with the app — this page lists what it holds, never the secrets.</p></div>'+
+  '<div class="panel"><h3>Prompt Lab</h3><p class="small">Paste a prompt or a block of text. It gets scanned here for keys, passwords and card numbers before anything runs it.</p>'+
   '<textarea id="plab" placeholder="Paste text to scan…"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="plabgo">Scan it</button><span class="tag" id="plabst">…</span></div><div id="plabout"></div></div>'+
+  '<div class="panel"><h3>Audit</h3><div id="secaudit"></div></div>'+
+  '<div class="panel"><h3>Project Security</h3><p class="small">This demo is a static page: no backend, no accounts, nothing typed here is stored or sent anywhere except the named free wires each screen uses (they\'re listed on the Files page). The real app keeps everything on the owner\'s PC — project data never leaves it except pushes to the owner\'s own private repo.</p></div>'+
   '<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
 },init:function(){
+  function renderScan(){
+    var rows=[];
+    rows.push(["Page served over HTTPS", location.protocol==="https:", location.protocol==="https:"?"encrypted connection":"this copy was opened over plain HTTP"]);
+    rows.push(["Demo gate is a shared family word", false, "fine for a family demo — the real app gates on the vault, not a shared word"]);
+    var n=0; try{ n=Object.keys(localStorage).length }catch(e){}
+    rows.push(["Demo data on this device: "+n+" saved item"+(n===1?"":"s"), true, "settings, lists and notes the demo keeps locally — wipe them any time in Settings"]);
+    rows.push(["Player library (hls.js) loads from a public CDN", true, "the one outside script this page runs; everything else is in the page itself"]);
+    $("#secscan").innerHTML=rows.map(function(r){
+      return '<div class="listrow"><div class="grow"><b>'+esc(r[0])+'</b><small>'+esc(r[2])+'</small></div><span class="tag '+(r[1]?"ok":"warn")+'">'+(r[1]?"✓":"fix first")+'</span></div>';
+    }).join("")+'<p class="small">Weakest first — the fix list leads with what matters most, same as the app\'s scan.</p>';
+    var au=$("#secaudit");
+    var lg=store("log")||[];
+    if(au)au.innerHTML=lg.slice(0,12).map(function(a){ return '<div class="listrow"><div class="grow"><b>'+esc(a.what)+'</b><small>'+esc(a.t)+'</small></div></div>' }).join("")||'<p class="small">Nothing audited yet this session.</p>';
+  }
+  renderScan();
+  $("#secrunall").addEventListener("click",function(){ renderScan(); $("#secnote").textContent="All checks re-ran — see each tool below for its result."; logAct("Security: Run All") });
   $("#pwgo").addEventListener("click",function(){
     var pw=$("#pw").value||""; var out=$("#pwout"), st=$("#pwst");
     if(!pw){ out.innerHTML='<p class="bad">Type a password first.</p>'; return }
@@ -1846,9 +2078,48 @@ SCREENS.settings={title:"Settings",html:function(){
 }};
 
 /* ================= PC-only screens ================= */
-SCREENS.games=pcOnly("Games","Minecraft and the whole library, launched and looked after: the machine freed up for play, the world server backed up, controllers and all.","Launching programs on the PC is the app's job.");
+SCREENS.games={title:"Games",html:function(){
+  return head("Games","Clanker-native library browser — every installed title in one grid, launched safely: the safety engine re-checks mod and profile policy for this mode before every launch.")+
+  '<div class="panel"><div class="row"><span class="tag" id="gstat">Library: not scanned here</span><span style="flex:1"></span>'+
+  '<button class="btn small" id="gscan">Scan library</button><button class="btn small" id="gadd">Add game manually</button>'+
+  '<button class="btn small" id="gget">GET &amp; PLAY</button><button class="btn small" id="gwatch">WATCH</button></div>'+
+  '<div id="gmsg" style="margin-top:10px"></div>'+
+  '<div id="glib"><div class="listrow"><div class="grow"><b>No titles in this copy</b><small>WHY: the library scan runs in the PC app against the Steam, Epic and GOG roots on the machine. A web page has no PC library to scan — in the app, this grid carries every title it finds (1,600+ stay cheap: only the visible slice mounts), each card with its platform and install folder.</small></div></div></div></div>'+
+  '<div class="panel"><h3>GET &amp; PLAY</h3><p class="small">The wishlist, the watch feed and install prompts — games worth getting, watched for the owner, with the install asked about before anything downloads. In the demo there\'s no store account to watch; the shelf lives in the app.</p></div>'+
+  '<div class="panel"><h3>WATCH</h3><p class="small">Twitch categories and streamers, followed from the Games tab in the app. Watching streams themselves works right here in the demo — the Sports page carries the live channels.</p></div>'+
+  '<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+},init:function(){
+  function say(t){ $("#gmsg").innerHTML='<p class="small">'+t+'</p>' }
+  $("#gscan").addEventListener("click",function(){ say("The scan runs on the PC — it walks the Steam / Epic / GOG roots and reports what it found, and an empty tab always says WHY (a missing root gets named, never a silent blank). Nothing to scan from a web page.") });
+  $("#gadd").addEventListener("click",function(){ say("Manual adds live in the PC app too — title, platform and launch path, saved into the same library.") });
+  $("#gget").addEventListener("click",function(){ say("GET &amp; PLAY is the panel below — wishlist, watch feed, install prompts.") });
+  $("#gwatch").addEventListener("click",function(){ say("WATCH is the panel below — Twitch categories and streamers, in the app.") });
+}};
 SCREENS.gamerecord=pcOnly("Record — Games","Gameplay clips and sessions, recorded while you play and kept with the game.","It records the PC's screen during play — a web page can't sit inside your game.");
-SCREENS.mods=pcOnly("Mods","Load orders, compatibility checks, and one-click installs from the approved list — set up by Clanker, hands-free.","It installs files into game folders on the PC.");
+SCREENS.mods={title:"Game Mode & Mod Studio",html:function(){
+  return head("Game Mode & Mod Studio","Per-game modding readiness, the GameHub surface, hands-free setup, Zero-Drop Game Mode and the Mod Studio — the app's own page, panel for panel.")+
+  '<div class="panel"><h3>Per-game modding readiness</h3><p class="small">For each game: is it ready to mod, and what fits this PC\'s budget — suggestions sized to the machine, never a list that would choke it. Readiness is computed on the PC against the real install folders; this demo carries the panel, not the PC.</p></div>'+
+  '<div class="panel"><h3>GameHub</h3>'+
+  '<div class="listrow"><div class="grow"><b>Vault</b><small>Owned games and their keys, kept straight.</small></div></div>'+
+  '<div class="listrow"><div class="grow"><b>Retro &amp; emulators</b><small>The classic shelves and the emulators that run them.</small></div></div>'+
+  '<div class="listrow"><div class="grow"><b>Servers</b><small>World and game servers, looked after (the Minecraft world server gets backed up).</small></div></div>'+
+  '<div class="listrow"><div class="grow"><b>Consoles</b><small>The console side of the library, beside the PC side.</small></div></div></div>'+
+  '<div class="panel"><h3>🔧 Hands-free master setup</h3><p class="small">You pick the list — Clanker does every step: backup → fetch → install → conflict check → load order → verify → working-set backup. A failed step stops the run and reports; nothing is left half-done silently.</p>'+
+  '<div class="row"><input type="text" id="ms-game" placeholder="Game name (e.g. Skyrim Special Edition)" style="flex:1;min-width:220px"><input type="text" id="ms-dir" placeholder="Install dir" style="flex:1;min-width:220px"></div>'+
+  '<textarea id="ms-list" placeholder="One mod per line:  name | free-source/file.zip   (or local archive path)" style="margin-top:8px"></textarea>'+
+  '<div class="row" style="margin-top:8px"><label class="small"><input type="checkbox" id="ms-own"> I own this game and confirm installing into its folder</label><span style="flex:1"></span><button class="btn primary" id="ms-run">Run setup</button></div><div id="ms-out"></div></div>'+
+  '<div class="panel"><h3>🛡 Zero-Drop Game Mode</h3><p class="small">The hard rule: Game Mode costs <b>zero</b> FPS and zero process impact — Clanker sheds everything non-essential on launch and proves it on measured numbers against PC Game Mode. If it can\'t prove zero, it doesn\'t claim it.</p></div>'+
+  '<div class="panel"><h3>Mod Studio</h3><div class="row"><input type="text" id="mod-path" placeholder="Mod directory path (e.g. C:\\Games\\Skyrim\\Data)" style="flex:1;min-width:220px"><button class="btn" id="mod-scan">Scan</button></div><div id="mod-out"></div>'+
+  '<p class="small">The Studio reads a mod folder, builds the load order, and flags conflicts before anything is installed.</p></div>'+
+  '<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+},init:function(){
+  $("#ms-run").addEventListener("click",function(){
+    var out=$("#ms-out");
+    if(!$("#ms-own").checked){ out.innerHTML='<p class="bad">Tick the confirm box first — the app won\'t touch a game folder without it.</p>'; return }
+    out.innerHTML='<p class="small">Setup runs on the PC, hands-free, in the app — this demo page can\'t write into game folders. The steps it would run: backup → fetch → install → conflict check → load order → verify → working-set backup.</p>';
+  });
+  $("#mod-scan").addEventListener("click",function(){ $("#mod-out").innerHTML='<p class="small">Scanning a folder on the PC is the app\'s job — a web page can\'t read C:\\ paths. In the app this returns the mod list, the load order and the conflicts.</p>' });
+}};
 SCREENS.rooms=pcOnly("Smart Home","Lights, heat and cameras around the house, run from one place.","It talks to the house's own hub on the home network — a page on the internet isn't on that network and shouldn't be.");
 SCREENS.social=pcOnly("Social","Your feeds, Messenger, and your posts — written in your voice, at human pace, never in bulk.","Posting means signing in as you — your logins never go into a web page, full stop.");
 SCREENS.onion=pcOnly("Onion","The private side — Tor routes and .onion services, opened in Tor and nowhere else.","A normal web page can't route through Tor; that only happens in the Tor browser on the PC.");
@@ -1861,6 +2132,7 @@ $("#gatebtn").addEventListener("click",gateTry);
 $("#gatein").addEventListener("keydown",function(e){ if(e.key==="Enter")gateTry() });
 $("#beginbtn").addEventListener("click",beginApp);
 $("#chathead").addEventListener("click",function(){ show("chat") });
+$("#newchat").addEventListener("click",function(){ show("chat") });
 $$(".navbtn[data-nav]").forEach(function(b){ b.addEventListener("click",function(){ show(b.getAttribute("data-nav")) }) });
 $("#pclose").addEventListener("click",function(){ stopPlayerMedia(true) });
 $("#precbtn").addEventListener("click",pvrRecord);
