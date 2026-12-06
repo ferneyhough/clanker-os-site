@@ -269,7 +269,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-1841";
+var CK_BUILD="v20261206-1852";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -1840,14 +1840,22 @@ function showClipResult(cv,outEl,st,prompt,blob,saveName,otherNote,withSong,live
   logAct("Clip made: "+prompt.slice(0,40));
 }
 SCREENS.genclips={title:"AI Clips",html:function(){
-  return head("Create — AI Clips","Type what you want to see — or don't, the example works — then ONE click. A finished clip comes back: painted scenes, motion, recorded as a real video file you can play and save.")+
+  return head("Create — AI Clips","Type what you want to see — or don't, the example works — then ONE click. A finished clip comes back, right here in Clanker: your picture, brought to life as a real video. Play it, save it.")+
   '<div class="panel"><div class="row"><input type="text" id="clipprompt" placeholder="a friendly robot waving hello" style="flex:1;min-width:200px"><button class="btn primary" id="clipgo">🎬 Make my clip — click and go</button><span class="tag" id="clipst">ready</span></div>'+
   '<canvas id="clipcv" width="640" height="640" style="width:min(440px,90vw);border-radius:12px;border:1px solid var(--line);margin-top:12px;background:#06101d"></canvas>'+
-  '<div id="clipout" style="margin-top:12px"></div></div>'+
+  '<div id="clipout" style="margin-top:12px"></div>'+
+  '<div class="row" style="margin-top:12px;border-top:1px solid var(--line-soft);padding-top:10px"><span class="small">🎞 Real-video engine — Jef\'s setup, once per device:</span><input type="password" id="hftok" placeholder="engine key" style="width:180px"><button class="btn small" id="hftoksave">Save</button><span class="tag" id="hftokst"></span></div></div>'+
   '<p><button class="btn" data-go="create">← All generators</button></p>';
 },init:function(){
   var cv=$("#clipcv"); var ctx=cv.getContext("2d");
   clipScene(ctx,640,640,clipData("clanker"),1.2,($("#clipprompt")||{}).value||"CLANKER");
+  var tokSt=$("#hftokst");
+  function tokState(){ var t=store("hftok"); tokSt.textContent=t?"engine connected ✓":"engine not set up on this device"; tokSt.className="tag "+(t?"ok":"warn") }
+  tokState();
+  $("#hftoksave").addEventListener("click",function(){
+    var v=($("#hftok").value||"").trim(); if(!v)return;
+    store("hftok",v); $("#hftok").value=""; tokState();
+  });
   function framePaint(c2,W,H,img,t,zoom){
     var iw=img.naturalWidth||1024, ih=img.naturalHeight||768;
     var base=Math.max(W/iw,H/ih), scale=zoom;
@@ -1864,51 +1872,113 @@ SCREENS.genclips={title:"AI Clips",html:function(){
     c2.fillStyle="hsla(45,90%,75%,.95)"; c2.font="700 17px 'Segoe UI',sans-serif";
     c2.fillText("made in the demo — for real",W/2,H-22);
   }
+  /* The real-video engine (owner, 2026-12-06): Clanker uses the engine
+     behind the scenes and presents the finished video HERE — nobody is
+     ever sent off to the engine's own site. The key lives only in this
+     device's storage (Jef's one-time setup above); it is never in the
+     page. Any failure falls back to the on-device clip, honestly. */
+  function hfVideo(img,p,done){
+    var tok=store("hftok"); var BASE="https://lightricks-ltx-video-distilled.hf.space";
+    var cnv=document.createElement("canvas");
+    var W=img.naturalWidth||1024, H=img.naturalHeight||1024, sc=Math.min(1,704/Math.max(W,H));
+    cnv.width=Math.max(64,Math.round(W*sc)); cnv.height=Math.max(64,Math.round(H*sc));
+    cnv.getContext("2d").drawImage(img,0,0,cnv.width,cnv.height);
+    cnv.toBlob(function(blob){
+      if(!blob){ done(false); return }
+      var fd=new FormData(); fd.append("files",blob,"frame.jpg");
+      fetch(BASE+"/gradio_api/upload",{method:"POST",headers:{"Authorization":"Bearer "+tok},body:fd}).then(function(r){return r.json()}).then(function(up){
+        var sh="ck"+Math.random().toString(36).slice(2,10);
+        var payload={data:[p+" — gentle natural motion, the scene comes alive","worst quality, inconsistent motion, blurry, jittery, distorted",{path:up[0],orig_name:"frame.jpg",mime_type:"image/jpeg"},"",512,704,"image-to-video",3,9,42,true,1,true],fn_index:5,session_hash:sh};
+        return fetch(BASE+"/gradio_api/queue/join",{method:"POST",headers:{"Authorization":"Bearer "+tok,"Content-Type":"application/json"},body:JSON.stringify(payload)}).then(function(){ 
+          return fetch(BASE+"/gradio_api/queue/data?session_hash="+sh,{headers:{"Authorization":"Bearer "+tok}});
+        }).then(function(resp){
+          var reader=resp.body.getReader(); var dec=new TextDecoder(); var buf=""; var settled=false;
+          function pump(){
+            return reader.read().then(function(res){
+              if(res.done){ if(!settled)done(false); return }
+              buf+=dec.decode(res.value,{stream:true});
+              var lines=buf.split("\n"); buf=lines.pop();
+              for(var i=0;i<lines.length;i++){
+                var ln=lines[i].trim(); if(ln.indexOf("data:")!==0)continue;
+                var msg; try{ msg=JSON.parse(ln.slice(5)) }catch(e){ continue }
+                if(msg.msg==="process_completed"){
+                  settled=true;
+                  if(msg.success&&msg.output&&msg.output.data&&msg.output.data[0]&&msg.output.data[0].video){
+                    var v=msg.output.data[0].video; done(true, v.url||(BASE+"/gradio_api/file="+v.path));
+                  } else done(false);
+                  return;
+                }
+              }
+              return pump();
+            }).catch(function(){ if(!settled)done(false) });
+          }
+          return pump();
+        });
+      }).catch(function(){ done(false) });
+    },"image/jpeg",0.85);
+  }
   $("#clipgo").addEventListener("click",function(){
     var p=($("#clipprompt").value||"").trim()||"a friendly robot waving hello";
     var st=$("#clipst"), out=$("#clipout");
     out.innerHTML="";
-    st.textContent="making your clip — painting the scenes…"; st.className="tag warn";
-    /* Click and go (owner, 2026-12-06): one press does everything.
-       Three scenes of the same moment — before, during, after — are
-       painted back to back, then crossfaded with a slow camera drift
-       while the recorder runs, so the finished clip is moving scenes,
-       not one picture pulsing. The member just waits for the clip. */
-    var beats=[p+" — the moment just before it happens, anticipation, digital painting, consistent scene and characters",
-               p+" — right in the middle of the action, motion, digital painting, consistent scene and characters",
-               p+" — the moment just after, a satisfying finish, digital painting, consistent scene and characters"];
-    var frames=[];
-    function next(i){
-      if(i>=beats.length){ finish(); return }
-      makeClipArt(beats[i],st,function(img){ if(img)frames.push(img); next(i+1) });
-    }
-    function finish(){
-      if(!frames.length){
-        st.textContent="the painters are all resting — placeholder scene instead"; st.className="tag warn";
-        runClip(cv,p,false,function(blob,err){
-          if(err){ st.textContent="recording didn't take — playing it live instead"; playSceneLive(cv,p); out.innerHTML='<p class="small">'+esc(err)+' The clip is playing live above. In the PC app it saves as a video file.</p>'; return }
-          showClipResult(cv,out,st,p,blob,"clip.webm","(Placeholder scene — the painters were resting.) Compilations adds a song to it.",false,null);
-        });
-        return;
+    function localFlow(){
+      st.textContent="making your clip — painting the scenes…"; st.className="tag warn";
+      var beats=[p+" — the moment just before it happens, anticipation, digital painting, consistent scene and characters",
+                 p+" — right in the middle of the action, motion, digital painting, consistent scene and characters",
+                 p+" — the moment just after, a satisfying finish, digital painting, consistent scene and characters"];
+      var frames=[];
+      function next(i){
+        if(i>=beats.length){ finish(); return }
+        makeClipArt(beats[i],st,function(img){ if(img)frames.push(img); next(i+1) });
       }
-      st.textContent="scenes painted ✓ — bringing them to life…"; st.className="tag warn";
-      var draw=function(c2,w2,h2,t2){
-        var dur=4.2, u=Math.min(1,t2/dur), zoom=1.03+0.13*u;
-        c2.fillStyle="#04070c"; c2.fillRect(0,0,w2,h2);
-        if(frames.length===1){ framePaint(c2,w2,h2,frames[0],t2,zoom) }
-        else{
-          var pos=u*(frames.length-1), i=Math.min(frames.length-2,Math.floor(pos)), f=pos-i;
-          framePaint(c2,w2,h2,frames[i],t2,zoom);
-          if(f>0){ c2.save(); c2.globalAlpha=f; framePaint(c2,w2,h2,frames[i+1],t2,zoom); c2.restore() }
+      function finish(){
+        if(!frames.length){
+          st.textContent="the painters are all resting — placeholder scene instead"; st.className="tag warn";
+          runClip(cv,p,false,function(blob,err){
+            if(err){ st.textContent="recording didn't take — playing it live instead"; playSceneLive(cv,p); out.innerHTML='<p class="small">'+esc(err)+' The clip is playing live above. In the PC app it saves as a video file.</p>'; return }
+            showClipResult(cv,out,st,p,blob,"clip.webm","(Placeholder scene — the painters were resting.) Compilations adds a song to it.",false,null);
+          });
+          return;
         }
-        caption(c2,w2,h2,p);
-      };
-      runClip(cv,p,false,function(blob,err){
-        if(err){ st.textContent="recording didn't take — playing it live instead"; st.className="tag warn"; playDrawLive(cv,draw); out.innerHTML='<p class="small">'+esc(err)+' So the clip is playing live above — that animation IS the clip. In the PC app it saves as a video file.</p>'; return }
-        showClipResult(cv,out,st,p,blob,"clip.webm","Three painted scenes in motion — before, during, after. Compilations adds a song to it.",false,draw);
-      },draw);
+        st.textContent="scenes painted ✓ — bringing them to life…"; st.className="tag warn";
+        var draw=function(c2,w2,h2,t2){
+          var dur=4.2, u=Math.min(1,t2/dur), zoom=1.03+0.13*u;
+          c2.fillStyle="#04070c"; c2.fillRect(0,0,w2,h2);
+          if(frames.length===1){ framePaint(c2,w2,h2,frames[0],t2,zoom) }
+          else{
+            var pos=u*(frames.length-1), i=Math.min(frames.length-2,Math.floor(pos)), f=pos-i;
+            framePaint(c2,w2,h2,frames[i],t2,zoom);
+            if(f>0){ c2.save(); c2.globalAlpha=f; framePaint(c2,w2,h2,frames[i+1],t2,zoom); c2.restore() }
+          }
+          caption(c2,w2,h2,p);
+        };
+        runClip(cv,p,false,function(blob,err){
+          if(err){ st.textContent="recording didn't take — playing it live instead"; st.className="tag warn"; playDrawLive(cv,draw); out.innerHTML='<p class="small">'+esc(err)+' So the clip is playing live above — that animation IS the clip. In the PC app it saves as a video file.</p>'; return }
+          showClipResult(cv,out,st,p,blob,"clip.webm","Three painted scenes in motion — before, during, after. Compilations adds a song to it.",false,draw);
+        },draw);
+      }
+      next(0);
     }
-    next(0);
+    if(store("hftok")){
+      st.textContent="painting your picture…"; st.className="tag warn";
+      makeClipArt(p,st,function(img){
+        if(!img){ localFlow(); return }
+        ctx.drawImage(img,0,0,640,640);
+        st.textContent="picture painted ✓ — making your video (give it a minute)…"; st.className="tag warn";
+        hfVideo(img,p,function(ok,url){
+          if(ok){
+            st.textContent="your video is ready ✓"; st.className="tag ok";
+            out.innerHTML='<video src="'+url+'" controls autoplay loop playsinline style="width:min(440px,90vw);border-radius:12px;border:1px solid var(--line);background:#000"></video><p class="row" style="margin-top:10px"><a class="btn small primary" href="'+url+'" download="clip.mp4">Save the video</a><span class="small">A real generated video, made from your picture — right here in Clanker.</span></p>';
+            logAct("AI clip (real generated video): "+p.slice(0,40));
+            return;
+          }
+          st.textContent="the video engine didn't answer — making the on-device version instead…"; st.className="tag warn";
+          localFlow();
+        });
+      });
+      return;
+    }
+    localFlow();
   });
 }};
 SCREENS.compile={title:"Compilations",html:function(){
