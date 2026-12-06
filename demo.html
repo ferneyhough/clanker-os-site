@@ -2819,7 +2819,7 @@ SCREENS.shopping={title:"Shopping & Stores",html:function(){
 SCREENS.browsers={title:"Browsers",html:function(){
   return head("Browsers","Edge for everything, Tor for Tor-origin content — Clanker picks the right one per task and closes it when done.")
   +'<div class="panel">'
-  +rows([["Microsoft Edge","Signed in with the Microsoft account — default for everything: mail, Muse, the lot","DEFAULT","gold"],["Chrome","Google account signed in — bookmarks & passwords sync · there when a task needs it","SIGNED IN"],["Tor Browser","Installed — no Start Menu entry, Clanker knows where it lives","READY"]])
+  +rows([["Microsoft Edge","Signed in with the Microsoft account — default for everything: mail, calendar, the lot","DEFAULT","gold"],["Chrome","Google account signed in — bookmarks & passwords sync · there when a task needs it","SIGNED IN"],["Tor Browser","Installed — no Start Menu entry, Clanker knows where it lives","READY"]])
   +'</div><p style="margin-top:12px"><button class="btn" data-go="onion">Open Onion — the private side</button></p>';
 }};
 
@@ -3698,7 +3698,7 @@ SCREENS.security={title:"Security & Lockpick",html:function(){
   +'<p style="margin:12px 0 0"><button class="btn primary" data-toast="Auto-scan running — in the demo, nothing really scans. Findings would land here, weakest first.">Run a scan now</button> <button class="btn" data-go="admin">See approvals</button> <button class="btn" data-go="logs">Open Logs</button></p></div>';
 
   h+='<div class="panel" style="margin-top:14px"><h3 style="margin-top:0">The Vault — keys, emails, passwords &amp; logins</h3>'
-  +'<p style="margin:0 0 6px;color:var(--ink-dim)">One vault, and both of them can get into it: Clanker and Muse. The registry says what each login is for and where it lives; the secrets themselves stay in the vault — never written into plain files, never shown on screen.</p>'
+  +'<p style="margin:0 0 6px;color:var(--ink-dim)">One vault, kept on this PC, and only Clanker gets into it. The registry says what each login is for and where it lives; the secrets themselves stay in the vault — never written into plain files, never shown on screen.</p>'
   +rows([
     ["API keys","Microsoft · Google · TMDB and the other service keys — labelled by what they are for, shown masked only","IN VAULT","","datasources"],
     ["Microsoft & Google accounts","Set up and signed in — Edge, Outlook and this PC on the Microsoft side · Chrome and YouTube on the Google side","IN VAULT"],
