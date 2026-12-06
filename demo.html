@@ -3912,7 +3912,7 @@ SCREENS.gencode={title:"Create — Generate Code",html:function(){
   try{ if(sessionStorage.getItem('clankerDemoOk')==='1'){ unlock(); return; } }catch(e){}
   function tryIt(){
     var v=document.getElementById('demoGateInput').value.trim().toLowerCase();
-    if(v==='mom'){ try{ sessionStorage.setItem('clankerDemoOk','1'); }catch(e){} unlock(); }
+    if(v==='momandgord'){ try{ sessionStorage.setItem('clankerDemoOk','1'); }catch(e){} unlock(); }
     else{ document.getElementById('demoGateErr').textContent='That password didn\'t work — try again.'; }
   }
   document.getElementById('demoGateBtn').addEventListener('click', tryIt);
