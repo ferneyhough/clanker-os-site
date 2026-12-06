@@ -59,7 +59,7 @@ a{color:var(--cyan)}
 .panel h3{margin:0 0 8px;font-size:16px;font-weight:600}
 .ptitle{font-size:22px;margin:0 0 2px;font-weight:700}
 .psub{color:var(--muted);margin:0 0 14px;font-size:13.5px}
-.btn{background-color:var(--glass);background-image:var(--codepat);background-size:140px 28px;animation:oc-code-drift 25s linear infinite;border:1px solid var(--line);color:#dff3ff;border-radius:9px;padding:8px 14px;font-weight:600;font-family:var(--font-h);font-size:13.5px;transition:background-color 140ms ease,border-color 140ms ease,box-shadow 140ms ease,transform 140ms ease}
+.btn{background-color:var(--glass);border:1px solid var(--line);color:#dff3ff;border-radius:9px;padding:8px 14px;font-weight:600;font-family:var(--font-h);font-size:13.5px;transition:background-color 140ms ease,border-color 140ms ease,box-shadow 140ms ease,transform 140ms ease}
 .btn:hover{background-color:var(--glass-hover);border-color:#6fd3ff;box-shadow:0 0 12px rgba(47,168,224,.45),0 2px 8px rgba(0,0,0,.35);transform:translateY(-1px)}
 .btn.primary{background-color:#1b6f9e;border-color:var(--gold);color:#bff5fa}
 .btn.gold{background-color:rgba(255,217,138,.12);border-color:var(--gold);color:var(--gold)}
@@ -269,7 +269,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-1852";
+var CK_BUILD="v20261206-1903";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -959,26 +959,40 @@ SCREENS.streams={title:"Streams",html:function(){
     SERIES=list.map(function(s,i){ return {idx:i, name:s.name, poster:s.image.original||s.image.medium, backdrop:s.image.original||s.image.medium, rating:s.rating.average.toFixed(1), year:(s.premiered||"").slice(0,4), genres:(s.genres||[]).join(" · "), sub:((s.premiered||"").slice(0,4))+" · "+(s.genres||[]).slice(0,2).join(" · "), desc:stripTags(s.summary), official:s.officialSite||""} });
     if(SERIES.length){ $("#strseriesrow").innerHTML=SERIES.map(function(it){ return posterCard(it,"series") }).join(""); $("#strseries").style.display="" }
   }).catch(function(){});
-  /* movies — Internet Archive feature films, best rated first */
+  /* movies — Internet Archive feature films, best rated first.
+     PROVEN-ONLY (owner, 2026-12-06: "in streams not playing" — the rail
+     listed titles whose playable file was never verified): every title
+     is checked against its own Archive metadata first, and only a title
+     with a real, direct video file joins the rail. */
+  $("#strload").innerHTML='<p class="small">Pulling the catalogue — and checking which movies really play…</p>';
   var q="mediatype:movies AND collection:feature_films AND avg_rating:[4 TO 5]";
-  var url="https://archive.org/advancedsearch.php?q="+encodeURIComponent(q)+"&fl[]=identifier&fl[]=title&fl[]=year&fl[]=avg_rating&fl[]=description&fl[]=genre&sort[]=avg_rating desc&rows=25&output=json";
+  var url="https://archive.org/advancedsearch.php?q="+encodeURIComponent(q)+"&fl[]=identifier&fl[]=title&fl[]=year&fl[]=avg_rating&fl[]=description&fl[]=genre&sort[]=avg_rating desc&rows=40&output=json";
   fetch(url).then(function(r){return r.json()}).then(function(d){
-    var docs=(d.response&&d.response.docs)||[];
-    MOVIES=docs.map(function(m,i){ return {idx:i, name:m.title, poster:"https://archive.org/services/img/"+m.identifier, backdrop:"https://archive.org/services/img/"+m.identifier, rating:m.avg_rating?Number(m.avg_rating).toFixed(1):"", year:m.year||"", genres:(m.genre||[]).slice(0,3).join(" · "), sub:(m.year||"")+" · "+(m.genre||[]).slice(0,2).join(" · "), desc:stripTags(m.description||"").slice(0,600), url:"https://archive.org/download/"+m.identifier} });
-    /* resolve a playable file for each of the first 12 via metadata */
-    MOVIES.slice(0,12).forEach(function(m){
-      fetch("https://archive.org/metadata/"+docs[m.idx].identifier).then(function(r){return r.json()}).then(function(md){
-        var files=(md.files||[]).filter(function(f){ return /\.mp4$/i.test(f.name) && !/_ia\.mp4$/i.test(f.name) });
-        files.sort(function(a,b){ return (a.size||0)-(b.size||0) });
-        var mid=files[Math.min(1,files.length-1)]||files[0];
-        if(mid) m.url="https://archive.org/download/"+docs[m.idx].identifier+"/"+encodeURIComponent(mid.name);
-      }).catch(function(){});
+    var docs=((d.response&&d.response.docs)||[]).slice(0,30);
+    var checks=docs.map(function(m){
+      return fetch("https://archive.org/metadata/"+m.identifier).then(function(r){return r.json()}).then(function(md){
+        var files=(md.files||[]).filter(function(f){ return /\.(mp4|ogv)$/i.test(f.name) && !/sample|trailer|thumb|_ia\./i.test(f.name) });
+        if(!files.length) return null;
+        files.sort(function(a,b){
+          var am=/\.mp4$/i.test(a.name)?0:1, bm=/\.mp4$/i.test(b.name)?0:1;
+          if(am!==bm) return am-bm;
+          return (Number(b.size)||0)-(Number(a.size)||0);
+        });
+        var f=files[0];
+        return {name:m.title, poster:"https://archive.org/services/img/"+m.identifier, backdrop:"https://archive.org/services/img/"+m.identifier, rating:m.avg_rating?Number(m.avg_rating).toFixed(1):"", year:m.year||"", genres:(m.genre||[]).slice(0,3).join(" · "), sub:(m.year||"")+" · "+(m.genre||[]).slice(0,2).join(" · "), desc:stripTags(m.description||"").slice(0,600), url:"https://archive.org/download/"+m.identifier+"/"+encodeURIComponent(f.name)};
+      }).catch(function(){ return null });
     });
-    if(MOVIES.length){
-      $("#strmovierow").innerHTML=MOVIES.map(function(it){ return posterCard(it,"movie") }).join(""); $("#strmovies").style.display="";
-      $("#strherorow").innerHTML=MOVIES.slice(0,5).map(heroTile).join(""); $("#strhero").style.display="";
-    }
-    $("#strload").style.display="none";
+    Promise.all(checks).then(function(res){
+      MOVIES=res.filter(Boolean).slice(0,14);
+      MOVIES.forEach(function(m,i){ m.idx=i });
+      if(MOVIES.length){
+        $("#strmovierow").innerHTML=MOVIES.map(function(it){ return posterCard(it,"movie") }).join(""); $("#strmovies").style.display="";
+        $("#strherorow").innerHTML=MOVIES.slice(0,5).map(heroTile).join(""); $("#strhero").style.display="";
+      } else {
+        $("#strmovies").style.display=""; $("#strmovierow").innerHTML='<p class="small">No playable movies answered just now — try the VOD screen, its films are built in.</p>';
+      }
+      $("#strload").style.display="none";
+    });
   }).catch(function(){ $("#strload").innerHTML='<p class="small">Could not load the streaming catalogue — the movie wire didn\'t answer. The rest of the demo still works.</p>' });
 }};
 
