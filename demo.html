@@ -315,7 +315,17 @@ function gateTry(){
 }
 function beginApp(){
   $("#boot").style.display="none";
-  $("#app").style.display="block"; show("chat"); playGreeting();
+  var iv=$("#introvid"), ov=$("#introov");
+  ov.style.display="flex"; ov.style.opacity="1"; ov.style.transition="";
+  var ended=false;
+  function toApp(){ if(ended)return; ended=true;
+    ov.style.transition="opacity .35s"; ov.style.opacity="0";
+    setTimeout(function(){ ov.style.display="none"; try{iv.pause()}catch(e){} },360);
+    $("#app").style.display="block"; show("chat"); playGreeting(); }
+  $("#skipbtn").onclick=toApp;
+  iv.onended=toApp;
+  iv.currentTime=0;
+  var pr=iv.play(); if(pr&&pr.catch)pr.catch(function(){});
 }
 var greetArm=false;
 function playGreeting(){
@@ -329,7 +339,7 @@ function playGreeting(){
     if(!greetArm){ greetArm=true; var retry=function(){ playGreeting(); document.removeEventListener("pointerdown",retry); document.removeEventListener("keydown",retry) }; document.addEventListener("pointerdown",retry); document.addEventListener("keydown",retry); }
   });
   v.onplaying=function(){ if(gp)gp.hidden=true; if(st)st.textContent="Talking — George's voice" };
-  v.onended=function(){ if(st) st.textContent="Greeting done"; };
+  v.onended=function(){ if(st) st.textContent="Resting — he's right here. Tap his picture to hear the greeting again"; };
 }
 var SCREENS={}, currentId="";
 function show(id){
@@ -448,7 +458,7 @@ SCREENS.chat={title:"Chat",html:function(){
   '<div class="panel"><div class="row"><div style="width:120px;height:120px;border-radius:50%;overflow:hidden;border:3px solid var(--cyan);flex:none;background:#000">'+
   '<video id="chatavatarvid" src="avatar-video.mp4" playsinline style="width:100%;height:100%;object-fit:cover"></video></div>'+
   '<div><h3 style="margin:0">Clanker</h3><p class="small" id="greetstatus">Greeting ready</p>'+
-  '<button class="btn small" id="replaygreet">↻ Play the greeting again</button> <button class="btn small gold" id="greetplay" hidden>▶ Play the greeting</button> <button class="btn small" id="watchintro">▶ Watch the intro</button></div></div></div>'+
+  '<button class="btn small" id="replaygreet">↻ Play the greeting again</button> <button class="btn small gold" id="greetplay" hidden>▶ Play the greeting</button></div></div></div>'+
   '<div id="thread"></div>'+
   '<div class="row" style="margin-bottom:10px"><button class="chip" data-ask="What\'s the weather?">What\'s the weather?</button>'+
   '<button class="chip" data-ask="How did the Leafs do?">How did the Leafs do?</button>'+
@@ -483,7 +493,6 @@ SCREENS.chat={title:"Chat",html:function(){
   $$("[data-ask]").forEach(function(b){ b.addEventListener("click",function(){ $("#chatin").value=b.getAttribute("data-ask"); send(); }) });
   var rb=$("#replaygreet"); if(rb) rb.addEventListener("click",playGreeting);
   var gp2=$("#greetplay"); if(gp2) gp2.addEventListener("click",playGreeting);
-  var wi=$("#watchintro"); if(wi) wi.addEventListener("click",function(){ openPlayer({title:"Clanker — the intro", sub:"His intro video", kind:"vod", url:"intro-video.mp4"}) });
   var av2=$("#chatavatarvid"); if(av2) av2.addEventListener("click",function(){ if(av2.paused) playGreeting() });
 }};
 
@@ -1563,6 +1572,43 @@ function tickClock(){
 tickClock(); setInterval(tickClock,15000);
 if(sessionStorage.getItem("ck_gate")==="1"){ $("#gate").style.display="none"; runBoot(); }
 logAct("Demo opened");
+
+/* ===== internal channel sweep: demo.html?checkchannels=1 ===== */
+if(/checkchannels=1/.test(location.search)){
+  document.addEventListener("DOMContentLoaded",function(){
+    document.body.innerHTML='<p id="ckprog" style="font:14px monospace;color:#7ee2a8;padding:16px">starting…</p><pre id="ckout" style="font:11px monospace;color:#dbe7f5;padding:0 16px;white-space:pre-wrap"></pre>';
+    var OUT=document.getElementById('ckout'), PROG=document.getElementById('ckprog');
+    var done=0,total=0,plays=0;
+    function emit(o){ if(o.result==='PLAY')plays++; done++; OUT.textContent+=JSON.stringify(o)+"\n"; PROG.textContent='checked '+done+' / '+total+' — plays: '+plays+(done>=total?' — DONE':''); }
+    function parseM3U(text){ var entries=[],cur=null;
+      text.split('\n').forEach(function(line){ line=line.trim();
+        if(line.indexOf('#EXTINF')===0){ var name=line.split(',').pop().trim(); var g=/group-title="([^"]*)"/.exec(line); var lg=/tvg-logo="([^"]*)"/.exec(line); cur={name:name,group:g?g[1]:'',logo:lg?lg[1]:''}; }
+        else if(line&&line[0]!=='#'&&cur){ cur.url=line; entries.push(cur); cur=null; } });
+      return entries; }
+    function testOne(e){ return new Promise(function(resolve){
+      var video=document.createElement('video'); video.muted=true; video.style.display='none'; document.body.appendChild(video);
+      var hls=new Hls({maxBufferLength:4,fragLoadingMaxRetry:0,manifestLoadingMaxRetry:0,levelLoadingMaxRetry:0});
+      var finished=false; var timer=setTimeout(function(){finish('TIMEOUT','')},8000);
+      function finish(r,why){ if(finished)return; finished=true; clearTimeout(timer); try{hls.destroy()}catch(_){} try{video.remove()}catch(_){} emit({name:e.name,group:e.group,logo:e.logo,url:e.url,result:r,why:why||''}); resolve(); }
+      hls.on(Hls.Events.FRAG_LOADED,function(){finish('PLAY')});
+      hls.on(Hls.Events.LEVEL_LOADED,function(){finish('PLAY')});
+      hls.on(Hls.Events.ERROR,function(_,d){ if(d&&d.fatal)finish('FAIL',d.type+'/'+d.details); });
+      try{ hls.loadSource(e.url); hls.attachMedia(video); }catch(err){ finish('FAIL',String(err)); }
+    }); }
+    function run(){
+      fetch('https://iptv-org.github.io/iptv/countries/ca.m3u').then(function(r){return r.text()}).then(function(text){
+        var all=parseM3U(text); total=all.length;
+        var https=all.filter(function(e){return e.url&&e.url.toLowerCase().indexOf('https://')===0});
+        all.filter(function(e){return e.url&&e.url.toLowerCase().indexOf('http://')===0}).forEach(function(e){ emit({name:e.name,group:e.group,logo:e.logo,url:e.url,result:'HTTP-ONLY',why:''}); });
+        var queue=https.slice(), workers=[];
+        function next(){ var e=queue.shift(); if(!e)return Promise.resolve(); return testOne(e).then(next); }
+        for(var i=0;i<6;i++)workers.push(next());
+        Promise.all(workers).then(function(){ document.title='DONE '+plays+'/'+total; });
+      }).catch(function(err){ PROG.textContent='playlist fetch failed: '+err; });
+    }
+    if(window.Hls){ run(); } else { var sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js'; sc.onload=run; document.head.appendChild(sc); }
+  });
+}
 </script>
 </body>
 </html>
