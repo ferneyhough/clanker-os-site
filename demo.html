@@ -269,7 +269,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-1745";
+var CK_BUILD="v20261206-1752";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -786,67 +786,110 @@ var PRIME_VOD=[
  {t:"Invincible",kind:"Series",note:"5 seasons",url:"https://www.primevideo.com/detail/0K677J96WQ96K6UY6BL15O70CO"}
 ];
 SCREENS.media={title:"VOD",html:function(){
-  /* Mirrors the real app's VOD (MediaPage): same subtitle, same three tabs —
-     Movies and Shows · Local · Links — and the where-to-watch provider
-     rails. Playable titles stream in the app's own player; provider titles
-     open on the provider (Amazon's player can't live inside another app). */
+  /* Mirrors the real app's VOD page (MediaPage.tsx) properly this time:
+     header with Live Guide + Providers buttons, the collapsible provider
+     strip in the page chrome (both rails), the three tabs — and the
+     Movies and Shows tab is a catalogue browser in the guide's own
+     language (search + card grid), because in his app that tab IS the
+     guide component locked to the VOD selection. Local mirrors his
+     scanned-folder groups; Links mirrors his add-link form + categories. */
   var h=head("VOD","Movies and shows on demand, PVR recordings, local media, and your own links.");
+  h+='<div class="row" style="margin-bottom:10px"><span style="flex:1"></span><button class="btn small" data-go="guide">Live Guide →</button><button class="btn small" id="vodprovbtn">Providers ▾</button></div>';
+  h+='<div class="panel" id="vodprov"><h3>Movies — where to watch</h3><div class="row"><span class="tag">Prime Video — his membership ✓</span><span class="tag">Internet Archive — public domain, plays in-app ✓</span><span class="tag">Free TV wire — Live Guide</span></div><h3 style="margin-top:12px">Shows — where to watch</h3><div class="row"><span class="tag">Prime Video — his membership ✓</span><span class="tag">Free TV wire — Live Guide</span></div></div>';
   h+='<div class="row" style="margin-bottom:10px"><button class="chip" data-vtab="movies">🎬 Movies and Shows</button><button class="chip" data-vtab="local">📁 Local</button><button class="chip" data-vtab="links">🔗 Links</button></div>';
+  /* Movies and Shows — the catalogue */
   h+='<div data-vpane="movies">';
-  h+='<div class="panel"><h3>Movies — where to watch</h3><div class="row"><span class="tag">Prime Video — his membership ✓</span><span class="tag">Internet Archive — public domain, plays in-app ✓</span><span class="tag">Free TV wire — Live Guide</span></div></div>';
-  h+='<div class="panel"><h3>Shows — where to watch</h3><div class="row"><span class="tag">Prime Video — his membership ✓</span><span class="tag">Free TV wire — Live Guide</span></div></div>';
-  h+='<div class="panel"><h3>Movies — Included with Prime</h3><p class="small">Checked on the account today (Dec 6): the Included with Prime badge on every one — no rent, no buy. These open on Prime Video; Amazon\'s player can\'t be embedded inside another app, in the demo or the real one.</p>';
-  PRIME_VOD.filter(function(p){return p.kind==="Movie"}).forEach(function(p){
-    h+='<div class="listrow"><div class="grow"><b>'+esc(p.t)+'</b><small>'+esc(p.note)+' · Included with Prime</small></div><a class="btn small primary" href="'+p.url+'" target="_blank" rel="noopener">▶ Watch on Prime</a></div>';
-  });
+  h+='<div class="panel"><div class="row"><input type="text" id="vodq" placeholder="Search the catalogue…" style="flex:1;min-width:180px"><span class="tag" id="vodcount">…</span></div><p class="small">The catalogue comes off the same guide source the app uses. Press play and it plays in the app\'s player; Prime titles open on Prime (Amazon\'s player can\'t live inside another app).</p><div id="vodgrid" class="grid g2" style="margin-top:10px"><p class="small">Pulling the catalogue…</p></div></div>';
   h+='</div>';
-  h+='<div class="panel"><h3>Shows — Included with Prime</h3>';
-  PRIME_VOD.filter(function(p){return p.kind==="Series"}).forEach(function(p){
-    h+='<div class="listrow"><div class="grow"><b>'+esc(p.t)+'</b><small>'+esc(p.note)+' · Included with Prime</small></div><a class="btn small primary" href="'+p.url+'" target="_blank" rel="noopener">▶ Watch on Prime</a></div>';
-  });
+  /* Local — his scanned-folder groups */
+  h+='<div data-vpane="local" style="display:none">';
+  h+='<div class="panel"><p class="small">On the PC, this tab scans the media folders and groups what it finds. In the demo there\'s no PC to scan — pick files from this device and they collect in a group below, and they play.</p><div class="row"><label class="btn small primary" for="vodfile">📁 Pick media files</label><input type="file" id="vodfile" accept="video/*,audio/*" multiple style="display:none"><span class="small" id="vodlocaln">No files picked yet</span></div><div id="vodlocal" style="margin-top:10px"></div></div>';
   h+='</div>';
-  h+='<div class="panel"><h3>Movies — public domain shelf (plays in-app)</h3>';
-  FILMS.forEach(function(f,i){
-    h+='<div class="listrow"><img class="poster" src="https://archive.org/services/img/'+f.id+'" alt="" onerror="this.style.display=\'none\'">'+
-    '<div class="grow"><b>'+esc(f.t)+' ('+f.y+')</b><small>'+esc(f.note)+'</small></div>'+
-    '<button class="btn small primary" data-film="'+i+'">▶ Play</button></div>';
-  });
-  h+='<p class="small">These stream from the Internet Archive\'s public-domain collection, right in the player above — free and legal. ❮ ❯ steps the shelf while one plays.</p></div>';
+  /* Links — his add-link form + category groups */
+  h+='<div data-vpane="links" style="display:none">';
+  h+='<div class="panel"><div class="row"><button class="btn small primary" id="vodaddbtn">＋ Add link</button><span class="small" id="vodlinkn"></span></div>';
+  h+='<div id="vodform" style="display:none;margin-top:10px"><div class="row"><input type="text" id="vlf_t" placeholder="Title" style="flex:1;min-width:160px"><input type="text" id="vlf_u" placeholder="https://…" style="flex:1;min-width:200px"></div><div class="row" style="margin-top:8px"><input type="text" id="vlf_c" placeholder="Category (e.g. Movies, Live TV)" style="flex:1;min-width:160px"><input type="text" id="vlf_n" placeholder="Note (optional)" style="flex:1;min-width:160px"><button class="btn primary" id="vlfsave">Save</button></div></div>';
+  h+='<div id="vodlinks" style="margin-top:10px"></div></div>';
   h+='</div>';
-  h+='<div data-vpane="local" style="display:none"><div class="panel"><h3>Local</h3>'+
-  '<p class="small">In the real app this tab browses the PC\'s own media. Here, pick a video file from this device and it plays in the app\'s player — the file never leaves the device.</p>'+
-  '<p class="row"><label class="btn primary" style="cursor:pointer">▶ Play a file from this device<input type="file" id="vodfile" accept="video/*" style="display:none"></label></p></div></div>';
-  h+='<div data-vpane="links" style="display:none"><div class="panel"><h3>Links</h3>'+
-  '<p class="small">Your own links — paste a video link (mp4, webm or a stream link) and it plays in the app\'s player. Links you add are kept on this device.</p>'+
-  '<div class="row"><input type="text" id="vodlink" placeholder="https://…/movie.mp4" style="flex:1;min-width:200px"><button class="btn primary" id="vodlinkgo">▶ Play link</button></div>'+
-  '<div id="vodlinks" style="margin-top:10px"></div></div></div>';
   return h;
 },init:function(){
-  var flist=FILMS.map(function(f){ return {name:f.t+" ("+f.y+")",url:"https://archive.org/download/"+f.id+"/"+f.file} });
-  $$("[data-film]").forEach(function(b){ b.addEventListener("click",function(){ playFromList(flist,+b.getAttribute("data-film"),"vod") }) });
+  /* providers toggle */
+  var pv=$("#vodprov"), pvb=$("#vodprovbtn");
+  if(pvb)pvb.addEventListener("click",function(){ var open=pv.style.display!=="none"; pv.style.display=open?"none":""; pvb.textContent=open?"Providers ▸":"Providers ▾" });
+  /* tabs */
   $$("[data-vtab]").forEach(function(b){ b.addEventListener("click",function(){
     var t=b.getAttribute("data-vtab");
     $$("[data-vpane]").forEach(function(p){ p.style.display=p.getAttribute("data-vpane")===t?"":"none" });
-    $$("[data-vtab]").forEach(function(x){ x.style.borderColor=x===b?"var(--gold)":"" });
+    $$("[data-vtab]").forEach(function(x){ x.style.borderColor=x===b?"var(--gold)":""; x.style.fontWeight=x===b?"700":"" });
   }) });
+  /* catalogue */
+  var cat=[];
+  FILMS.forEach(function(f){ cat.push({name:f.t+" ("+f.y+")", sub:"Feature film · public domain · plays here", logo:"", url:"https://archive.org/download/"+f.id+"/"+f.file, kind:"vod"}) });
+  PRIME_VOD.forEach(function(p){ cat.push({name:p.t, sub:p.kind+" · "+p.note+" · Included with Prime — opens on Prime", logo:"", url:p.url, kind:"prime"}) });
+  function renderCat(){
+    var q=(($("#vodq")||{}).value||"").toLowerCase();
+    var items=cat.filter(function(c){ return !q || c.name.toLowerCase().indexOf(q)>=0 });
+    var box=$("#vodgrid"); if(!box)return;
+    $("#vodcount").textContent=items.length+" in the catalogue";
+    box.innerHTML=items.map(function(c,i){
+      return '<div class="listrow"><div class="grow"><b>'+esc(c.name)+'</b><small>'+esc(c.sub)+'</small></div>'+(c.kind==="prime"?'<a class="btn small" href="'+c.url+'" target="_blank" rel="noopener">▶ On Prime</a>':'<button class="btn small primary" data-vcat="'+i+'">▶ Watch</button>')+'</div>';
+    }).join("")||'<p class="small">Nothing in the catalogue matches that search.</p>';
+    $$("[data-vcat]",box).forEach(function(b){ b.addEventListener("click",function(){
+      var playable=items.filter(function(c){return c.kind!=="prime"});
+      var idx=playable.indexOf(items[+b.getAttribute("data-vcat")]);
+      playFromList(playable.map(function(c){return {name:c.name,url:c.url}}), Math.max(0,idx), "vod");
+    }) });
+  }
+  function addGuideCats(){
+    if(typeof GUIDE==="undefined"||!GUIDE.length)return;
+    var seen={}; cat.forEach(function(c){ seen[c.url]=1 });
+    GUIDE.forEach(function(c){
+      var s=(typeof shelfOf==="function")?shelfOf(c):"other";
+      if((s==="movies"||s==="shows"||s==="games")&&!seen[c.url]){ cat.push({name:c.name, sub:(c.group||"Channel")+" · from the guide wire", logo:c.logo||"", url:c.url, kind:"chan"}); seen[c.url]=1 }
+    });
+  }
+  if(typeof GUIDE!=="undefined"&&GUIDE.length){ addGuideCats(); renderCat() }
+  else{
+    fetch("https://iptv-org.github.io/iptv/countries/ca.m3u").then(function(r){return r.text()}).then(function(t){ GUIDE=mergeExtra(parseM3U(t)); addGuideCats(); renderCat() }).catch(function(){ renderCat() });
+  }
+  var vq=$("#vodq"); if(vq)vq.addEventListener("input",renderCat);
+  /* local */
+  var picked=[];
+  function renderLocal(){
+    var box=$("#vodlocal"); if(!box)return;
+    $("#vodlocaln").textContent=picked.length?picked.length+" file"+(picked.length===1?"":"s")+" picked":"No files picked yet";
+    if(!picked.length){ box.innerHTML=""; return }
+    box.innerHTML='<div class="panel" style="margin:0"><h3>📁 This device — '+picked.length+' file'+(picked.length===1?"":"s")+'</h3>'+picked.map(function(f,i){ return '<div class="listrow"><div class="grow"><b>'+esc(f.name)+'</b><small>'+(f.size/1048576).toFixed(1)+' MB</small></div><button class="btn small primary" data-vloc="'+i+'">▶ Play</button></div>' }).join("")+'</div>';
+    $$("[data-vloc]",box).forEach(function(b){ b.addEventListener("click",function(){ var f=picked[+b.getAttribute("data-vloc")]; if(f)playMedia(f.name,f.url,"vod") }) });
+  }
   var vf=$("#vodfile");
-  if(vf)vf.addEventListener("change",function(){ var f=vf.files&&vf.files[0]; if(f)playMedia(f.name,URL.createObjectURL(f),"vod") });
+  if(vf)vf.addEventListener("change",function(){ for(var i=0;i<vf.files.length;i++){ var f=vf.files[i]; picked.push({name:f.name,size:f.size,url:URL.createObjectURL(f)}) } renderLocal() });
+  /* links */
   function renderLinks(){
     var box=$("#vodlinks"); if(!box)return;
-    var links=store("vodlinks")||[];
-    box.innerHTML=links.map(function(L,i){ return '<div class="listrow"><div class="grow"><b>'+esc(L.t)+'</b><small>'+esc(L.u)+'</small></div><button class="btn small primary" data-vl="'+i+'">▶ Play</button><button class="btn small" data-vldel="'+i+'">Remove</button></div>' }).join("")||'<p class="small">No links saved yet.</p>';
-    $$("[data-vl]",box).forEach(function(b){ b.addEventListener("click",function(){ var L=(store("vodlinks")||[])[+b.getAttribute("data-vl")]; if(L)playMedia(L.t,L.u,"vod") }) });
-    $$("[data-vldel]",box).forEach(function(b){ b.addEventListener("click",function(){ var links=store("vodlinks")||[]; links.splice(+b.getAttribute("data-vldel"),1); store("vodlinks",links); renderLinks() }) });
+    var links=store("vodlinks2")||[];
+    $("#vodlinkn").textContent=links.length+" saved — your own bookmarks, stored locally";
+    if(!links.length){ box.innerHTML='<p class="small">No links yet — add your own streaming/guide bookmarks above.</p>'; return }
+    var cats=[]; links.forEach(function(L){ var c=L.cat||"Other"; if(cats.indexOf(c)<0)cats.push(c) }); cats.sort();
+    box.innerHTML=cats.map(function(c){
+      return '<h3 style="margin:12px 0 6px">'+esc(c)+'</h3>'+links.map(function(L,i){ if((L.cat||"Other")!==c)return "";
+        var media=/\.(mp4|webm|m3u8|mp3|wav)(\?|$)/i.test(L.u);
+        return '<div class="listrow"><div class="grow"><b>'+esc(L.t)+'</b><small>'+esc(L.note||L.u)+'</small></div>'+(media?'<button class="btn small primary" data-vl="'+i+'">▶ Play</button>':'<a class="btn small" href="'+esc(L.u)+'" target="_blank" rel="noopener">Open</a>')+'<button class="btn small" data-vldel="'+i+'">Delete</button></div>';
+      }).join("");
+    }).join("");
+    $$("[data-vl]",box).forEach(function(b){ b.addEventListener("click",function(){ var L=(store("vodlinks2")||[])[+b.getAttribute("data-vl")]; if(L)playMedia(L.t,L.u,"vod") }) });
+    $$("[data-vldel]",box).forEach(function(b){ b.addEventListener("click",function(){ var links=store("vodlinks2")||[]; links.splice(+b.getAttribute("data-vldel"),1); store("vodlinks2",links); renderLinks() }) });
   }
   renderLinks();
-  var go=$("#vodlinkgo");
-  if(go)go.addEventListener("click",function(){
-    var u=($("#vodlink").value||"").trim(); if(!u)return;
-    var links=store("vodlinks")||[]; links.push({t:u.split("/").pop()||"Link",u:u}); store("vodlinks",links); renderLinks();
-    playMedia(u.split("/").pop()||"Link",u,"vod");
+  var ab=$("#vodaddbtn");
+  if(ab)ab.addEventListener("click",function(){ var f=$("#vodform"); f.style.display=f.style.display==="none"?"":"none" });
+  var sv=$("#vlfsave");
+  if(sv)sv.addEventListener("click",function(){
+    var t=($("#vlf_t").value||"").trim(), u=($("#vlf_u").value||"").trim(); if(!t||!u)return;
+    var links=store("vodlinks2")||[]; links.push({t:t,u:u,cat:($("#vlf_c").value||"").trim(),note:($("#vlf_n").value||"").trim()}); store("vodlinks2",links);
+    $("#vlf_t").value=""; $("#vlf_u").value=""; $("#vlf_c").value=""; $("#vlf_n").value=""; $("#vodform").style.display="none"; renderLinks();
   });
 }};
-
 /* ================= Streams ================= */
 SCREENS.streams={title:"Streams",html:function(){
   return head("Streams","Click for sources & playback.")+
@@ -1067,10 +1110,19 @@ function radioPlay(url,name,st){
   logAct("Radio: "+name);
 }
 SCREENS.radio={title:"Radio",html:function(){
-  var h=head("Radio","Real stations over the internet wire. These were checked before they were listed — and if one still won't come up, it says so and you take the next.");
+  var h=head("Radio","Every band on one page — broadcast, scanners, airband, marine, ham and shortwave, rail and CB. Online it rides free streams and public receivers; on the PC, one USB radio stick brings it all in with no internet at all.");
   h+='<div class="panel"><div class="row"><span class="tag" id="radiost">Pick a station</span><button class="btn small" id="radiostop">■ Stop</button></div>'+
   '<audio id="radioaudio" controls style="margin-top:10px"></audio></div>';
-  h+='<div class="panel"><h3>Checked &amp; working</h3>';
+  h+='<div class="panel"><h3>📡 The bands</h3>'+
+  '<div class="listrow"><div class="grow"><b>🎧 Scanners — police · fire · EMS</b><small>Most police radio is encrypted now and can\'t be heard by anyone — what\'s still public streams free on Broadcastify. Pick Ontario there and press play.</small></div><a class="btn small" href="https://www.broadcastify.com/listen/" target="_blank" rel="noopener">Open the feeds</a></div>'+
+  '<div class="listrow"><div class="grow"><b>✈️ Airband — planes talking to the tower</b><small>LiveATC carries Toronto Pearson and airports everywhere. Their site won\'t sit inside another app, so it opens in its own tab.</small></div><a class="btn small" href="https://www.liveatc.net/search/?icao=CYYZ" target="_blank" rel="noopener" data-ext>Toronto Pearson</a></div>'+
+  '<div class="listrow"><div class="grow"><b>🗺 Live plane map</b><small>Every transponder in the sky, live — the map the airband voices belong to.</small></div><a class="btn small" href="https://globe.adsbexchange.com" target="_blank" rel="noopener">Open the map</a></div>'+
+  '<div class="listrow"><div class="grow"><b>⚓ Marine — ships and harbour radio</b><small>MarineTraffic shows the ships live; marine VHF voice rides the same public feeds as the scanners.</small></div><a class="btn small" href="https://www.marinetraffic.com" target="_blank" rel="noopener" data-ext>Open MarineTraffic</a></div>'+
+  '<div class="listrow"><div class="grow"><b>📻 Ham &amp; shortwave — real receivers around the world</b><small>WebSDR and the KiwiSDR network are real radios other people run — they play right in the browser. Tune the ham bands, shortwave stations from other continents, even CB on 27 MHz on a KiwiSDR.</small></div><a class="btn small" href="https://websdr.org" target="_blank" rel="noopener">WebSDR</a><a class="btn small" href="http://kiwisdr.com/public/" target="_blank" rel="noopener">KiwiSDR list</a></div>'+
+  '<div class="listrow"><div class="grow"><b>🚂 Rail</b><small>Railroad radio rides the public scanner feeds too — search Broadcastify for rail in Ontario.</small></div><a class="btn small" href="https://www.broadcastify.com/listen/" target="_blank" rel="noopener">Open the feeds</a></div>'+
+  '<div class="listrow"><div class="grow"><b>📟 CB</b><small>Honest word: almost nobody streams CB. The way in online is a KiwiSDR receiver tuned to 27 MHz — or the radio stick on the PC.</small></div></div>'+
+  '</div>';
+  h+='<div class="panel"><h3>Broadcast — checked &amp; working</h3>';
   RADIO_FEATURED.forEach(function(s,i){ h+='<div class="listrow"><div class="grow"><b>'+esc(s[0])+'</b><small>'+esc(s[2])+'</small></div><button class="btn small primary" data-rf="'+i+'">▶ Play</button></div>' });
   h+='</div><div class="panel"><h3>More Canadian stations</h3><div id="radiolist"><p class="small">Pulling the station wire…</p></div></div>';
   return h;
@@ -1086,7 +1138,6 @@ SCREENS.radio={title:"Radio",html:function(){
     $$("[data-rs]").forEach(function(b){ b.addEventListener("click",function(){ var s=rows[+b.getAttribute("data-rs")]; radioPlay(s.url_resolved||s.url,s.name,st) }) });
   }).catch(function(){ $("#radiolist").innerHTML='<p class="small">The station wire didn\'t answer — the checked stations above still play.</p>' });
 }};
-
 /* ================= News ================= */
 SCREENS.news={title:"News",html:function(){
   return head("News","Live wires only — weather alerts from Environment Canada, headlines off the news wires.")+
@@ -1796,7 +1847,7 @@ SCREENS.genvoice={title:"Voice",html:function(){
 
 /* ================= Models — real WebGL ================= */
 SCREENS.models={title:"Models",html:function(){
-  return head("Create — Models","A 3D bot built from your words — every word change rebuilds it. Drag to turn it, slide to cut it. This is real 3D, rendered live.")+
+  return head("Create — Models","3D built from your words — name a thing: unicorn, horse, dog, cat, dragon, robot, car, house. Colour words work too. Drag to turn it, slide to cut it. Real 3D, rendered live — the full app's CREATE-3D runs the big generators on the PC; this is the demo's instant builder.")+
   '<div class="panel"><div class="row"><input type="text" id="modelprompt" placeholder="tall brass guard with a big jaw" style="flex:1;min-width:200px"><button class="btn primary" id="modelgo">🧊 Build it</button>'+
   '<label class="small">Cut height <input type="range" id="modelcut" min="-1.6" max="2.6" step="0.02" value="2.6"></label>'+
   '<label class="small">Spin <input type="checkbox" id="modelspin" checked></label><span class="tag" id="modelst">…</span></div>'+
@@ -1830,28 +1881,137 @@ SCREENS.models={title:"Models",html:function(){
   function sc(x,y,z){ var o=m4(); o[0]=x; o[5]=y; o[10]=z; return o }
   function rx(a){ var o=m4(),c=Math.cos(a),s=Math.sin(a); o[5]=c; o[6]=s; o[9]=-s; o[10]=c; return o }
   function ry(a){ var o=m4(),c=Math.cos(a),s=Math.sin(a); o[0]=c; o[2]=-s; o[8]=s; o[10]=c; return o }
+  function rz(a){ var o=m4(),c=Math.cos(a),s=Math.sin(a); o[0]=c; o[1]=s; o[4]=-s; o[5]=c; return o }
   var parts=[];
   function build(prompt){
-    var R=rng(seedOf(prompt));
-    var tall=1+( /tall|big|giant/i.test(prompt)?0.35:0 )+(R()*0.15);
+    var p=" "+prompt.toLowerCase()+" ";
     var brass=[0.62,0.47,0.26], copper=[0.66,0.38,0.2], teal=[0.3,0.42,0.44], leather=[0.36,0.23,0.13], dark=[0.13,0.14,0.16], cyan=[0.2,0.9,1.0];
-    var wide=0.9+R()*0.3;
-    parts=[
-     {t:[-0.28,0.25,0],s:[0.24,0.5,0.26],c:dark,g:0},{t:[0.28,0.25,0],s:[0.24,0.5,0.26],c:dark,g:0},
-     {t:[-0.28,0.03,0],s:[0.3,0.07,0.34],c:copper,g:0},{t:[0.28,0.03,0],s:[0.3,0.07,0.34],c:copper,g:0},
-     {t:[0,0.5+0.42*tall,0],s:[0.78*wide,0.84*tall,0.46],c:teal,g:0},
-     {t:[0,0.5+0.42*tall,0.26],s:[0.2,0.2,0.06],c:cyan,g:0.85},
-     {t:[-0.52*wide,0.5+0.5*tall,0],s:[0.2,0.62*tall,0.22],c:brass,g:0},{t:[0.52*wide,0.5+0.5*tall,0],s:[0.2,0.62*tall,0.22],c:brass,g:0},
-     {t:[-0.52*wide,0.5+0.06*tall,0],s:[0.22,0.3,0.24],c:dark,g:0},{t:[0.52*wide,0.5+0.06*tall,0],s:[0.22,0.3,0.24],c:dark,g:0},
-     {t:[0,0.5+0.84*tall+0.36,0],s:[0.56,0.6,0.54],c:[0.72,0.74,0.76],g:0},
-     {t:[0,0.5+0.84*tall+0.13,0.2],s:[0.5,0.2,0.24],c:dark,g:0},
-     {t:[-0.14,0.5+0.84*tall+0.42,0.29],s:[0.11,0.11,0.03],c:cyan,g:1},{t:[0.14,0.5+0.84*tall+0.42,0.29],s:[0.11,0.11,0.03],c:cyan,g:1},
-     {t:[0,0.5+0.84*tall+0.72,0],s:[0.66,0.14,0.62],c:leather,g:0},
-     {t:[0,0.5+0.84*tall+0.42,-0.3],s:[0.68,0.72,0.1],c:leather,g:0},
-     {t:[-0.34,0.5+0.84*tall+0.42,0],s:[0.1,0.66,0.6],c:leather,g:0},{t:[0.34,0.5+0.84*tall+0.42,0],s:[0.1,0.66,0.6],c:leather,g:0},
-     {t:[0,0.5+0.42*tall,-0.36],s:[0.4,0.6*tall,0.18],c:copper,g:0}
-    ];
-    $("#modelinfo").textContent="Built from “"+prompt+"” — "+parts.length+" parts · height scale "+tall.toFixed(2)+" · drag to turn, cut slider slices it live.";
+    var COL={pink:[0.95,0.55,0.75],purple:[0.55,0.35,0.85],blue:[0.3,0.5,0.95],red:[0.85,0.25,0.25],gold:[0.9,0.7,0.25],golden:[0.9,0.7,0.25],white:[0.93,0.93,0.95],black:[0.12,0.12,0.14],brown:[0.45,0.3,0.18],green:[0.35,0.7,0.35],grey:[0.55,0.55,0.58],gray:[0.55,0.55,0.58],orange:[0.92,0.55,0.2],silver:[0.75,0.77,0.8],cream:[0.95,0.9,0.8]};
+    function has(w){ return p.indexOf(w)>=0 }
+    function findColor(words, fb){ for(var i=0;i<words.length;i++){ if(has(words[i])) return COL[words[i]] } return fb }
+    function P(t,s,c,g,r){ var o={t:t,s:s,c:c,g:g||0}; if(r)o.r=r; return o }
+    var kind=null;
+    if(/unicorn/.test(p))kind="unicorn"; else if(/horse|pony/.test(p))kind="horse";
+    else if(/dog|puppy/.test(p))kind="dog"; else if(/cat|kitten|kitty/.test(p))kind="cat";
+    else if(/dragon/.test(p))kind="dragon"; else if(/car|truck/.test(p))kind="car";
+    else if(/house|cottage/.test(p))kind="house";
+    else if(/robot|bot|clanker|guard|knight|android/.test(p))kind="robot";
+    parts=[];
+    if(kind==="unicorn"||kind==="horse"){
+      var body=findColor(["black","brown","white","grey","gray","cream","blue","red"], kind==="unicorn"?COL.white:COL.brown);
+      var mane=findColor(["pink","purple","blue","red","gold","golden","green","black"], kind==="unicorn"?COL.pink:COL.black);
+      var rainbow=/rainbow/.test(p);
+      var maneCols=rainbow?[[0.9,0.3,0.3],[0.95,0.6,0.2],[0.4,0.8,0.35],[0.3,0.5,0.95],[0.6,0.35,0.9]]:[mane,mane,mane,mane,mane];
+      parts.push(P([0,0.98,0],[0.62,0.6,1.2],body));
+      parts.push(P([0,1.06,0.52],[0.5,0.44,0.3],body));
+      [[-0.19,0.42],[0.19,0.42],[-0.19,-0.42],[0.19,-0.42]].forEach(function(l){
+        parts.push(P([l[0],0.34,l[1]],[0.17,0.68,0.19],body));
+        parts.push(P([l[0],0.03,l[1]+0.01],[0.19,0.07,0.24],dark));
+      });
+      parts.push(P([0,1.5,0.62],[0.3,0.62,0.34],body,0,[-0.55,0,0]));
+      parts.push(P([0,1.78,0.88],[0.32,0.34,0.52],body));
+      parts.push(P([0,1.7,1.16],[0.2,0.2,0.18],body));
+      parts.push(P([-0.09,1.8,0.99],[0.05,0.07,0.03],dark));
+      parts.push(P([0.09,1.8,0.99],[0.05,0.07,0.03],dark));
+      parts.push(P([-0.11,2.0,0.72],[0.08,0.18,0.1],body,0,[0,0,0.25]));
+      parts.push(P([0.11,2.0,0.72],[0.08,0.18,0.1],body,0,[0,0,-0.25]));
+      for(var mi=0;mi<4;mi++) parts.push(P([0,1.86-mi*0.17,0.52-mi*0.09],[0.1,0.24,0.16],maneCols[mi],0,[-0.55,0,0]));
+      parts.push(P([0,2.02,0.86],[0.12,0.16,0.3],maneCols[0],0,[-0.4,0,0]));
+      parts.push(P([0,1.28,-0.68],[0.16,0.62,0.2],maneCols[1],0,[0.6,0,0]));
+      parts.push(P([0,0.98,-0.72],[0.14,0.3,0.14],maneCols[2],0,[0.9,0,0]));
+      if(kind==="unicorn") parts.push(P([0,2.14,0.98],[0.07,0.52,0.07],COL.gold,0.25,[-0.4,0,0]));
+    } else if(kind==="dog"){
+      var coat=findColor(["brown","black","white","gold","golden","grey","gray","cream"],COL.brown);
+      parts.push(P([0,0.74,0],[0.56,0.5,0.92],coat));
+      [[-0.17,0.3],[0.17,0.3],[-0.17,-0.32],[0.17,-0.32]].forEach(function(l){
+        parts.push(P([l[0],0.22,l[1]],[0.15,0.44,0.16],coat));
+        parts.push(P([l[0],0.03,l[1]+0.02],[0.17,0.06,0.22],dark));
+      });
+      parts.push(P([0,1.14,0.5],[0.4,0.4,0.4],coat));
+      parts.push(P([0,1.06,0.76],[0.22,0.18,0.24],coat));
+      parts.push(P([0,1.1,0.89],[0.09,0.07,0.04],dark));
+      parts.push(P([-0.1,1.2,0.66],[0.06,0.08,0.03],dark)); parts.push(P([0.1,1.2,0.66],[0.06,0.08,0.03],dark));
+      parts.push(P([-0.26,1.16,0.44],[0.12,0.34,0.16],coat,0,[0,0,0.5]));
+      parts.push(P([0.26,1.16,0.44],[0.12,0.34,0.16],coat,0,[0,0,-0.5]));
+      parts.push(P([0,1.06,-0.52],[0.13,0.5,0.13],coat,0,[-0.8,0,0]));
+    } else if(kind==="cat"){
+      var fur=findColor(["black","white","orange","grey","gray","brown","cream"],[0.85,0.6,0.35]);
+      parts.push(P([0,0.68,0],[0.46,0.42,0.85],fur));
+      [[-0.14,0.28],[0.14,0.28],[-0.14,-0.3],[0.14,-0.3]].forEach(function(l){
+        parts.push(P([l[0],0.2,l[1]],[0.11,0.4,0.12],fur));
+      });
+      parts.push(P([0,1.06,0.46],[0.38,0.36,0.36],fur));
+      parts.push(P([0,0.98,0.66],[0.16,0.12,0.14],fur));
+      parts.push(P([-0.09,1.1,0.6],[0.05,0.06,0.03],[0.3,0.9,0.5],0.6)); parts.push(P([0.09,1.1,0.6],[0.05,0.06,0.03],[0.3,0.9,0.5],0.6));
+      parts.push(P([-0.13,1.3,0.42],[0.09,0.2,0.06],fur,0,[0,0,0.2]));
+      parts.push(P([0.13,1.3,0.42],[0.09,0.2,0.06],fur,0,[0,0,-0.2]));
+      parts.push(P([0,0.86,-0.52],[0.1,0.55,0.1],fur,0,[0.9,0,0]));
+      parts.push(P([0,1.2,-0.66],[0.09,0.4,0.09],fur,0,[0.3,0,0]));
+    } else if(kind==="dragon"){
+      var skin=findColor(["green","red","purple","blue","black","gold","golden"],COL.green);
+      var belly=[0.9,0.85,0.6];
+      parts.push(P([0,1.0,0],[0.66,0.62,1.25],skin));
+      parts.push(P([0,0.86,0.1],[0.5,0.4,1.0],belly));
+      [[-0.22,0.44],[0.22,0.44],[-0.22,-0.44],[0.22,-0.44]].forEach(function(l){
+        parts.push(P([l[0],0.32,l[1]],[0.19,0.64,0.2],skin));
+        parts.push(P([l[0],0.03,l[1]+0.02],[0.21,0.07,0.26],dark));
+      });
+      parts.push(P([0,1.56,0.66],[0.32,0.66,0.36],skin,0,[-0.55,0,0]));
+      parts.push(P([0,1.86,0.94],[0.36,0.36,0.56],skin));
+      parts.push(P([0,1.76,1.24],[0.22,0.18,0.2],skin));
+      parts.push(P([-0.1,1.92,1.06],[0.06,0.07,0.03],dark)); parts.push(P([0.1,1.92,1.06],[0.06,0.07,0.03],dark));
+      parts.push(P([-0.14,2.12,0.8],[0.07,0.3,0.07],belly,0,[0,0,0.3]));
+      parts.push(P([0.14,2.12,0.8],[0.07,0.3,0.07],belly,0,[0,0,-0.3]));
+      parts.push(P([-0.62,1.5,0.05],[0.95,0.05,0.55],skin,0,[0,0,0.55]));
+      parts.push(P([0.62,1.5,0.05],[0.95,0.05,0.55],skin,0,[0,0,-0.55]));
+      parts.push(P([-0.6,1.24,-0.12],[0.8,0.04,0.42],skin,0,[0,0,0.35]));
+      parts.push(P([0.6,1.24,-0.12],[0.8,0.04,0.42],skin,0,[0,0,-0.35]));
+      for(var si=0;si<4;si++) parts.push(P([0,1.42-si*0.02,0.34-si*0.3],[0.12,0.2-si*0.02,0.12],belly));
+      parts.push(P([0,1.06,-0.78],[0.2,0.24,0.5],skin,0,[0.25,0,0]));
+      parts.push(P([0,1.16,-1.14],[0.13,0.16,0.42],skin,0,[0.6,0,0]));
+    } else if(kind==="car"){
+      var paint=findColor(["red","blue","black","white","green","gold","golden","orange","purple","silver"],COL.red);
+      parts.push(P([0,0.48,0],[1.65,0.42,0.86],paint));
+      parts.push(P([-0.05,0.84,0],[0.98,0.3,0.84],paint));
+      parts.push(P([-0.05,0.86,0],[0.86,0.26,0.82],[0.35,0.6,0.75],0.3));
+      [[-0.56,0.46],[0.56,0.46],[-0.56,-0.46],[0.56,-0.46]].forEach(function(l){
+        parts.push(P([l[0],0.22,l[1]],[0.3,0.44,0.13],dark));
+        parts.push(P([l[0],0.22,l[1]*1.02],[0.16,0.2,0.14],[0.7,0.7,0.72]));
+      });
+      parts.push(P([0.84,0.52,0.24],[0.04,0.1,0.18],cyan,0.9)); parts.push(P([0.84,0.52,-0.24],[0.04,0.1,0.18],cyan,0.9));
+      parts.push(P([-0.84,0.52,0.24],[0.04,0.1,0.18],[0.9,0.3,0.2],0.4)); parts.push(P([-0.84,0.52,-0.24],[0.04,0.1,0.18],[0.9,0.3,0.2],0.4));
+    } else if(kind==="house"){
+      parts.push(P([0,0.45,0],[1.35,0.9,1.15],[0.6,0.42,0.3]));
+      parts.push(P([-0.42,1.16,0],[0.95,0.07,1.3],[0.4,0.2,0.12],0,[0,0,0.62]));
+      parts.push(P([0.42,1.16,0],[0.95,0.07,1.3],[0.4,0.2,0.12],0,[0,0,-0.62]));
+      parts.push(P([0,0.36,0.59],[0.3,0.62,0.05],[0.25,0.16,0.1]));
+      parts.push(P([-0.42,0.58,0.59],[0.24,0.24,0.05],cyan,0.5)); parts.push(P([0.42,0.58,0.59],[0.24,0.24,0.05],cyan,0.5));
+      parts.push(P([0.38,1.24,-0.2],[0.2,0.5,0.2],[0.5,0.5,0.52]));
+      parts.push(P([0,0.03,0],[1.6,0.06,1.4],[0.3,0.45,0.25]));
+    } else {
+      kind="robot";
+      var tall=1+( /tall|big|giant/i.test(p)?0.35:0 );
+      var wide=1.05;
+      parts=[
+       P([-0.28,0.25,0],[0.24,0.5,0.26],dark),P([0.28,0.25,0],[0.24,0.5,0.26],dark),
+       P([-0.28,0.03,0],[0.3,0.07,0.34],copper),P([0.28,0.03,0],[0.3,0.07,0.34],copper),
+       P([0,0.5+0.42*tall,0],[0.78*wide,0.84*tall,0.46],teal),
+       P([0,0.5+0.42*tall,0.26],[0.2,0.2,0.06],cyan,0.85),
+       P([-0.52*wide,0.5+0.5*tall,0],[0.2,0.62*tall,0.22],brass),P([0.52*wide,0.5+0.5*tall,0],[0.2,0.62*tall,0.22],brass),
+       P([-0.52*wide,0.5+0.06*tall,0],[0.22,0.3,0.24],dark),P([0.52*wide,0.5+0.06*tall,0],[0.22,0.3,0.24],dark),
+       P([0,0.5+0.84*tall+0.36,0],[0.56,0.6,0.54],[0.72,0.74,0.76]),
+       P([0,0.5+0.84*tall+0.13,0.2],[0.5,0.2,0.24],dark),
+       P([-0.14,0.5+0.84*tall+0.42,0.29],[0.11,0.11,0.03],cyan,1),P([0.14,0.5+0.84*tall+0.42,0.29],[0.11,0.11,0.03],cyan,1),
+       P([0,0.5+0.84*tall+0.72,0],[0.66,0.14,0.62],leather),
+       P([0,0.5+0.84*tall+0.42,-0.3],[0.68,0.72,0.1],leather),
+       P([-0.34,0.5+0.84*tall+0.42,0],[0.1,0.66,0.6],leather),P([0.34,0.5+0.84*tall+0.42,0],[0.1,0.66,0.6],leather),
+       P([0,0.5+0.42*tall,-0.36],[0.4,0.6*tall,0.18],copper)
+      ];
+    }
+    var known=/unicorn|horse|pony|dog|puppy|cat|kitten|kitty|dragon|car|truck|house|cottage|robot|bot|clanker|guard|knight|android/i.test(prompt);
+    $("#modelinfo").textContent=known
+      ? "Built a "+kind+" from “"+prompt+"” — "+parts.length+" parts · drag to turn, cut slider slices it live."
+      : "I don't know that one yet, so here's the bot. I can build: unicorn, horse, dog, cat, dragon, robot, car, house — colour words work too (a pink unicorn, a red car).";
     st.textContent="built ✓"; st.className="tag ok";
   }
   var az=0.6, el=0.25, dist=4.6, dragging=false, px=0, py=0;
@@ -1867,7 +2027,9 @@ SCREENS.models={title:"Models",html:function(){
     var view=mul(mul(tr(0,-1.15,-dist),rx(el)),ry(az));
     var cut=+$("#modelcut").value;
     parts.forEach(function(pt){
-      var model=mul(tr(pt.t[0],pt.t[1],pt.t[2]),sc(pt.s[0],pt.s[1],pt.s[2]));
+      var model=tr(pt.t[0],pt.t[1],pt.t[2]);
+      if(pt.r) model=mul(mul(mul(model,rx(pt.r[0])),ry(pt.r[1])),rz(pt.r[2]));
+      model=mul(model,sc(pt.s[0],pt.s[1],pt.s[2]));
       var mv=mul(view,model);
       gl.uniformMatrix4fv(uMv,false,mv); gl.uniformMatrix4fv(uMvp,false,mul(proj,mv));
       gl.uniform3fv(uCol,pt.c); gl.uniform1f(uGlow,pt.g); gl.uniform1f(uCut,cut);
