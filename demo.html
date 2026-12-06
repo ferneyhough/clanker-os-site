@@ -269,7 +269,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-1833";
+var CK_BUILD="v20261206-1841";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -1840,20 +1840,50 @@ function showClipResult(cv,outEl,st,prompt,blob,saveName,otherNote,withSong,live
   logAct("Clip made: "+prompt.slice(0,40));
 }
 SCREENS.genclips={title:"AI Clips",html:function(){
-  return head("Create — AI Clips","A real picture painted from your words, brought to life and recorded as a clip — play it, save it.")+
-  '<div class="panel"><div class="row"><input type="text" id="clipprompt" placeholder="the robot wakes up" style="flex:1;min-width:200px"><button class="btn primary" id="clipgo">🎬 Make my clip</button><span class="tag" id="clipst">ready</span></div>'+
+  return head("Create — AI Clips","Type what you want to see — or don't, the example works — then ONE click. A finished clip comes back: painted scenes, motion, recorded as a real video file you can play and save.")+
+  '<div class="panel"><div class="row"><input type="text" id="clipprompt" placeholder="a friendly robot waving hello" style="flex:1;min-width:200px"><button class="btn primary" id="clipgo">🎬 Make my clip — click and go</button><span class="tag" id="clipst">ready</span></div>'+
   '<canvas id="clipcv" width="640" height="640" style="width:min(440px,90vw);border-radius:12px;border:1px solid var(--line);margin-top:12px;background:#06101d"></canvas>'+
   '<div id="clipout" style="margin-top:12px"></div></div>'+
   '<p><button class="btn" data-go="create">← All generators</button></p>';
 },init:function(){
   var cv=$("#clipcv"); var ctx=cv.getContext("2d");
   clipScene(ctx,640,640,clipData("clanker"),1.2,($("#clipprompt")||{}).value||"CLANKER");
+  function framePaint(c2,W,H,img,t,zoom){
+    var iw=img.naturalWidth||1024, ih=img.naturalHeight||768;
+    var base=Math.max(W/iw,H/ih), scale=zoom;
+    var dw=iw*base*scale, dh=ih*base*scale;
+    var dx=(W-dw)/2+Math.sin(t*0.45)*12, dy=(H-dh)/2+Math.cos(t*0.3)*6;
+    c2.drawImage(img,dx,dy,dw,dh);
+  }
+  function caption(c2,W,H,p){
+    var g=c2.createLinearGradient(0,H-150,0,H);
+    g.addColorStop(0,"rgba(3,6,10,0)"); g.addColorStop(1,"rgba(3,6,10,.88)");
+    c2.fillStyle=g; c2.fillRect(0,H-150,W,150);
+    c2.fillStyle="#eaf7ff"; c2.textAlign="center"; c2.font="800 30px 'Segoe UI',sans-serif";
+    wrapText(c2,p||"CLANKER",W/2,H-64,W-70,36);
+    c2.fillStyle="hsla(45,90%,75%,.95)"; c2.font="700 17px 'Segoe UI',sans-serif";
+    c2.fillText("made in the demo — for real",W/2,H-22);
+  }
   $("#clipgo").addEventListener("click",function(){
-    var p=($("#clipprompt").value||"").trim()||"the robot wakes up";
+    var p=($("#clipprompt").value||"").trim()||"a friendly robot waving hello";
     var st=$("#clipst"), out=$("#clipout");
-    st.textContent="painting your picture first…"; st.className="tag warn"; out.innerHTML="";
-    makeClipArt(p,st,function(img){
-      if(!img){
+    out.innerHTML="";
+    st.textContent="making your clip — painting the scenes…"; st.className="tag warn";
+    /* Click and go (owner, 2026-12-06): one press does everything.
+       Three scenes of the same moment — before, during, after — are
+       painted back to back, then crossfaded with a slow camera drift
+       while the recorder runs, so the finished clip is moving scenes,
+       not one picture pulsing. The member just waits for the clip. */
+    var beats=[p+" — the moment just before it happens, anticipation, digital painting, consistent scene and characters",
+               p+" — right in the middle of the action, motion, digital painting, consistent scene and characters",
+               p+" — the moment just after, a satisfying finish, digital painting, consistent scene and characters"];
+    var frames=[];
+    function next(i){
+      if(i>=beats.length){ finish(); return }
+      makeClipArt(beats[i],st,function(img){ if(img)frames.push(img); next(i+1) });
+    }
+    function finish(){
+      if(!frames.length){
         st.textContent="the painters are all resting — placeholder scene instead"; st.className="tag warn";
         runClip(cv,p,false,function(blob,err){
           if(err){ st.textContent="recording didn't take — playing it live instead"; playSceneLive(cv,p); out.innerHTML='<p class="small">'+esc(err)+' The clip is playing live above. In the PC app it saves as a video file.</p>'; return }
@@ -1861,13 +1891,24 @@ SCREENS.genclips={title:"AI Clips",html:function(){
         });
         return;
       }
-      var draw=function(c2,w2,h2,t2){ drawImgFrame(c2,w2,h2,img,t2,p) };
-      st.textContent="picture painted ✓ — bringing it to life…"; st.className="tag warn";
+      st.textContent="scenes painted ✓ — bringing them to life…"; st.className="tag warn";
+      var draw=function(c2,w2,h2,t2){
+        var dur=4.2, u=Math.min(1,t2/dur), zoom=1.03+0.13*u;
+        c2.fillStyle="#04070c"; c2.fillRect(0,0,w2,h2);
+        if(frames.length===1){ framePaint(c2,w2,h2,frames[0],t2,zoom) }
+        else{
+          var pos=u*(frames.length-1), i=Math.min(frames.length-2,Math.floor(pos)), f=pos-i;
+          framePaint(c2,w2,h2,frames[i],t2,zoom);
+          if(f>0){ c2.save(); c2.globalAlpha=f; framePaint(c2,w2,h2,frames[i+1],t2,zoom); c2.restore() }
+        }
+        caption(c2,w2,h2,p);
+      };
       runClip(cv,p,false,function(blob,err){
         if(err){ st.textContent="recording didn't take — playing it live instead"; st.className="tag warn"; playDrawLive(cv,draw); out.innerHTML='<p class="small">'+esc(err)+' So the clip is playing live above — that animation IS the clip. In the PC app it saves as a video file.</p>'; return }
-        showClipResult(cv,out,st,p,blob,"clip.webm","Compilations adds a song to it.",false,draw);
+        showClipResult(cv,out,st,p,blob,"clip.webm","Three painted scenes in motion — before, during, after. Compilations adds a song to it.",false,draw);
       },draw);
-    });
+    }
+    next(0);
   });
 }};
 SCREENS.compile={title:"Compilations",html:function(){
