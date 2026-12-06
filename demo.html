@@ -253,7 +253,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-1530";
+var CK_BUILD="v20261206-1550";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -627,26 +627,25 @@ function guidePool(){ var base=GTEST.started?GTEST.ok:GUIDE; return base.filter(
    in its header. Channels it covers get real now/next programmes in the grid;
    channels it doesn't keep an honest LIVE block — never an invented show. */
 var EPG=null, EPGSTATE="idle";
-function xmltvTime(s){ var m=/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/.exec(s||""); if(!m)return 0; return Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6]) }
+/* Listings ship WITH the site as epg.json — trimmed from the wire's own
+   declared listings file to just the channels on this wire. (The source
+   file itself can't be fetched by a browser: its host sends no CORS
+   headers — that, not missing data, is why the guide showed bare LIVE
+   blocks.) Programmes are used strictly by their real start/stop times,
+   so a stale file degrades to the honest LIVE block, never a wrong show.
+   Coverage: the channels the listings carry (~56 of the wire's 260 — the
+   mainstream ones); the rest honestly have no listings anywhere free. */
 function loadEPG(){
   if(EPGSTATE!=="idle")return; EPGSTATE="loading";
-  fetch("https://epg.kanya.io/us/guide.xml.gz").then(function(r){ if(!r.ok)throw new Error("epg"); return r.arrayBuffer() }).then(function(buf){
-    return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
-  }).then(function(xml){
-    var doc=new DOMParser().parseFromString(xml,"text/xml"), map={};
-    var ps=doc.getElementsByTagName("programme");
-    for(var i=0;i<ps.length;i++){ var p=ps[i], id=p.getAttribute("channel"); if(!id)continue;
-      var tEl=p.getElementsByTagName("title")[0];
-      (map[id]=map[id]||[]).push({t:tEl?tEl.textContent:"",s:xmltvTime(p.getAttribute("start")),e:xmltvTime(p.getAttribute("stop"))});
-    }
-    for(var k in map)map[k].sort(function(a,b){return a.s-b.s});
+  fetch("epg.json").then(function(r){ if(!r.ok)throw new Error("epg"); return r.json() }).then(function(j){
+    var map={}, src=j.channels||{};
+    for(var k in src){ map[k]=src[k].map(function(p){ return {t:p.t,d:p.d||"",s:Date.parse(p.s),e:Date.parse(p.e)} }) }
     EPG=map; EPGSTATE="ready";
   }).catch(function(){ EPGSTATE="failed" });
 }
 function epgList(c){
   if(!EPG||!c.tvg)return null;
-  if(EPG[c.tvg])return EPG[c.tvg];
-  var base=c.tvg.replace(/@(SD|HD|FHD|UHD)$/i,"");
+  var base=c.tvg.split("@")[0];
   if(EPG[base])return EPG[base];
   var lk=base.toLowerCase();
   for(var k in EPG){ if(k.toLowerCase()===lk)return EPG[k] }
@@ -688,7 +687,7 @@ SCREENS.guide={title:"Live Guide",html:function(){
     var now=Date.now(), winStart=Math.floor(now/1800000)*1800000, winLen=3*3600000, winEnd=winStart+winLen, nowPct=((now-winStart)/winLen*100).toFixed(2);
     var ruler='<div class="gruler">'+[0,1,2,3].map(function(k){ return '<span style="left:'+(k*100/3)+'%">'+fmtT(winStart+k*3600000)+'</span>' }).join("")+'</div>';
     list.innerHTML=ruler+rows.slice(0,80).map(function(c,i){
-      var progs=epgList(c), blocks="", nowTxt="";
+      var progs=epgList(c), blocks="", nowTxt="", descTxt="";
       if(progs){
         var cur=null, nxt=null;
         progs.forEach(function(p){
@@ -696,10 +695,10 @@ SCREENS.guide={title:"Live Guide",html:function(){
           if(!nxt&&p.s>now)nxt=p;
           if(p.e>winStart&&p.s<winEnd){
             var l=Math.max(0,(p.s-winStart)/winLen*100), w=Math.min(100,(p.e-winStart)/winLen*100)-l;
-            if(w>1.2)blocks+='<button class="gblk" data-watch="'+i+'" style="left:'+l.toFixed(2)+'%;width:'+w.toFixed(2)+'%">'+esc(p.t)+'<br>'+fmtT(p.s)+'–'+fmtT(p.e)+'</button>';
+            if(w>1.2)blocks+='<button class="gblk" data-watch="'+i+'" title="'+esc(p.d||p.t)+'" style="left:'+l.toFixed(2)+'%;width:'+w.toFixed(2)+'%">'+esc(p.t)+'<br>'+fmtT(p.s)+'–'+fmtT(p.e)+'</button>';
           }
         });
-        if(cur)nowTxt="NOW: "+cur.t+" ("+fmtT(cur.s)+"–"+fmtT(cur.e)+")"; else nowTxt="● LIVE";
+        if(cur){ nowTxt="NOW: "+cur.t+" ("+fmtT(cur.s)+"–"+fmtT(cur.e)+")"; if(cur.d)descTxt=cur.d } else nowTxt="● LIVE";
         if(nxt)nowTxt+=" · NEXT: "+nxt.t+" at "+fmtT(nxt.s);
         if(!blocks)blocks='<button class="gblk liveblk" data-watch="'+i+'" style="left:0;width:100%">● LIVE — no listings for this one</button>';
       } else {
@@ -707,7 +706,7 @@ SCREENS.guide={title:"Live Guide",html:function(){
         nowTxt="● LIVE now"+((EPGSTATE==="idle"||EPGSTATE==="loading")?" · listings loading…":"");
       }
       return '<div class="grow2"><div class="gch">'+(c.logo?'<img style="width:34px;height:34px;object-fit:contain;display:block;margin-bottom:3px" src="'+esc(c.logo)+'" alt="" onerror="this.style.display=\'none\'">':'')+
-      '<b>'+esc(c.name)+'</b><small>'+esc(c.group||"Live")+'</small><small>'+esc(nowTxt)+'</small></div>'+
+      '<b>'+esc(c.name)+'</b><small>'+esc(c.group||"Live")+'</small><small>'+esc(nowTxt)+'</small>'+(descTxt?'<small>'+esc(descTxt)+'</small>':"")+'</div>'+
       '<div class="gtrack"><div class="gnow" style="left:'+nowPct+'%"></div>'+blocks+'</div></div>';
     }).join("")+(rows.length>80?'<p class="small">Showing the first 80 — search or pick a group to narrow it down.</p>':"")+
     (rows.length===0?(GTEST.started&&!GTEST.done?'<p class="small">Testing the wire — channels appear here the moment they prove they play…</p>':'<p class="small">No channels match that — clear the search.</p>'):"");
