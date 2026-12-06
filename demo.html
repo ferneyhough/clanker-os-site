@@ -1066,12 +1066,7 @@ waiting for checks…</div>
       </button>
       <button id="backbtn" class="navctl" hidden aria-label="Back to the previous screen">← Back</button>
       <div id="crumb"><span class="cdot"></span><span id="screenTitle">Chat</span></div>
-      <span id="demochip">DEMO</span>
       <div id="clockbox"><div id="clock">--:--</div><div id="dateline"></div></div>
-      <button class="iconbtn" id="topbell" aria-label="Approvals, 2 waiting">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10.3 21a2 2 0 0 0 3.4 0"/></svg>
-        <span class="n">2</span>
-      </button>
       <button id="closebtn" class="navctl" hidden aria-label="Close this screen and return to Chat" title="Close — back to Chat">✕</button>
     </header>
     <div id="content" tabindex="-1"></div>
@@ -1241,7 +1236,7 @@ function buildSidebar(){
     h+='</nav>';
   });
   h+='<div class="sidefoot">'
-    +'<div class="footrow"><button class="iconbtn" id="sidebell" aria-label="Approvals, 2 waiting">'+ic(IC.bell)+'<span class="n">2</span></button>'
+    +'<div class="footrow">'
     +'<button class="clankit" id="clankit">CLANK-IT</button></div>'
     +'<div class="offrow"><span>Offline mode</span><button class="switch" id="offswitch" role="switch" aria-checked="false" aria-label="Offline mode"><i></i></button></div>'
     +'<button class="quit" id="quitbtn">'+ic(IC.power)+'Quit Clanker</button>'
@@ -1249,7 +1244,6 @@ function buildSidebar(){
   $("#sidebar").innerHTML=h;
   $("#sideclose").addEventListener("click",function(){$("#sidebar").classList.remove("open");$("#scrim").classList.remove("on")});
   $("#sidenew").addEventListener("click",function(){go("chat");toast("New chat started — say the word.")});
-  $("#sidebell").addEventListener("click",function(){go("admin")});
   $("#clankit").addEventListener("click",function(){toast("Clanked it — considered done.")});
   var offsw=$("#offswitch");
   if(offsw)offsw.addEventListener("click",function(){
@@ -3172,8 +3166,9 @@ function prolineHtml(){
 }
 function sportsDeskHtml(){
   return ""
+  +'<div class="panel" id="livescores" style="margin-bottom:14px"><h3 style="margin-top:0">Live scores \u2014 from the sports wire</h3><p style="color:var(--muted);margin:0">Pulling today\'s real games\u2026</p></div>'
   +'<div class="panel" style="margin-bottom:14px"><div class="listrow"><div class="grow"><b>Your preset: Toronto Maple Leafs</b><small>Sports opens on the Leafs every time · alerts on for goals and final scores</small></div><span class="tag gold">PRESET · LEAFS</span><span class="tag live">● LIVE DESK</span></div>'
-  +'<div class="listrow"><div class="grow"><b>Tonight — Leafs at Senators</b><small>2nd period · Canadian Tire Centre · Sportsnet</small></div><b style="font-size:20px">TOR 2 – 1 OTT</b><span class="tag live">LIVE · 2ND</span></div></div>'
+  +'</div>'
   +'<div class="panel" style="margin-bottom:14px"><div class="scorehero">'
   +'<div class="team leafs"><div class="crest">TOR</div><b>Maple Leafs</b></div>'
   +'<div style="text-align:center"><div class="bigscore">4 – 2</div><small style="color:var(--muted)">FINAL · last night · Scotiabank Arena</small></div>'
@@ -3762,9 +3757,9 @@ SCREENS.create={title:"Create",html:function(){
   +'<figure><img src="asset-61b274b8f1.webp" alt="Watercolour painting of an orange cat sitting on a porch step"><figcaption>The Porch Boss<small>He runs the neighbourhood</small></figcaption></figure>'
   +'</div>'
   +'<div class="panel" style="margin-top:16px"><h3 style="margin-top:0">Ideas to try</h3>'
-  +rows([["A lighthouse at sunset","Seaside, warm and calm","TRY","","That one's queued as an idea — in the demo, the Generate it button up top does the honours.","Use it"],
-         ["A farmhouse kitchen, Sunday morning","Smells like pie, looks like home","TRY","","That one's queued as an idea — in the demo, the Generate it button up top does the honours.","Use it"],
-         ["The Leafs lifting the Cup","Someday soon, please","TRY","","That one's queued as an idea — in the demo, the Generate it button up top does the honours.","Use it"]])
+  +rows([["A lighthouse at sunset","Seaside, warm and calm","TRY","","That one's queued as an idea — the Generate it button up top paints it for real.","Use it"],
+         ["A farmhouse kitchen, Sunday morning","Smells like pie, looks like home","TRY","","That one's queued as an idea — the Generate it button up top paints it for real.","Use it"],
+         ["The Leafs lifting the Cup","Someday soon, please","TRY","","That one's queued as an idea — the Generate it button up top paints it for real.","Use it"]])
   +'</div></div>';
   return h;
 },init:function(){
@@ -3774,18 +3769,52 @@ SCREENS.create={title:"Create",html:function(){
     $$(".stylechip").forEach(function(x){x.setAttribute("aria-pressed","false")});
     c.setAttribute("aria-pressed","true");
   })});
-  var pics=[["asset-b6abfc3d1a.webp","Fresh off the easel"],["asset-3d88ca5b4e.webp","Fresh off the easel"],["asset-61b274b8f1.webp","Fresh off the easel"],["asset-49f86b8ca5.webp","Fresh off the easel"]];
-  var n=0;
   $("#genbtn").addEventListener("click",function(){
     var v=$("#promptin").value.trim()||"a lighthouse at sunset";
+    var style="";var on=$(".stylechip[aria-pressed='true']");if(on)style=on.textContent.trim();
     var out=$("#genout");
-    out.innerHTML='<p style="color:var(--warm)">The AI is painting "'+esc(v)+'"…</p>';
-    setTimeout(function(){
-      var p=pics[n%picks.length];n++;
-      out.innerHTML='<img class="featpic" src="'+p[0]+'" alt="Newly generated picture: '+esc(v)+'"><p style="margin:8px 0 0"><b>'+esc(v.charAt(0).toUpperCase()+v.slice(1))+'</b> <span style="color:var(--muted)">— just generated with AI. In the demo the studio reuses its favourites; the real Clanker generates it fresh.</span></p>';
-    },1100);
+    out.innerHTML='<p style="color:var(--warm)">The AI is painting "'+esc(v)+'"\u2026</p>';
+    var full=style?v+", "+style+" style":v;
+    var url="https://image.pollinations.ai/prompt/"+encodeURIComponent(full)+"?width=768&height=768&nologo=true&seed="+Math.floor(Math.random()*999999);
+    var img=new Image();
+    img.onload=function(){
+      out.innerHTML="";img.className="featpic";img.alt="Generated picture: "+v;out.appendChild(img);
+      var p=document.createElement("p");p.style.margin="8px 0 0";
+      p.innerHTML="<b>"+esc(v.charAt(0).toUpperCase()+v.slice(1))+"</b> <span style=\"color:var(--muted)\">\u2014 painted fresh just now, from your words.</span>";
+      out.appendChild(p);
+    };
+    img.onerror=function(){out.innerHTML='<p style="color:var(--warm)">The picture service did not answer that time \u2014 give it another go.</p>';};
+    img.src=url;
   });
 }};
+
+/* =============== SPORTS \u2014 LIVE SCORES (real, ESPN public wire) =============== */
+function loadLiveScores(){
+  var box=$("#livescores");if(!box||box._ld)return;box._ld=1;
+  var leagues=[["NHL","https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard"],["NBA","https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard"],["MLB","https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard"]];
+  var tor=/Toronto/;
+  Promise.all(leagues.map(function(L){
+    return fetch(L[1]).then(function(r){return r.json()}).then(function(j){return [L[0],j]}).catch(function(){return [L[0],null]});
+  })).then(function(res){
+    var html="",any=false;
+    res.forEach(function(pair){
+      var lg=pair[0],j=pair[1];if(!j||!j.events)return;
+      var evs=j.events.slice();
+      evs.sort(function(a,b){return (tor.test(a.name)?0:1)-(tor.test(b.name)?0:1)});
+      evs.slice(0,6).forEach(function(ev){
+        var comp=ev.competitions&&ev.competitions[0];if(!comp||!comp.competitors)return;
+        any=true;
+        var line=comp.competitors.map(function(c){return (c.team?c.team.abbreviation:"?")+" "+(c.score!=null?c.score:"")}).join("  \u00b7  ");
+        var st=ev.status&&ev.status.type?(ev.status.type.shortDetail||ev.status.type.detail||""):"";
+        html+='<div class="listrow"><div class="grow"><b>'+esc(ev.name)+'</b><small>'+esc(st)+'</small></div><b>'+esc(line)+'</b><span class="tag">'+lg+'</span></div>';
+      });
+    });
+    box.innerHTML='<h3 style="margin-top:0">Live scores \u2014 from the sports wire</h3>'+(any?html:'<p style="color:var(--muted);margin:0">No games on the wire right now.</p>');
+  }).catch(function(){
+    box.innerHTML='<h3 style="margin-top:0">Live scores</h3><p style="color:var(--muted);margin:0">The sports wire did not answer \u2014 reopen Sports to try again.</p>';
+  });
+}
+(function(){var oi=SCREENS.sports.init;SCREENS.sports.init=function(){if(oi)oi();loadLiveScores();};})();
 
 /* =============== CREATE — AI GENERATOR FACTORY =============== */
 /* Every generator in Create works the same way: describe it, the AI
@@ -4149,29 +4178,50 @@ function go(id,opts){
   $("#sidebar").classList.remove("open");$("#scrim").classList.remove("on");
 }
 
-/* =============== boot sequence (mocked) =============== */
-var BOOT=[
- ["Systems","core online","systems ok — core, modes, house watch"],
- ["Apps","39 launch targets ready","apps indexed — 39 launch targets on the Launchpad"],
- ["Guide","M3U + XMLTV · 5 providers","guide loaded — 5 provider playlists merged · XMLTV EPG matched by tvg-id · filters on (English · no gambling, shopping or religious)"],
- ["Picture","studio ready","picture studio ready — easel warm"],
- ["Voice","George · light treatment","voice ready — George, light robot treatment"],
- ["Greeting","ready","greeting ready — newcomer hello loaded"]
-];
+/* =============== boot sequence \u2014 REAL checks ===============
+   Every check waits on the real thing it names: the screens registry,
+   the sidebar targets, the guide wire (a real playlist fetch), the
+   studio pictures, the greeting clip (George's voice rides on it) and
+   the intro video. A check ticks only when its thing is truly ready.
+   If something cannot load, the check says so and Begin still opens
+   \u2014 nothing here fakes a pass. */
 function runBoot(){
-  var items=$$("#checks [data-ck]"),log=$("#bootlog"),i=0;
-  function step(){
-    if(i>=BOOT.length){
-      log.textContent+="\nall checks passed — press Begin";
-      var b=$("#beginBtn");b.disabled=false;b.focus();
-      return;
-    }
-    var p=items[i];p.classList.add("ok");p.querySelector(".ckmark").textContent="✓";p.querySelector(".cknote").textContent=BOOT[i][1];
-    log.textContent+="\n"+BOOT[i][2];
-    i++;setTimeout(step,430);
+  var items=$$("#checks [data-ck]"),log=$("#bootlog"),settled=0;
+  var begin=$("#beginBtn");
+  begin.addEventListener("click",function(){startOpening()});
+  function settle(i,ok,note,logline){
+    var p=items[i];if(!p||p._done)return;p._done=1;
+    p.classList.add(ok?"ok":"fail");
+    p.querySelector(".ckmark").textContent=ok?"\u2713":"!";
+    p.querySelector(".cknote").textContent=note;
+    log.textContent+="\n"+logline;
+    settled++;
+    if(settled>=items.length){log.textContent+="\nall checks settled \u2014 press Begin";begin.disabled=false;begin.focus();}
   }
-  setTimeout(step,500);
-  $("#beginBtn").addEventListener("click",function(){startOpening()});
+  function videoReady(src,i,okNote,okLog,badNote,badLog){
+    var v=document.createElement("video");v.preload="auto";v.muted=true;
+    var done1=false;
+    var t=setTimeout(function(){bad()},12000);
+    function ok(){if(done1)return;done1=true;clearTimeout(t);settle(i,true,okNote,okLog)}
+    function bad(){if(done1)return;done1=true;clearTimeout(t);settle(i,false,badNote,badLog)}
+    v.addEventListener("canplay",ok);v.addEventListener("error",bad);
+    v.src=src;
+  }
+  try{
+    var nscr=Object.keys(SCREENS).length;
+    settle(0,true,"core online \u2014 "+nscr+" screens","systems ok \u2014 core online, "+nscr+" screens registered");
+  }catch(e){settle(0,false,"core problem","systems \u2014 the app core did not initialise")}
+  var ntgt=$$("#sidebar [data-go]").length;
+  if(ntgt>0)settle(1,true,ntgt+" launch targets ready","apps indexed \u2014 "+ntgt+" real targets in the sidebar");
+  else settle(1,false,"no targets found","apps \u2014 the sidebar came up empty");
+  fetch("https://iptv-org.github.io/iptv/countries/ca.m3u").then(function(r){return r.text()}).then(function(t){
+    var n=(t.match(/#EXTINF/g)||[]).length;window.CLANKER_GUIDE_M3U=t;
+    settle(2,true,"guide wire live \u2014 "+n+" channels","guide loaded \u2014 real playlist fetched, "+n+" channels with streams (iptv-org, Canada)");
+  }).catch(function(){settle(2,false,"guide wire did not answer","guide \u2014 the playlist fetch failed; the guide opens with its built-in pages")});
+  var pics=["asset-b6abfc3d1a.webp","asset-3d88ca5b4e.webp","asset-61b274b8f1.webp","asset-49f86b8ca5.webp"],pl=0,pf=false;
+  pics.forEach(function(src){var im=new Image();im.onload=function(){pl++;if(pl===pics.length&&!pf)settle(3,true,"studio ready","picture studio ready \u2014 its easel pictures loaded")};im.onerror=function(){if(!pf){pf=true;settle(3,false,"a studio picture failed","picture \u2014 one of the studio pictures did not load")}};im.src=src;});
+  videoReady("avatar-video.mp4",4,"George \u00b7 light treatment","voice ready \u2014 the greeting clip is loaded, with George's voice on it","voice clip did not load","voice \u2014 the greeting clip could not be loaded");
+  videoReady("intro-video.mp4",5,"ready","greeting ready \u2014 the intro video is loaded and the greeting follows it","intro video did not load","greeting \u2014 the intro video could not be loaded; Begin still opens Clanker");
 }
 
 /* =============== clock =============== */
@@ -4347,7 +4397,6 @@ bindToasts($("#sidebar"));
 $("#hamb").addEventListener("click",function(){$("#sidebar").classList.add("open");$("#scrim").classList.add("on")});
 $("#scrim").addEventListener("click",function(){$("#sidebar").classList.remove("open");$("#scrim").classList.remove("on")});
 $$("#sheet [data-sheet-close]").forEach(function(b){b.addEventListener("click",closeSheet)});
-$("#topbell").addEventListener("click",function(){go("admin")});
 $("#backbtn").addEventListener("click",goBack);
 $("#closebtn").addEventListener("click",closeToChat);
 document.addEventListener("keydown",function(e){
