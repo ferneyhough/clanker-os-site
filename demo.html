@@ -1369,6 +1369,7 @@ function openPlayer(title,sub,opts){
     +(live?'<span class="tag live" style="margin-top:4px">● LIVE</span>':"")+'</div>'
     +'<div class="prog" style="margin-top:12px"><i id="pprog" style="width:0%"></i></div>'
     +'<p id="ptime" style="margin:8px 0 0;color:var(--muted)"></p>'
+    +'<p style="margin:8px 0 0;color:var(--muted)">No stream plays for this one here \u2014 the channels that really play are under Real channels at the top of the Live Guide.</p>'
     +'<p style="margin:12px 0 0"> '+(opts.pvr?'<button class="btn" data-pvrrec="'+esc(opts.pvr.title)+'|'+esc(opts.pvr.channel)+'|'+esc(opts.pvr.when||"")+'">＋ Record on PVR</button>':'<button class="btn" data-go="pvr">＋ Record it — in PVR</button>')+' <button class="btn" data-go="guide">Live Guide</button></p>',
     null,null);
   var pb=$("#pausebtn"),rb=$("#restartbtn"),ic2=$("#pplayic"),bar=$("#pprog"),tl=$("#ptime"),paused=false,ended=false;
@@ -3870,7 +3871,7 @@ function initRealChannels(){
   var list=$("#rclist"),note=$("#rcnote");if(!list||list._done)return;list._done=1;
   function build(t){
     var chans=parseM3U(t);
-    if(note)note.textContent=chans.length+" real channels from the wire (iptv-org, Canada) \u2014 pick one and it plays right here. Some streams are offline or blocked in some places; the player will say so if one does not answer.";
+    if(note)note.textContent=chans.length+" playable here, out of "+((t.match(/#EXTINF/g)||[]).length)+" channels on the wire (iptv-org, Canada) \u2014 the rest are http-only or geo-blocked, which a web page cannot open. Pick one and it plays right here; a stream that is offline will say so.";
     var inp=document.createElement("input");inp.className="geninput";inp.placeholder="Filter channels\u2026";inp.setAttribute("aria-label","Filter channels");inp.style.margin="10px 0";
     list.appendChild(inp);
     var wrap=document.createElement("div");list.appendChild(wrap);
@@ -4301,7 +4302,7 @@ function runBoot(){
   else settle(1,false,"no targets found","apps \u2014 the sidebar came up empty");
   fetch("https://iptv-org.github.io/iptv/countries/ca.m3u").then(function(r){return r.text()}).then(function(t){
     var n=(t.match(/#EXTINF/g)||[]).length;window.CLANKER_GUIDE_M3U=t;
-    settle(2,true,"guide wire live \u2014 "+n+" channels","guide loaded \u2014 real playlist fetched, "+n+" channels with streams (iptv-org, Canada)");
+    settle(2,true,"guide wire live \u2014 "+n+" channels","guide loaded \u2014 real playlist fetched, "+n+" channels on it (iptv-org, Canada)");
   }).catch(function(){settle(2,false,"guide wire did not answer","guide \u2014 the playlist fetch failed; the guide opens with its built-in pages")});
   var pics=["asset-b6abfc3d1a.webp","asset-3d88ca5b4e.webp","asset-61b274b8f1.webp","asset-49f86b8ca5.webp"],pl=0,pf=false;
   pics.forEach(function(src){var im=new Image();im.onload=function(){pl++;if(pl===pics.length&&!pf)settle(3,true,"studio ready","picture studio ready \u2014 its easel pictures loaded")};im.onerror=function(){if(!pf){pf=true;settle(3,false,"a studio picture failed","picture \u2014 one of the studio pictures did not load")}};im.src=src;});
