@@ -42,7 +42,7 @@
   /* ---------- background video — Jef's locked intro, settling into his background loop ---------- */
   .bgstill{
     position:fixed;inset:0;z-index:0;pointer-events:none;
-    background:url("assets/asset-afe1050a40.webp") center right/cover no-repeat;
+    background:url("asset-afe1050a40.webp") center right/cover no-repeat;
     opacity:.85;
   }
   .bgstill::after{content:"";position:absolute;inset:0;background:rgba(5,8,15,.25)}
@@ -1023,8 +1023,8 @@
 
 
 <div class="bgstill" aria-hidden="true"></div>
-<video class="bgvid" id="bgvid" muted loop playsinline preload="auto" poster="assets/asset-afe1050a40.webp" aria-hidden="true">
-  <source src="assets/asset-bac05d0a8c.mp4" type="video/mp4">
+<video class="bgvid" id="bgvid" muted loop playsinline preload="auto" poster="asset-afe1050a40.webp" aria-hidden="true">
+  <source src="asset-bac05d0a8c.mp4" type="video/mp4">
 </video>
 <div class="bgtint" aria-hidden="true"></div>
 
@@ -1032,7 +1032,7 @@
      Plays the moment Begin is pressed, over the fading boot gate, then
      fades straight into the Chat page where the avatar is talking. -->
 <div id="introstage" hidden>
-  <video id="introvid" src="assets/intro-video.mp4" poster="assets/asset-afe1050a40.webp" playsinline preload="auto" aria-label="Clanker opening video"></video>
+  <video id="introvid" src="intro-video.mp4" poster="asset-afe1050a40.webp" playsinline preload="auto" aria-label="Clanker opening video"></video>
   <button id="introskip" aria-label="Skip the intro video">Skip intro →</button>
 </div>
 
@@ -1086,7 +1086,7 @@ waiting for checks…</div>
 
   <!-- floating avatar — opens the talking-avatar pop-up -->
   <button id="avatarbtn" aria-label="Open Clanker — talking avatar, 5 notifications waiting" aria-haspopup="dialog">
-    <img src="assets/asset-eafc7a0452.jpg" alt="">
+    <img src="asset-eafc7a0452.jpg" alt="">
     <span class="n" aria-hidden="true">5</span>
     <span class="avlabel" aria-hidden="true">CLANKER</span>
   </button>
@@ -1095,7 +1095,7 @@ waiting for checks…</div>
   <div id="avatarback" hidden></div>
   <div id="avatarpop" hidden role="dialog" aria-modal="true" aria-label="Clanker — talking avatar">
     <div class="avpop-head"><b>Clanker</b><span class="tag gold">TALKING AVATAR</span><button class="btn" id="avpopclose" aria-label="Close the avatar pop-up">✕ Close</button></div>
-    <video id="avatarvid" src="assets/avatar-video.mp4" poster="assets/asset-eafc7a0452.jpg" playsinline preload="auto"></video>
+    <video id="avatarvid" src="avatar-video.mp4" poster="asset-eafc7a0452.jpg" playsinline preload="auto"></video>
     <div class="avpop-body">
       <p>His locked talking clip — the same greeting that plays right on the Chat page when Clanker opens, jaw and mouth glow moving with George's voice.</p>
       <div style="margin:0 0 12px">
@@ -1607,7 +1607,7 @@ SCREENS.launchpad={title:"Launchpad",html:function(){
 SCREENS.chat={title:"Chat",html:function(){
   return '<div class="chatwrap">'
   +'<section class="chat-hero" aria-label="Clanker — talking avatar greeting">'
-  +'<div class="chat-hero-vidwrap"><video id="chatavatarvid" src="assets/avatar-video.mp4" poster="assets/asset-eafc7a0452.jpg" playsinline preload="auto" aria-label="Clanker talking — his greeting"></video>'
+  +'<div class="chat-hero-vidwrap"><video id="chatavatarvid" src="avatar-video.mp4" poster="asset-eafc7a0452.jpg" playsinline preload="auto" aria-label="Clanker talking — his greeting"></video>'
   +'<button id="chatsound" class="chat-soundbtn" hidden>🔊 Tap for his voice</button></div>'
   +'<div class="chat-hero-bar"><b>Clanker</b><span class="tag gold">TALKING AVATAR</span><span class="chat-hero-state" id="chatavstate">Greeting</span><button class="btn" id="chatavreplay">↺ Replay</button></div>'
   +'</section>'
@@ -2473,9 +2473,9 @@ function localHtml(){
   });
   h+='</div>'
    +'<h3>Pictures on this PC</h3><div class="gal">'
-   +'<figure data-didx="'+(DREG.push({title:"Lake Sunset",sub:"Picture · cottage country",img:"assets/asset-b6abfc3d1a.webp",body:"Painted in the picture studio and saved to this PC.<p class='metaline' style='margin:10px 0 0'>Format: WEBP · 1600 × 1200 · Saved: this week · From: Create — Pictures</p>",actions:[{label:"Open Create",go:"create",primary:true}]})-1)+'"><img src="assets/asset-b6abfc3d1a.webp" alt="Painting of a sunset over a lake with a cottage and a red canoe"><figcaption>Lake Sunset<small>WEBP · 1600 × 1200 · saved this week</small></figcaption></figure>'
-   +'<figure data-didx="'+(DREG.push({title:"Sunday Flowers",sub:"Picture · for the kitchen table",img:"assets/asset-3d88ca5b4e.webp",body:"Roses, peonies and lilacs in a vase by a sunny window — painted in the picture studio.<p class='metaline' style='margin:10px 0 0'>Format: WEBP · 1600 × 1200 · Saved: this week · From: Create — Pictures</p>",actions:[{label:"Open Create",go:"create",primary:true}]})-1)+'"><img src="assets/asset-3d88ca5b4e.webp" alt="Painting of roses, peonies and lilacs in a vase by a sunny window"><figcaption>Sunday Flowers<small>WEBP · 1600 × 1200 · saved this week</small></figcaption></figure>'
-   +'<figure data-didx="'+(DREG.push({title:"Robot in the Garden",sub:"Picture · the studio favourite",img:"assets/asset-49f86b8ca5.webp",body:"A friendly robot watering roses in a sunny garden — the picture studio's most-loved creation.<p class='metaline' style='margin:10px 0 0'>Format: WEBP · 1600 × 1200 · Saved: this week · From: Create — Pictures</p>",actions:[{label:"Open Create",go:"create",primary:true}]})-1)+'"><img src="assets/asset-49f86b8ca5.webp" alt="Painting of a friendly robot watering roses in a sunny garden"><figcaption>Robot in the Garden<small>WEBP · 1600 × 1200 · saved this week</small></figcaption></figure>'
+   +'<figure data-didx="'+(DREG.push({title:"Lake Sunset",sub:"Picture · cottage country",img:"asset-b6abfc3d1a.webp",body:"Painted in the picture studio and saved to this PC.<p class='metaline' style='margin:10px 0 0'>Format: WEBP · 1600 × 1200 · Saved: this week · From: Create — Pictures</p>",actions:[{label:"Open Create",go:"create",primary:true}]})-1)+'"><img src="asset-b6abfc3d1a.webp" alt="Painting of a sunset over a lake with a cottage and a red canoe"><figcaption>Lake Sunset<small>WEBP · 1600 × 1200 · saved this week</small></figcaption></figure>'
+   +'<figure data-didx="'+(DREG.push({title:"Sunday Flowers",sub:"Picture · for the kitchen table",img:"asset-3d88ca5b4e.webp",body:"Roses, peonies and lilacs in a vase by a sunny window — painted in the picture studio.<p class='metaline' style='margin:10px 0 0'>Format: WEBP · 1600 × 1200 · Saved: this week · From: Create — Pictures</p>",actions:[{label:"Open Create",go:"create",primary:true}]})-1)+'"><img src="asset-3d88ca5b4e.webp" alt="Painting of roses, peonies and lilacs in a vase by a sunny window"><figcaption>Sunday Flowers<small>WEBP · 1600 × 1200 · saved this week</small></figcaption></figure>'
+   +'<figure data-didx="'+(DREG.push({title:"Robot in the Garden",sub:"Picture · the studio favourite",img:"asset-49f86b8ca5.webp",body:"A friendly robot watering roses in a sunny garden — the picture studio's most-loved creation.<p class='metaline' style='margin:10px 0 0'>Format: WEBP · 1600 × 1200 · Saved: this week · From: Create — Pictures</p>",actions:[{label:"Open Create",go:"create",primary:true}]})-1)+'"><img src="asset-49f86b8ca5.webp" alt="Painting of a friendly robot watering roses in a sunny garden"><figcaption>Robot in the Garden<small>WEBP · 1600 × 1200 · saved this week</small></figcaption></figure>'
    +'</div>';
   return h;
 }
@@ -3753,13 +3753,13 @@ SCREENS.create={title:"Create",html:function(){
   +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'
   +'<button class="stylechip" aria-pressed="true">Storybook painting</button><button class="stylechip" aria-pressed="false">Oil painting</button><button class="stylechip" aria-pressed="false">Watercolour</button><button class="stylechip" aria-pressed="false">Poster</button></div>'
   +'<div id="genout" style="margin-top:12px"></div></div>'
-  +'<div class="panel clickcard" style="margin-bottom:14px"'+dreg({title:"Robot in the Garden",sub:"Made this week — the roses were a special request.",img:"assets/asset-49f86b8ca5.webp",body:"A friendly robot watering roses in a sunny garden, in storybook painting style. One of the picture studio's recent creations.",actions:[{label:"Paint another picture",go:"create",primary:true}]})+'><h3 style="margin-top:0">Fresh from the studio</h3>'
-  +'<img class="featpic" src="assets/asset-49f86b8ca5.webp" alt="Painting of a friendly robot watering roses in a sunny garden">'
+  +'<div class="panel clickcard" style="margin-bottom:14px"'+dreg({title:"Robot in the Garden",sub:"Made this week — the roses were a special request.",img:"asset-49f86b8ca5.webp",body:"A friendly robot watering roses in a sunny garden, in storybook painting style. One of the picture studio's recent creations.",actions:[{label:"Paint another picture",go:"create",primary:true}]})+'><h3 style="margin-top:0">Fresh from the studio</h3>'
+  +'<img class="featpic" src="asset-49f86b8ca5.webp" alt="Painting of a friendly robot watering roses in a sunny garden">'
   +'<p style="margin:10px 0 0"><b>Robot in the Garden</b> <span style="color:var(--muted)">— made this week. The roses were a special request.</span></p></div>'
   +'<h3>Recent creations</h3><div class="gal">'
-  +'<figure><img src="assets/asset-b6abfc3d1a.webp" alt="Painting of a sunset over a lake with a cottage and a red canoe"><figcaption>Lake Sunset<small>Cottage country, golden hour</small></figcaption></figure>'
-  +'<figure><img src="assets/asset-3d88ca5b4e.webp" alt="Painting of roses, peonies and lilacs in a vase by a sunny window"><figcaption>Sunday Flowers<small>For the kitchen table</small></figcaption></figure>'
-  +'<figure><img src="assets/asset-61b274b8f1.webp" alt="Watercolour painting of an orange cat sitting on a porch step"><figcaption>The Porch Boss<small>He runs the neighbourhood</small></figcaption></figure>'
+  +'<figure><img src="asset-b6abfc3d1a.webp" alt="Painting of a sunset over a lake with a cottage and a red canoe"><figcaption>Lake Sunset<small>Cottage country, golden hour</small></figcaption></figure>'
+  +'<figure><img src="asset-3d88ca5b4e.webp" alt="Painting of roses, peonies and lilacs in a vase by a sunny window"><figcaption>Sunday Flowers<small>For the kitchen table</small></figcaption></figure>'
+  +'<figure><img src="asset-61b274b8f1.webp" alt="Watercolour painting of an orange cat sitting on a porch step"><figcaption>The Porch Boss<small>He runs the neighbourhood</small></figcaption></figure>'
   +'</div>'
   +'<div class="panel" style="margin-top:16px"><h3 style="margin-top:0">Ideas to try</h3>'
   +rows([["A lighthouse at sunset","Seaside, warm and calm","TRY","","That one's queued as an idea — in the demo, the Generate it button up top does the honours.","Use it"],
@@ -3774,7 +3774,7 @@ SCREENS.create={title:"Create",html:function(){
     $$(".stylechip").forEach(function(x){x.setAttribute("aria-pressed","false")});
     c.setAttribute("aria-pressed","true");
   })});
-  var pics=[["assets/asset-b6abfc3d1a.webp","Fresh off the easel"],["assets/asset-3d88ca5b4e.webp","Fresh off the easel"],["assets/asset-61b274b8f1.webp","Fresh off the easel"],["assets/asset-49f86b8ca5.webp","Fresh off the easel"]];
+  var pics=[["asset-b6abfc3d1a.webp","Fresh off the easel"],["asset-3d88ca5b4e.webp","Fresh off the easel"],["asset-61b274b8f1.webp","Fresh off the easel"],["asset-49f86b8ca5.webp","Fresh off the easel"]];
   var n=0;
   $("#genbtn").addEventListener("click",function(){
     var v=$("#promptin").value.trim()||"a lighthouse at sunset";
@@ -4214,7 +4214,7 @@ function bgSetState(){
 function startBgLoop(){
   var v=$("#bgvid");if(!v)return;
   BG.mode="loop";v.loop=true;v.muted=true;
-  if(!v.src||v.src.indexOf("bg-loop.mp4")===-1)v.src="assets/asset-bac05d0a8c.mp4";
+  if(!v.src||v.src.indexOf("bg-loop.mp4")===-1)v.src="asset-bac05d0a8c.mp4";
   if(reducedMotion()){BG.paused=true;try{v.pause()}catch(e){}bgSetState();return}
   BG.paused=false;
   var p=v.play();if(p&&p.catch)p.catch(function(){BG.paused=true;bgSetState()});
