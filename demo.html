@@ -269,7 +269,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-1605";
+var CK_BUILD="v20261206-1700";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -282,11 +282,10 @@ var CK_BUILD="v20261206-1605";
   }catch(e){}
 })();
 /* In-demo link viewer (owner, 2026-12-06: "all links open in demo, not
-   outside"): every outbound web link in the demo opens in the demo's own
-   page viewer instead of a new tab. Downloads and direct media files are
-   left alone (they're handled by the player / save buttons). Sites that
-   forbid embedding will show blank — the viewer says so and offers the
-   outside open as the fallback, it never pretends. */
+   outside"): every outbound web link opens in the demo's own page viewer
+   instead of a new tab. Downloads and direct media files are left alone.
+   Sites that forbid embedding show blank — the viewer says so and offers
+   the outside open as the fallback. */
 function openWeb(title,url){
   $("#webtitle").textContent=title||"Page";
   $("#webout").href=url;
@@ -412,6 +411,8 @@ function parseM3U(t){
   }
   return out;
 }
+var EXTRA_CHANNELS=[{"name": "50 Cent Action (720p)", "group": "Movies;Series", "logo": "https://provider-static.plex.tv/epg/cms/production/bcfb9977-809f-49ae-acc7-430f2c6ffb26/50CentAction_Logo_1500x1000_DarkBG_-_Chris_Connors.png", "url": "https://jmp2.uk/plu-68487fb3f212bedacf5a53e3.m3u8", "tvg": "50CentAction.us@SD"},{"name": "80s Rewind", "group": "Movies", "logo": "https://i.imgur.com/nkEeYfI.png", "url": "https://jmp2.uk/plu-5ca525b650be2571e3943c63.m3u8", "tvg": "80sRewind.us@SD"},{"name": "Absolute Reality by WE TV (1080p)", "group": "Entertainment", "logo": "https://i.imgur.com/Gtwk8ic.png", "url": "https://amc-absolutereality-1-us.plex.wurl.tv/playlist.m3u8", "tvg": "AbsoluteRealitybyWETV.us@SD"},{"name": "All Weddings WE tv (1080p)", "group": "Series", "logo": "https://i.imgur.com/OjLCew5.png", "url": "https://amc-allweddings-1-us.xumo.wurl.tv/playlist.m3u8", "tvg": "AllWeddingsWEtv.us@SD"},{"name": "AMC Thrillers (1080p)", "group": "Movies", "logo": "https://i.imgur.com/EVD0aIt.png", "url": "https://amc-rushbyamc-1-us.vizio.wurl.tv/playlist.m3u8", "tvg": "AMCThrillers.us@SD"},{"name": "beIN SPORTS XTRA (1080p)", "group": "Sports", "logo": "https://i.ibb.co/HT49GPmB/XTRA-2.png", "url": "https://bein-xtra-bein.amagi.tv/playlist.m3u8", "tvg": "beINSPORTSXTRA.us@SD"},{"name": "Bounce XL (1080p)", "group": "Entertainment", "logo": "https://i.imgur.com/GzxgSkc.png", "url": "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01438-ewscrippscompan-bouncexl-tablo/playlist.m3u8", "tvg": "BounceXL.us@SD"},{"name": "Buzzr (1080p)", "group": "Entertainment", "logo": "https://static.wikia.nocookie.net/logopedia/images/1/12/0mk7F5ao.png/revision/latest/scale-to-width-down/512", "url": "http://23.237.104.106:8080/USA_BUZZR/index.m3u8", "tvg": "Buzzr.us@SD"},{"name": "CBS Sports Golazo Network (720p)", "group": "Sports", "logo": "https://i.imgur.com/eMjutHS.png", "url": "https://dai.google.com/linear/hls/event/7f3Wv6f7QEKfQna22jHqLQ/master.m3u8", "tvg": "CBSSportsGolazoNetwork.us@SD"},{"name": "CBS Sports HQ (720p)", "group": "Sports", "logo": "https://i.imgur.com/q8BENJg.png", "url": "https://jmp2.uk/plu-5e9f2c05172a0f0007db4786.m3u8", "tvg": "CBSSportsHQ.us@SD"},{"name": "Charge! (1080p)", "group": "Movies", "logo": "https://static.wikia.nocookie.net/logopedia/images/0/09/Charge!_network_logo.png/revision/latest/scale-to-width-down/512/", "url": "https://fast-channels.sinclairstoryline.com/CHARGE/index.m3u8", "tvg": "Charge.us@SD"},{"name": "Comet (1080p)", "group": "Entertainment", "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/Comet_logo.svg/960px-Comet_logo.svg.png", "url": "https://fast-channels.sinclairstoryline.com/COMET/index.m3u8", "tvg": "Comet.us@SD"},{"name": "Fubo Sports Network (1080p)", "group": "Sports", "logo": "https://i.imgur.com/qFNRJLb.png", "url": "https://dnf08l6u6uxnz.cloudfront.net/master.m3u8", "tvg": "FuboSportsNetwork.us@SD"},{"name": "Game Show Central (1080p)", "group": "Entertainment", "logo": "https://i.imgur.com/Uuc5h1s.png", "url": "https://d56be438.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/Vml6aW9fR2FtZVNob3dDZW50cmFsX0hMUw/playlist.m3u8", "tvg": "GameShowCentral.us@SD"},{"name": "Game Show Network (720p) [Not 24/7]", "group": "Entertainment", "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Game_Show_Network_2018.svg/960px-Game_Show_Network_2018.svg.png", "url": "https://a-cdn.klowdtv.com/live2/gsn_720p/playlist.m3u8", "tvg": "GameShowNetwork.us@East"},{"name": "Great Entertainment Television (720p)", "group": "Entertainment", "logo": "https://upload.wikimedia.org/wikipedia/commons/f/fb/Get_TV_2023.png", "url": "https://a-cdn.klowdtv.com/live2/greattv_720p/playlist.m3u8", "tvg": "GreatEntertainmentTelevision.us@SD"},{"name": "Grit Xtra (1080p)", "group": "Entertainment", "logo": "https://provider-static.plex.tv/epg/cms/production/dbbb9bca-0b08-43b5-a0e7-715df9a6dbfd/_ChannelLogo_1500x1000.png", "url": "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01438-ewscrippscompan-gritxtra-tablo/playlist.m3u8", "tvg": "GritXtra.us@SD"},{"name": "Hallmark Movies & More (1080p)", "group": "Movies", "logo": "https://provider-static.plex.tv/epg/cms/production/29af70d1-d3ba-4a16-bc4d-bd99e7e7def4/hallmark-movies-and-more_color.png", "url": "https://dbrb49pjoymg4.cloudfront.net/v1/master/3fec3e5cac39a52b2132f9c66c83dae043dc17d4/prod_default_xumo-ams-aws/master.m3u8?ads.xumo_channelId=99991709", "tvg": "HallmarkMoviesMore.us@SD"},{"name": "Heartland (720p)", "group": "Entertainment", "logo": "https://upload.wikimedia.org/wikipedia/en/b/ba/Heartland_TV_logo.png", "url": "https://2-fss-2.streamhoster.com/pl_120/201950-2724904-1/playlist.m3u8", "tvg": "Heartland.us@Eastern"},{"name": "Hogan's Heroes", "group": "Classic", "logo": "https://images.pluto.tv/channels/68939e206727ec919bb39061/colorLogoPNG_1757523507747.png", "url": "https://jmp2.uk/plu-68939e206727ec919bb39061.m3u8", "tvg": "HogansHeroes.us@SD"},{"name": "Home.Made.Nation (1080p)", "group": "Series", "logo": "https://i.imgur.com/IdGNIoB.png", "url": "https://3cfa9d89.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/Vml6aW9fTGl2ZWx5UGxhY2VfSExT/playlist.m3u8", "tvg": "HomeMadeNation.us@SD"},{"name": "ION Mystery (1080p)", "group": "Undefined", "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/ION_Mystery_logo.svg/960px-ION_Mystery_logo.svg.png", "url": "https://bdd9b4ef.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/Vml6aW9fSU9OTXlzdGVyeV9ITFM/playlist.m3u8", "tvg": "IONMystery.us@SD"},{"name": "ION Plus (1080p)", "group": "Entertainment", "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/ION_Plus_logo.svg/960px-ION_Plus_logo.svg.png", "url": "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01438-ewscrippscompan-ionplus-tablo/playlist.m3u8", "tvg": "IONPlus.us@East"},{"name": "ION TV (1080p)", "group": "Entertainment", "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Ion_logo.svg/960px-Ion_logo.svg.png", "url": "https://wurlewscripps.global.transmit.live/hls/68b9b0338cacd6fc468c222c/v1/scripps_ion_1/vizio_us/latest/main/hls/playlist.m3u8", "tvg": "IONTV.us@East"},{"name": "MeTV Toons", "group": "Animation;Kids", "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/MeTV_Toons.png/250px-MeTV_Toons.png", "url": "https://sr-live-weigel1.akamaized.net/out/v1/0d1dbf29e64e47bc991796cc24fbeb97/index_2.m3u8", "tvg": "MeTVToons.us@SD"},{"name": "Mission Impossible", "group": "Series", "logo": "https://images.pluto.tv/channels/62ea43aa0c43540007f2db96/colorLogoPNG.png", "url": "https://jmp2.uk/plu-5f77977bd924d80007eee60c.m3u8", "tvg": "MissionImpossible.us@SD"},{"name": "More True Crime", "group": "Series", "logo": "https://images.pluto.tv/channels/6532e6a9bdf3cf000887ab29/colorLogoPNG.png", "url": "https://jmp2.uk/plu-6532e6a9bdf3cf000887ab29.m3u8", "tvg": "MoreTrueCrime.us@SD"},{"name": "NHL Network (1080p)", "group": "Sports", "logo": "https://i.imgur.com/UNZ8bef.png", "url": "https://nhl-firetv.amagi.tv/playlist.m3u8", "tvg": "NHLNetwork.us@SD"},{"name": "Pac-12 Insider (1080p)", "group": "Sports", "logo": "https://i.imgur.com/736QREy.png", "url": "https://pac12-firetv.amagi.tv/playlist.m3u8", "tvg": "Pac12Insider.us@SD"},{"name": "Pluto TV Action", "group": "Movies", "logo": "https://i.imgur.com/tDapGal.png", "url": "https://jmp2.uk/plu-561d7d484dc7c8770484914a.m3u8", "tvg": "PlutoTVAction.us@US"},{"name": "Pluto TV Competition", "group": "Sports", "logo": "https://images.pluto.tv/channels/603fde9026ecbf0007752c2c/colorLogoPNG.png", "url": "https://jmp2.uk/plu-603fde9026ecbf0007752c2c.m3u8", "tvg": "PlutoTVCompetition.us@SD"},{"name": "Pluto TV Game Shows", "group": "Entertainment", "logo": "https://i.imgur.com/JXZEg2e.png", "url": "https://jmp2.uk/plu-6036e7c385749f00075dbd3b.m3u8", "tvg": "PlutoTVGameShows.us@SD"},{"name": "Pluto TV Reaction", "group": "Movies", "logo": "https://i.imgur.com/H9k3OXN.png", "url": "https://jmp2.uk/plu-617b37b361e0fd0008cfd8c5.m3u8", "tvg": "PlutoTVReaction.us@SD"},{"name": "RetroCrush (1080p)", "group": "Animation;Classic", "logo": "https://i.imgur.com/M40b4YI.png", "url": "https://linear-899.frequency.stream/dist/cineverse/899/hls/master/playlist.m3u8", "tvg": "RetroCrush.us@SD"},{"name": "Stadium (1080p)", "group": "Sports", "logo": "https://i.imgur.com/SnZOiER.png", "url": "https://wurl120sports.global.transmit.live/hls/6865b0ce3b41686108809e5a/v1/stadium_gracenote/vizio_us/latest/main/hls/playlist.m3u8", "tvg": "Stadium.us@SD"},{"name": "Star Trek: The Next Generation", "group": "Movies;Series", "logo": "https://images.pluto.tv/channels/695c32e61ca20bb8ca802eb9/colorLogoPNG_1768440087394.png", "url": "https://jmp2.uk/plu-695c32e61ca20bb8ca802eb9.m3u8", "tvg": "StarTrekTheNextGeneration.us@SD"},{"name": "Stories by AMC (1080p)", "group": "Entertainment", "logo": "https://i.imgur.com/QJtwJoS.png", "url": "https://amc-amcpresents-1-us.xumo.wurl.tv/playlist.m3u8", "tvg": "StoriesbyAMC.us@SD"},{"name": "Tennis Channel (1080p)", "group": "Sports", "logo": "https://i.imgur.com/tsljAnY.png", "url": "https://cdn-ue1-prod.tsv2.amagi.tv/linear/amg01444-tennischannelth-tennischannelnl-samsungnl/playlist.m3u8", "tvg": "TennisChannel.us@SD"},{"name": "Tiny House Nation (1080p)", "group": "Series", "logo": "https://i.imgur.com/ai1P06C.png", "url": "https://42bea5f2.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/Vml6aW9fVGlueUhvdXNlTmF0aW9uX0hMUw/playlist.m3u8", "tvg": "TinyHouseNation.us@SD"},{"name": "True Crime Now (1080p)", "group": "Undefined", "logo": "https://i.imgur.com/Y6Hix17.png", "url": "https://amg00376-magellan-amg00376c12-samsung-au-1725.playouts.now.amagi.tv/playlist/amg00376-magellantv-truecrimenowaunzin-samsungau/playlist.m3u8", "tvg": "TrueCrimeNow.us@SD"},{"name": "WeatherNation (1080p)", "group": "Weather", "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/WeatherNation_Logo.svg/960px-WeatherNation_Logo.svg.png", "url": "https://aka-live1050.delivery.roku.com/90ba101a-eef0-4c48-b464-b5ef935b5dcb/t2-origin/out/v1/live.m3u8", "tvg": "WeatherNation.us@SD"},{"name": "Willow Sports (1080p)", "group": "Sports", "logo": "https://provider-static.plex.tv/epg/cms/production/acf3d1d8-c53e-49ca-86e9-0d9410b106b4/Willow_Sports_dark_Background_1500_1000_color.png", "url": "https://d36r8jifhgsk5j.cloudfront.net/Willow_TV.m3u8", "tvg": "WillowSports.us@SD"},{"name": "Wu Tang Collection (720p)", "group": "Movies", "logo": "https://i.imgur.com/sz55sBl.png", "url": "https://dbrb49pjoymg4.cloudfront.net/10001/99991745/hls/master.m3u8?ads.xumo_channelId=99991745", "tvg": "WuTangCollection.us@SD"}];
+function mergeExtra(list){ var seen={}; list.forEach(function(c){ seen[c.url]=1 }); var ex=EXTRA_CHANNELS.filter(function(c){ return !seen[c.url] }); return ex.concat(list) }
 var bootResults={};
 function checkRow(name){
   var d=document.createElement("div"); d.className="chk";
@@ -496,18 +497,18 @@ document.addEventListener("click",function(e){
 "use strict";
 /* ================= Launchpad inventory (from his app) ================= */
 var LP_GROUPS=[
- ["HOME",[["Guides","learn","APIs explained + setup steps"],["AI","agents","Clanker's helpers"],["Research","research","Checked reports & verdicts"]]],
- ["CREATE",[["Create","create","AI generators — pics, clips, code & more"],["AI Clips","genclips","Generate clips with AI"],["AI Code","gencode","Generate code with AI"],["Compilations","compile","Clips + music, one video"],["Models","models","View, move & cut 3D"],["Toolbox","toolbox","The making tools"]]],
+ ["HOME",[["Learn","learn","Clank-It \u00b7 study plan \u00b7 quiz"],["Agents","agents","Tools \u00b7 channels \u00b7 tasks \u00b7 memory"],["Research","research","Checked reports & verdicts"],["Get Started","getstarted","First run & system requirements"],["What's New","whatsnew","Recent changes, newest first"],["API Catalogue","apicat","Pre-set free APIs per mode"]]],
+ ["CREATE",[["Create","create","AI generators — pics, clips, code & more"],["AI Clips","genclips","Generate clips with AI"],["AI Code","gencode","Generate code with AI"],["Compilations","compile","Clips + music, one video"],["Models","models","View, move & cut 3D"],["Toolbox","toolbox","The making tools"],["Remaster","remaster","Disassemble \u2192 reassemble \u2192 rebrand"],["Music Trainer","musictrainer","Ear training, in steps"],["Job Audio","audio","Mics, speakers & presets"]]],
  ["WATCH",[["VOD","media","Movies & Shows · public domain shelf"],["PVR","pvr","Record what plays · recordings live here"],["Streams","streams","Live services"],["Live Guide","guide","Now, next & later"],["Sports","sports","Desk · live scores · sports channels"],["Music","music","Your generated songs & sources"],["News","news","Headlines & weather alerts"],["Radio","radio","AM · FM · Internet — live streams"]]],
  ["PLAY",[["Games","games","Minecraft & library"],["Record — Games","gamerecord","Gameplay clips & sessions"],["Mods","mods","Load orders"],["Kids","kids","Family games"]]],
- ["LIFE",[["Smart Home","rooms","Lights & heat"],["Maps","maps","Places & drive times"],["Productivity","admin","Approvals & tasks"],["Finance","finance","Bills & watchlist"],["Health","health","Steps & sleep"],["Travel","travel","Trips & rides"],["Education","learn","Guides & courses"],["Shopping","shopping","Lists & price watch"],["Social","social","Feeds & posts"],["Stores","shopping","Your stores"],["Crypto","crypto","Market prices — no wallet, ever"]]],
- ["SYSTEM",[["Security & Lockpick","security","Vault · scans · Prompt Lab"],["Operating Systems","os","Machines Clanker can reach"],["Files","files","Where things live — live source checks"],["Audit","logs","This demo's own activity log"],["Browsers","browsers","Edge, Tor & more"],["Onion","onion","Tor — the private side"],["Remote Desktop","desktop","Other screens"]]]
+ ["LIFE",[["Rooms","rooms","Group rooms & threads"],["Maps","maps","Places & drive times"],["Admin","admin","Mail triage & held drafts"],["Finance","finance","Bills & watchlist"],["Health","health","Week plan \u00b7 grocery list \u00b7 fitness"],["Travel","travel","Trips & rides"],["Learn","learn","Clank-It \u00b7 study plan \u00b7 quiz"],["Shopping","shopping","Lists & price watch"],["Social","social","Feeds & posts"],["Stores","shopping","Your stores"],["Crypto","crypto","Market prices — no wallet, ever"],["Family Tree","family","Dossiers — local only"],["Canada","canada","Ask Canada \u00b7 census \u00b7 alerts"],["Records","records","Collections & all records"],["Archives","archives","7-Zip \u00b7 parity \u00b7 disc images"],["Documents","documents","The document shelf"],["Librarian","librarian","Indexed roots & search"],["Phones","phones","Your phones & trackers"],["Grab","grab","Downloads, watched"],["Utilities","utilities","Local toolbox"],["Apps","apps","Installed apps, grouped"]]],
+ ["SYSTEM",[["Security & Lockpick","security","Vault · scans · Prompt Lab"],["Operating Systems","os","Machines Clanker can reach"],["Data Sources","datasources","Channels & memory — live source checks"],["Logs","logs","Recent activity from this session"],["Browsers","browsers","Edge, Tor & more"],["Onion","onion","Tor — the private side"],["Desktop","desktop","Every installed app in one grid"],["Modes","modes","The fifteen modes & their rules"],["Wake Screen","wake","The boot checks, as a page"]]]
 ];
 var LP_APPS=[["Edge","Browser · Microsoft"],["Outlook","Mail · Microsoft"],["Google Chrome","Browser · Google"],["Minecraft Launcher","Games"],["OBS","Streaming"],["Blender","3D work"],["VS Code","Code · Microsoft"],["Spotify","Music"],["VLC","Video"],["Steam","Games"],["Tor Browser","Private"],["Paint Studio","Pictures"]];
 var LP_TOTAL=LP_GROUPS.reduce(function(a,g){return a+g[1].length},0)+LP_APPS.length+1;
 
 SCREENS.launchpad={title:"Launchpad",html:function(){
-  var h=head("Launchpad","All on one screen — "+LP_TOTAL+" things he can open. Every tile opens a page that works, or says plainly why it can't run in a web page.");
+  var h=head("Launchpad","Everything on one screen — pick a tile.");
   LP_GROUPS.forEach(function(g){
     h+='<section class="lp-drop"><button class="lp-drop-head" data-lptoggle>'+esc(g[0])+'<span class="lp-count">'+g[1].length+'</span><span class="lp-hint">Pick a choice — its page opens</span><span>▾</span></button><div class="lp-tiles">';
     g[1].forEach(function(p){ h+='<button class="tile" data-go="'+p[1]+'"><span class="tic">▣</span><span><b>'+esc(p[0])+'</b><small>'+esc(p[2])+'</small></span></button>' });
@@ -533,8 +534,8 @@ SCREENS.appinfo={title:"App",html:function(){
 }};
 
 /* ================= Dashboard ================= */
-SCREENS.dashboard={title:"Dashboard",html:function(){
-  return head("Dashboard","The state of things — counted live, not typed in.")+
+SCREENS.dashboard={title:"System Overview",html:function(){
+  return head("System Overview","Live telemetry for the on-device inference engine — power draw, token throughput, and cost savings versus cloud APIs. The engine itself runs on the PC; below is what this page can check live.")+
   '<div class="grid g2">'+
   '<div class="panel"><h3>Right now</h3><div class="kv">'+
   '<b>Weather — St. Thomas</b><span id="dbwx">checking…</span>'+
@@ -672,9 +673,7 @@ var EPG=null, EPGSTATE="idle";
    file itself can't be fetched by a browser: its host sends no CORS
    headers — that, not missing data, is why the guide showed bare LIVE
    blocks.) Programmes are used strictly by their real start/stop times,
-   so a stale file degrades to the honest LIVE block, never a wrong show.
-   Coverage: the channels the listings carry (~56 of the wire's 260 — the
-   mainstream ones); the rest honestly have no listings anywhere free. */
+   so a stale file degrades to the honest LIVE block, never a wrong show. */
 function loadEPG(){
   if(EPGSTATE!=="idle")return; EPGSTATE="loading";
   fetch("epg.json").then(function(r){ if(!r.ok)throw new Error("epg"); return r.json() }).then(function(j){
@@ -761,7 +760,7 @@ SCREENS.guide={title:"Live Guide",html:function(){
   }
   if(!GUIDE.length){
     list.innerHTML='<p class="small">Pulling the wire…</p>';
-    fetch("https://iptv-org.github.io/iptv/countries/ca.m3u").then(function(r){return r.text()}).then(function(t){ GUIDE=parseM3U(t); begin(); }).catch(function(){ list.innerHTML='<p class="bad">The TV wire didn\'t answer. Reload to try again.</p>' });
+    fetch("https://iptv-org.github.io/iptv/countries/ca.m3u").then(function(r){return r.text()}).then(function(t){ GUIDE=mergeExtra(parseM3U(t)); begin(); }).catch(function(){ list.innerHTML='<p class="bad">The TV wire didn\'t answer. Reload to try again.</p>' });
   } else { begin(); }
   q.addEventListener("input",render);
   $$("[data-shelf]").forEach(function(b){ b.addEventListener("click",function(){ mode=b.getAttribute("data-shelf"); render(); }) });
@@ -849,11 +848,13 @@ SCREENS.media={title:"VOD",html:function(){
 
 /* ================= Streams ================= */
 SCREENS.streams={title:"Streams",html:function(){
-  return head("Streams","The catalog — everything in here leads somewhere that plays.")+
+  return head("Streams","Click for sources & playback.")+
   '<div class="grid g2">'+
-  '<div class="panel"><h3>Featured</h3><div class="listrow"><img class="poster" src="https://archive.org/services/img/charade-1963-4k" alt=""><div class="grow"><b>Charade (1963)</b><small>Featured film — streams now</small></div><button class="btn small primary" data-go="media">Open VOD</button></div>'+
-  '<div class="listrow"><div class="grow"><b>Live TV</b><small>'+GUIDE.length+' channels on the Canadian wire</small></div><button class="btn small primary" data-go="guide">Open Live Guide</button></div></div>'+
-  '<div class="panel"><h3>Providers</h3><p class="small">In the full app, your services sit here. In this demo the free wires stand in — and they really play:</p>'+
+  '<div class="panel"><h3>Available streams</h3>'+
+  '<div class="listrow"><img class="poster" src="https://archive.org/services/img/charade-1963-4k" alt=""><div class="grow"><b>Charade (1963)</b><small>Click for sources &amp; playback</small></div><button class="btn small primary" data-go="media">Open in app</button></div>'+
+  '<div class="listrow"><div class="grow"><b>Live TV</b><small>'+GUIDE.length+' channels on the Canadian wire</small></div><button class="btn small primary" data-go="guide">Open in app</button></div>'+
+  '<div class="listrow"><div class="grow"><b>Sports</b><small>Live scores &amp; sports channels</small></div><button class="btn small primary" data-go="sports">Open in app</button></div></div>'+
+  '<div class="panel"><h3>Providers</h3><p class="small">In the full app, your services sit here with their sources. In this demo the free wires stand in — and they really play:</p>'+
   '<button class="chip" data-go="guide">Live Guide — free TV wire</button><button class="chip" data-go="media">VOD — public domain shelf</button><button class="chip" data-go="radio">Radio — live stations</button><button class="chip" data-go="sports">Sports — live scores &amp; channels</button></div>'+
   '</div>';
 }};
@@ -898,12 +899,25 @@ SCREENS.sports={title:"Sports",html:function(){
            live games open the game's source page where the feeds are open;
            scheduled games get a waitstream: countdown + when feeds unlock. */
         var gst=(ev.status&&ev.status.type&&ev.status.type.state)||"pre";
-        var gsrc=cur==="nhl"?{name:"NHLBite",url:"https://nhlbite.org/",open:"feeds unlock ~60 min before puck drop (Home / Away / Server 2)"}:{name:"MethStreams",url:"https://methstreams.gdn/",open:"links open 1h before start"};
+        var slug=function(n){ return String(n||"").toLowerCase().replace(/&/g,"and").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"") };
+        var homeC=comp.competitors.filter(function(x){return x.homeAway==="home"})[0]||comp.competitors[1];
+        var awayC=comp.competitors.filter(function(x){return x.homeAway==="away"})[0]||comp.competitors[0];
+        /* Deep links (owner, 2026-12-06: "directly to the game's stream,
+           not just the site"): NHLBite game pages are addressable —
+           /game/<away>-vs-<home>/ — verified against today's listings.
+           The NBA/NFL bite sites number their game pages per day, so
+           those open the league's game list, today's games at the top. */
+        var gsrc, gdeep=null;
+        if(cur==="nhl"){ gsrc={name:"NHLBite",url:"https://nhlbite.org/",open:"feeds unlock ~60 min before puck drop (Home / Away / Server 2)"}; gdeep="https://nhlbite.org/game/"+slug(awayC.team.displayName)+"-vs-"+slug(homeC.team.displayName)+"/" }
+        else if(cur==="nba"){ gsrc={name:"NBABite",url:"https://nbabitez.com/",open:"links open 1h before tip-off"} }
+        else if(cur==="nfl"){ gsrc={name:"NFLBite",url:"https://www.nflbite.is/",open:"links open 1h before kickoff"} }
+        else { gsrc={name:"MethStreams",url:"https://methstreams.gdn/sport/mlbstreams",open:"links open 1h before start"} }
+        var gurl=gdeep||gsrc.url;
         var startMs=new Date(ev.date).getTime();
         function watchBlock(){
-          if(gst==="in")return '<p class="row" style="margin-top:8px"><a class="btn primary" href="'+gsrc.url+'" target="_blank" rel="noopener">▶ Watch live on '+gsrc.name+'</a><span class="small">The game is live — its feeds are open on '+gsrc.name+' now. Playback stays on the source\'s own page, the way the sources are registered.</span></p>';
-          if(gst==="post")return '<p class="row" style="margin-top:8px"><a class="btn primary" href="'+gsrc.url+'" target="_blank" rel="noopener">▶ Replays &amp; highlights on '+gsrc.name+'</a><span class="small">Final — the replay and highlight reels live on the source page.</span></p>';
-          return '<div style="margin-top:8px;border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px"><b>⏳ Stream watch</b> — this game hasn\'t started. <span class="small">On '+gsrc.name+', '+gsrc.open+'. Starts in <b data-wdcount>…</b> ('+esc(when2)+' Toronto).</span><p class="row" style="margin-top:8px"><a class="btn" href="'+gsrc.url+'" target="_blank" rel="noopener">Open '+gsrc.name+' now</a></p></div>';
+          if(gst==="in")return '<p class="row" style="margin-top:8px"><a class="btn primary" href="'+gurl+'" target="_blank" rel="noopener">▶ Watch live on '+gsrc.name+(gdeep?" — this game's page":"")+'</a><span class="small">The game is live — its feeds are open on '+gsrc.name+' now. Playback stays on the source\'s own page, the way the sources are registered.</span></p>';
+          if(gst==="post")return '<p class="row" style="margin-top:8px"><a class="btn primary" href="'+gurl+'" target="_blank" rel="noopener">▶ Replays &amp; highlights on '+gsrc.name+'</a><span class="small">Final — the replay and highlight reels live on the source page.</span></p>';
+          return '<div style="margin-top:8px;border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px"><b>⏳ Stream watch</b> — this game hasn\'t started. <span class="small">On '+gsrc.name+', '+gsrc.open+'. Starts in <b data-wdcount>…</b> ('+esc(when2)+' Toronto).</span><p class="row" style="margin-top:8px"><a class="btn" href="'+gurl+'" target="_blank" rel="noopener">Open '+(gdeep?"this game's page":gsrc.name)+' now</a></p></div>';
         }
         if(window._wdT)clearInterval(window._wdT);
         box.innerHTML='<p><b>'+esc(ev.name)+'</b><br>'+extra.join("<br>")+'<br><span class="small">Pulling the rest of the game file…</span></p>'+watchBlock();
@@ -1022,7 +1036,7 @@ SCREENS.sports={title:"Sports",html:function(){
     $$("[data-spw]").forEach(function(b){ b.addEventListener("click",function(){ playFromList(rows,+b.getAttribute("data-spw"),"tv") }) });
     if(!GTEST.done){ var el=$("#spchan"); var n=+(el.getAttribute("data-retry")||0); if(n<12){ el.setAttribute("data-retry",n+1); setTimeout(function(){ if(document.body.contains(el))chans() },8000) } }
   }
-  if(GUIDE.length)chans(); else fetch("https://iptv-org.github.io/iptv/countries/ca.m3u").then(function(r){return r.text()}).then(function(t){GUIDE=parseM3U(t);chans()}).catch(function(){ $("#spchan").innerHTML='<p class="small">The TV wire didn\'t answer.</p>' });
+  if(GUIDE.length)chans(); else fetch("https://iptv-org.github.io/iptv/countries/ca.m3u").then(function(r){return r.text()}).then(function(t){GUIDE=mergeExtra(parseM3U(t));chans()}).catch(function(){ $("#spchan").innerHTML='<p class="small">The TV wire didn\'t answer.</p>' });
 }};
 
 /* ================= Radio ================= */
@@ -1084,7 +1098,7 @@ SCREENS.news={title:"News",html:function(){
   return head("News","Live wires only — weather alerts from Environment Canada, headlines off the news wires.")+
   '<div class="panel"><h3>Weather alerts — Ontario</h3><div id="nwx"><p class="small">Checking Environment Canada…</p></div></div>'+
   '<div class="panel"><h3>Hockey headlines</h3><div id="nhl"><p class="small">Pulling the sports wire…</p></div></div>'+
-  '<div class="panel"><h3>Top stories</h3><div id="ntop"><p class="small">Pulling the news wire…</p></div></div>';
+  '<div class="panel"><h3>Canada</h3><div id="ntop"><p class="small">Pulling the news wire…</p></div></div>';
 },init:function(){
   fetch("https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=50").then(function(r){return r.json()}).then(function(d){
     var feats=(d.features||[]).filter(function(f){ var p=f.properties||{}; return /ON|Ontario/i.test(JSON.stringify(p).slice(0,400)) }).slice(0,8);
@@ -1115,12 +1129,15 @@ SCREENS.music={title:"Music",html:function(){
 
 /* ================= PVR ================= */
 SCREENS.pvr={title:"PVR",html:function(){
-  var h=head("PVR","Record for everything else — while anything plays in this demo, the player has a ● Record 30s button. What it catches lands here.");
+  var h=head("PVR","Recordings, the recording queue and the remote — cable is opt-in, never pre-loaded.");
+  h+='<div class="panel"><h3>Set it up</h3><p class="small">Connect a provider (VOD page). Live Guide channels and Sports Record buttons land here; recordings play back through the same player as live TV. While anything plays in this demo, the player has a \u25cf Record 30s button — what it catches lands under Recordings.</p><p><button class="btn" data-go="media">Connect a provider (VOD page)</button> <button class="btn" data-go="guide">Open the Live Guide</button></p></div>';
   h+='<div class="panel"><h3>Recordings</h3><div id="pvrlist">';
-  h+=RECORDINGS.length?RECORDINGS.map(function(r,i){ return '<div class="listrow"><div class="grow"><b>'+esc(r.title)+'</b><small>recorded in this demo</small></div><button class="btn small primary" data-rec="'+i+'">▶ Play</button><a class="btn small" href="'+r.url+'" download="recording.webm">Save</a></div>' }).join(""):'<p class="small">Nothing recorded yet. Open the Live Guide, play a channel, and press ● Record 30s in the player.</p>';
+  h+=RECORDINGS.length?RECORDINGS.map(function(r,i){ return '<div class="listrow"><div class="grow"><b>'+esc(r.title)+'</b><small>recorded in this demo</small></div><button class="btn small primary" data-rec="'+i+'">\u25b6 Play</button><a class="btn small" href="'+r.url+'" download="recording.webm">Save</a></div>' }).join(""):'<p class="small">No recordings yet — they appear here after a provider is connected and something is recorded. In this demo: open the Live Guide, play a channel, and press \u25cf Record 30s in the player.</p>';
   h+='</div></div>';
-  h+='<div class="panel"><h3>Honest edges</h3><p class="small">Some streams won\'t let a web page record them — the player says so when that happens instead of pretending. On the PC, the PVR records TV, streams and radio on a schedule, with the remote working every way. Scheduling and the remote are PC-side.</p>'+
-  '<p><button class="btn" data-go="guide">Open the Live Guide</button></p></div>';
+  h+='<div class="panel"><h3>Schedule &amp; manage</h3><p class="small">Timed recordings and the queue are managed on the PC — the demo records live, from the player, and says so. Some streams won\'t let a web page record them; the player says that too instead of pretending.</p></div>';
+  h+='<div class="panel"><h3>Integrate</h3><p class="small">The PVR feeds the same player as live TV, and Record buttons across the app (Guide, Sports) land in this one queue.</p></div>';
+  h+='<div class="panel"><h3>Remote</h3><p class="small">The remote runs with the PC app — a web page isn\'t the house\'s remote.</p></div>';
+  h+='<div class="panel"><h3>Record — everything else</h3><p class="small">Screen and audio capture for anything that isn\'t a game or an app — the queue every "Record it" button feeds. In this demo, Record — Apps really records a screen you share.</p><p><button class="btn" data-go="apprecord">Record — Apps</button> <button class="btn" data-go="gamerecord">Record — Games</button></p></div>';
   return h;
 },init:function(){
   $$("[data-rec]").forEach(function(b){ b.addEventListener("click",function(){ var r=RECORDINGS[+b.getAttribute("data-rec")]; playMedia(r.title,r.url,"pvr") }) });
@@ -1130,11 +1147,11 @@ SCREENS.pvr={title:"PVR",html:function(){
 "use strict";
 /* ================= Create hub ================= */
 SCREENS.create={title:"Create",html:function(){
-  return head("Create","The generators. Every one of them makes the thing, right here — pics, songs, clips, code, words, voice and 3D.")+
+  return head("Create","AI generators — pics, clips, code, 3D models, voice, music, words — plus compilations and editor apps.")+
   '<div class="grid g3">'+
   [["genpics","🎨 Pictures","Paintings, coloring pages & diamond art — from words or photos"],["gensong","♪ Song","Words in — a short original track out, saved as WAV"],["genclips","🎬 AI Clips","An animated clip made from your words"],["compile","🎞 Compilations","Clip + soundtrack, one video"],["gencode","⌨ AI Code","Describe a program — get the code"],["genwords","✎ Words","Stories, poems & jokes"],["genvoice","🔊 Voice","Type it — hear it spoken"],["models","🧊 Models","A 3D bot built from your words — turn it, cut it"]]
   .map(function(x){return '<button class="tile" data-go="'+x[0]+'"><span class="tic">'+x[1]+'</span><span><b>'+x[2].split("—")[0]+'</b><small>'+esc(x[2])+'</small></span></button>'}).join("")+
-  '</div><p class="small">The picture and words lines are free shared wires — they rest when they\'re hit too hard, and the screens say so honestly instead of showing you a limit card as if it were your picture.</p>';
+  '</div>'+'<div class="panel"><h3>Editor apps</h3><p class="small">Photo, design, video and audio editors — the download arrow grabs the real installer; browser editors like Photopea and Canva open instantly. Installers run on the PC; the browser editors open right here.</p><p class="row"><a class="btn small" href="https://www.photopea.com" target="_blank" rel="noopener">Photopea</a><a class="btn small" href="https://www.canva.com" target="_blank" rel="noopener">Canva</a></p></div>'+'<p class="small">The picture and words lines are free shared wires — they rest when they\'re hit too hard, and the screens say so honestly instead of showing you a limit card as if it were your picture.</p>';
 }};
 
 /* ================= Picture generator + crafts (coloring & diamond art) ================= */
@@ -1949,10 +1966,10 @@ SCREENS.kids={title:"Kids",html:function(){
 
 /* ================= Maps & Travel ================= */
 SCREENS.maps={title:"Maps",html:function(){
-  return head("Maps","Real maps — OpenStreetMap, live. Pick a place to fly there.")+
+  return head("Maps","Real maps — OpenStreetMap, live. Pick a place to fly there. On the PC, offline packs cover the places the road takes you.")+
   '<div class="row" style="margin-bottom:10px"><button class="chip" data-mp="st">St. Thomas</button><button class="chip" data-mp="lon">London</button><button class="chip" data-mp="tor">Toronto</button><button class="chip" data-mp="det">Detroit</button></div>'+
   '<iframe id="mapframe" title="Map" style="width:100%;height:440px;border:1px solid var(--line);border-radius:12px" src="https://www.openstreetmap.org/export/embed.html?bbox=-81.30%2C42.70%2C-81.05%2C42.86&amp;layer=mapnik&amp;marker=42.78%2C-81.18"></iframe>'+
-  '<p class="small">Drive times are on the Travel page, off the real road network.</p>';
+  '<div class="panel" style="margin-top:12px"><h3>Maps (offline packs)</h3><p class="small">Downloaded map packs live on the PC, so Maps still works with no wire at all. This demo streams the live map above.</p></div>'+'<p class="small">Drive times are on the Travel page, off the real road network.</p>';
 },init:function(){
   var boxes={ st:"-81.30%2C42.70%2C-81.05%2C42.86&layer=mapnik&marker=42.78%2C-81.18", lon:"-81.40%2C42.90%2C-81.10%2C43.05&layer=mapnik&marker=42.98%2C-81.25", tor:"-79.55%2C43.55%2C-79.20%2C43.75&layer=mapnik&marker=43.65%2C-79.38", det:"-83.20%2C42.25%2C-82.95%2C42.42&layer=mapnik&marker=42.33%2C-83.05" };
   $$("[data-mp]").forEach(function(b){ b.addEventListener("click",function(){ $("#mapframe").src="https://www.openstreetmap.org/export/embed.html?bbox="+boxes[b.getAttribute("data-mp")] }) });
@@ -1960,7 +1977,7 @@ SCREENS.maps={title:"Maps",html:function(){
 SCREENS.travel={title:"Travel",html:function(){
   return head("Travel","Trips & rides — real road times from St. Thomas, off the live road network.")+
   '<div class="panel"><h3>Drive times from home</h3><div id="trlist"><p class="small">Asking the road network…</p></div></div>'+
-  '<div class="panel"><h3>Your trips</h3><p class="small">On the PC, Clanker keeps the whole itinerary — flights, stays, rides — in one living plan. This page keeps the drive times honest; bookings live on the PC side.</p><p><button class="btn" data-go="maps">Open Maps</button></p></div>';
+  '<div class="panel"><h3>Booking flows</h3><p class="small">Booking runs as a flow, one confirmed step at a time — \u201cStart booking\u201d, then \u201cI confirm this step\u201d before anything is booked. Nothing is ever booked silently.</p></div>'+'<div class="panel"><h3>Your trips</h3><p class="small">On the PC, Clanker keeps the whole itinerary — flights, stays, rides — in one living plan. This page keeps the drive times honest; bookings live on the PC side.</p><p><button class="btn" data-go="maps">Open Maps</button></p></div>';
 },init:function(){
   var dests=[["London, Ontario",-81.25,42.98],["Toronto, Ontario",-79.38,43.65],["Detroit, Michigan",-83.05,42.33],["Hamilton, Ontario",-79.87,43.26]];
   var out=[];
@@ -1995,21 +2012,35 @@ function crudScreen(cfg){
     if(cfg.bind)cfg.bind(refresh);
   }};
 }
-SCREENS.admin=crudScreen({title:"Productivity",key:"tasks",sub:"Approvals & tasks — kept on this machine, in this browser. Add, tick off, done.",fields:[["task","What needs doing?"]],
-  render:function(items){ return items.length?items.map(function(t,i){return '<div class="listrow"><div class="grow"><b>'+esc(t.task)+'</b></div><button class="btn small" data-del="'+i+'">✓ Done</button></div>'}).join(""):'<div class="panel"><p class="small">Nothing on the list. Add the first one above.</p></div>' }});
+SCREENS.admin={title:"Admin",html:function(){
+  return head("Admin","Mail triage and the drafts Clanker holds for you — run on the PC, against your own mailbox.")+
+  '<div class="panel"><h3>Mail triage — last 24h</h3>'+
+  '<div class="row"><span class="chip">Needs you</span><span class="chip">Money</span><span class="chip">Deliveries</span><span class="chip">Noise</span></div>'+
+  '<p class="small" style="margin-top:8px">Clanker reads the last day\'s mail on the PC and sorts it into these four piles. A web page never sees your mailbox — the piles fill in the app, on the machine.</p></div>'+
+  '<div class="panel"><h3>Drafts — held, never auto-sent</h3>'+
+  '<p>Clanker drafts; you send. Nothing leaves this machine without your tap on that exact draft.</p>'+
+  '<div class="row"><span class="tag">Hold draft</span><span class="tag warn">Send (your tap)</span></div></div>'+
+  '<p><button class="btn" data-go="launchpad">\u2190 Back to Launchpad</button></p>';
+}};
 SCREENS.finance=crudScreen({title:"Finance",key:"bills",sub:"Bills & watchlist — your own notebook copy. (The real money answers always come from the ledger on the PC — never from memory.)",fields:[["name","Bill name"],["amount","Amount"],["due","Due day"]],
   render:function(items){ return items.length?items.map(function(t,i){return '<div class="listrow"><div class="grow"><b>'+esc(t.name)+'</b><small>due day '+esc(t.due||"—")+'</small></div><b>'+esc(t.amount)+'</b><button class="btn small" data-del="'+i+'">Paid ✓</button></div>'}).join(""):'<div class="panel"><p class="small">No bills jotted down yet.</p></div>' },
   extra:function(items){ var tot=items.reduce(function(a,b){ var n=parseFloat(String(b.amount).replace(/[^0-9.]/g,"")); return a+(isNaN(n)?0:n) },0); return '<div class="panel"><h3>Watchlist</h3><p class="small">Jotted bills total: <b>'+tot.toFixed(2)+'</b> · Live coin prices are on the Crypto page.</p></div>' }});
-SCREENS.health=crudScreen({title:"Health",key:"health",sub:"Steps & sleep — a simple daily log, kept on this machine.",fields:[["steps","Steps today"],["sleep","Hours slept"],["note","Note"]],
-  render:function(items){ return items.length?items.slice(0,14).map(function(t,i){return '<div class="listrow"><div class="grow"><b>'+esc(t.steps||"—")+' steps · '+esc(t.sleep||"—")+' h sleep</b><small>'+esc(t.note||"")+'</small></div><button class="btn small" data-del="'+i+'">Remove</button></div>'}).join(""):'<div class="panel"><p class="small">No entries yet — log today above.</p></div>' },
-  extra:function(items){ if(!items.length)return ""; var s=items.reduce(function(a,b){return a+(parseFloat(b.sleep)||0)},0); return '<div class="panel"><p class="small">Average sleep over '+items.length+' logged nights: <b>'+(s/items.length).toFixed(1)+' h</b></p></div>' }});
+SCREENS.health={title:"Health",html:function(){
+  return head("Health","Plans Clanker makes with you — the week plan, the grocery list it needs, and a simple fitness plan. Made on the PC, from what you tell it.")+
+  '<div class="panel"><h3>Week plan</h3><p class="small">The week\'s meals, planned on the PC. The button in the app reads: \u201cMake weekly plan + grocery list\u201d — one tap builds both panels below.</p></div>'+
+  '<div class="panel"><h3>Grocery list</h3><p class="small">Built from the week plan — nothing on it that the plan doesn\'t use.</p></div>'+
+  '<div class="panel"><h3>Fitness plan</h3><p class="small">\u201cMake simple fitness plan\u201d — simple on purpose, sized to the person, kept on the PC.</p></div>'+
+  '<p><button class="btn" data-go="launchpad">\u2190 Back to Launchpad</button></p>';
+}};
 SCREENS.shopping=crudScreen({title:"Shopping",key:"shop",sub:"Lists & price watch — the list is real and kept here. Buying itself happens on the store\'s own page, with your say-so — a demo doesn\'t spend your money.",fields:[["item","What are you watching for?"],["price","Price you\'re waiting for"]],
   render:function(items){ return items.length?items.map(function(t,i){return '<div class="listrow"><div class="grow"><b>'+esc(t.item)+'</b><small>waiting for: '+esc(t.price||"any good price")+'</small></div><button class="btn small" data-del="'+i+'">Got it ✓</button></div>'}).join(""):'<div class="panel"><p class="small">The watch list is empty.</p></div>' }});
 
 /* ================= Crypto ================= */
 SCREENS.crypto={title:"Crypto",html:function(){
-  return head("Crypto","Market prices, live — and the hard rule stands: Clanker never holds seed phrases, never connects or signs a wallet, never moves money. Prices only.")+
-  '<div class="panel"><div id="cxlist"><p class="small">Asking the market…</p></div><p><button class="btn small" id="cxrefresh">↻ Refresh</button> <span class="tag" id="cxwhen"></span></p></div>'+
+  return head("Crypto","Wallet, market, trader AI and predictions — free public data only. Not financial advice.")+
+  '<div class="panel"><h3>My Wallet</h3><p class="small">The hard rule stands: Clanker never holds seed phrases, never connects or signs a wallet, never moves money. Balances are read-only, on the PC.</p></div>'+'<div class="panel"><h3>The Market</h3><div id="cxlist"><p class="small">Asking the market…</p></div><p><button class="btn small" id="cxrefresh">↻ Refresh</button> <span class="tag" id="cxwhen"></span></p></div>'+
+  '<div class="panel"><h3>Trader AI assistant</h3><p class="small">The trader assistant runs with the brain on the PC.</p></div>'+
+  '<div class="panel"><h3>Predictions</h3><p class="small">Labelled in the app as what they are: AI ESTIMATE — a projection, never a promise.</p></div>'+
   '<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
 },init:function(){
   function load(){
@@ -2110,10 +2141,10 @@ var SOURCES=[
  ["Market (Coinbase)","https://api.coinbase.com/v2/prices/BTC-CAD/spot","Crypto prices"],
  ["Leak lists (HIBP)","https://api.pwnedpasswords.com/range/5BAA6","Security — password checks"]
 ];
-SCREENS.files={title:"Files",html:function(){
-  var h=head("Files — Data Sources","Where things live, and whether each wire is answering right now. Checked live when this page opened.");
+SCREENS.files={title:"Data Sources, Channels & Memory",html:function(){
+  var h=head("Data Sources, Channels & Memory","Where things live, and whether each wire is answering right now. Checked live when this page opened.");
   h+='<div class="panel"><div id="srclist">'+SOURCES.map(function(s,i){return '<div class="listrow"><div class="grow"><b>'+esc(s[0])+'</b><small>feeds: '+esc(s[2])+'</small></div><span class="tag warn" id="src'+i+'">checking…</span></div>'}).join("")+'</div></div>';
-  h+='<div class="panel"><h3>On the PC</h3><p class="small">Projects live on the F: drive — F:\\OpenClanker, F:\\BackgroundBucks, F:\\Tools. Keys and logins live in the vault; only their labels live in the registry. Nothing of Jef\'s sits in this demo.</p></div>';
+  h+='<div class="panel"><h3>Messaging Channels</h3><p class="small">Channel sign-ins (bot token / app token) are set up on the PC and kept in the vault — never in a page, never in a file.</p></div>'+'<div class="panel"><h3>Memory</h3><p class="small">Memory Backend · Search Memory · Index Folder · Store Text — Clanker\'s memory lives on the PC, indexed from the folders you name.</p></div>'+'<div class="panel"><h3>On the PC</h3><p class="small">Projects live on the F: drive — F:\\OpenClanker, F:\\BackgroundBucks, F:\\Tools. Keys and logins live in the vault; only their labels live in the registry. Nothing of Jef\'s sits in this demo.</p></div>';
   h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
   return h;
 },init:function(){
@@ -2123,23 +2154,29 @@ SCREENS.files={title:"Files",html:function(){
 }};
 
 /* ================= Audit / Logs ================= */
-SCREENS.logs={title:"Audit",html:function(){
+SCREENS.logs={title:"Logs",html:function(){
+  return head("Logs","Recent activity — chat events, model switches, tool calls, and system messages from this session.")+
+  '<div class="panel"><div class="row"><button class="chip" data-lf="all">All</button><button class="chip" data-lf="errors">Errors</button><button class="chip" data-lf="info">Info</button><span style="flex:1"></span><button class="btn small" id="logclear">Clear the log</button></div>'+
+  '<div id="loglist" style="margin-top:10px"></div></div>'+
+  '<p><button class="btn" data-go="launchpad">\u2190 Back to Launchpad</button></p>';
+},init:function(){
   var L=store("log")||[];
-  return head("Audit — Logs & Checks","This demo\'s own activity log. Everything you\'ve done in here, in order — the same habit the real Clanker keeps.")+
-  '<div class="panel">'+(L.length?L.map(function(e){return '<div class="listrow"><span class="tag">'+esc(e.t)+'</span><div class="grow"><b>'+esc(e.what)+'</b></div></div>'}).join(""):'<p class="small">Nothing logged yet — go play something.</p>')+
-  '<p><button class="btn small" id="logclear">Clear the log</button></p></div>'+
-  '<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
-},init:function(){ var b=$("#logclear"); if(b)b.addEventListener("click",function(){ store("log",[]); show("logs") }) }};
+  function render(f){
+    var rows=L.filter(function(e){ var bad=/error|fail|didn\'t|won\'t|blocked/i.test(e.what); return f==="all"||(f==="errors"?bad:!bad) });
+    $("#loglist").innerHTML=rows.length?rows.map(function(e){return '<div class="listrow"><span class="tag">'+esc(e.t)+'</span><div class="grow"><b>'+esc(e.what)+'</b></div></div>'}).join(""):'<p class="small">No entries in this view.</p>';
+  }
+  render("all");
+  $$("[data-lf]").forEach(function(b){ b.addEventListener("click",function(){ render(b.getAttribute("data-lf")) }) });
+  var b=$("#logclear"); if(b)b.addEventListener("click",function(){ store("log",[]); show("logs") });
+}};
 
 /* ================= Learn / Guides ================= */
-SCREENS.learn={title:"Guides",html:function(){
-  return head("Guides & Education","Plain words, real steps.")+
-  '<div class="grid g2">'+
-  '<div class="panel"><h3>What\'s an API?</h3><p>An API is a door a service leaves open on purpose. Instead of a person clicking around a website, a program knocks on the door with a key, asks a tidy question — "what\'s the score?" — and gets a tidy answer back. Every live thing in this demo comes through a door like that: the TV wire, the sports wire, the weather wire.</p></div>'+
-  '<div class="panel"><h3>Getting a free key, in steps</h3><p>1. Go to the service\'s own site and make the free account.<br>2. Find "API keys" in its settings and create one.<br>3. Copy the whole key — every character.<br>4. In Clanker: Settings → Data Sources → paste it in. It lands in the vault, never in a file.<br>5. Clanker tests it live and tells you if it works — before anything depends on it.</p></div>'+
-  '<div class="panel"><h3>Why local first?</h3><p>Clanker\'s brain runs on the PC in the house. What you say to it stays in the house. The cloud doors above are only for things that live outside — scores, weather, TV — never for your words.</p></div>'+
-  '<div class="panel"><h3>Courses</h3><p class="small">Guided lessons ride the same rails: a topic, plain steps, and Clanker checking your answers as you go. The full course shelf lives in the PC app; the guides above are the working sample.</p></div>'+
-  '</div><p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+SCREENS.learn={title:"Learn",html:function(){
+  return head("Learn","Clanker teaches, keeps what it taught, and quizzes from exactly that — nothing else.")+
+  '<div class="panel"><h3>Clank-It — one memory, every brain</h3><p>The memory switch sits in the sidebar footer — flip it to Paused and nothing new is kept. In Chat, every message has a Clank-It marker; a wipe is permanent and asks first.</p></div>'+
+  '<div class="panel"><h3>Study plan</h3><p class="small">A topic becomes a plan on the PC: plain steps, in order, at your pace. The plan is built by the brain on the machine — this page is where it lands in the app.</p></div>'+
+  '<div class="panel"><h3>Quiz — (from what was taught)</h3><p class="small">Questions come only from the study plan above — if it wasn\'t taught, it isn\'t asked.</p></div>'+
+  '<p><button class="btn" data-go="launchpad">\u2190 Back to Launchpad</button></p>';
 }};
 
 /* ================= Research ================= */
@@ -2154,18 +2191,26 @@ SCREENS.research={title:"Research",html:function(){
    ["CUA / computer-use agents","BANK IT — the pattern feeds Clanker's own hands-free work"]
   ];
   return head("Research","Checked reports & verdicts — every lead gets the full treatment: what it is, how it rebuilds, what\'s takeable.")+
-  '<div class="panel">'+rows.map(function(r){return '<div class="listrow"><div class="grow"><b>'+esc(r[0])+'</b><small>'+esc(r[1])+'</small></div></div>'}).join("")+
+  '<div class="panel"><h3>Record a finding</h3><div class="row"><input type="text" id="findin" placeholder="A finding — with its source" style="flex:1;min-width:200px"><button class="btn primary" id="findgo">Record it</button></div><div id="findlist" style="margin-top:10px"></div><p class="small">Findings are kept only when the source resolves — \u201cVerified (source must resolve)\u201d is the rule. Deep research itself runs in Chat.</p><p><button class="chip" data-go="chat">Deep research in Chat \u2192</button></p></div>'+'<div class="panel"><h3>Findings on record</h3>'+rows.map(function(r){return '<div class="listrow"><div class="grow"><b>'+esc(r[0])+'</b><small>'+esc(r[1])+'</small></div></div>'}).join("")+
   '<p class="small">Full reports live on the PC. Verdicts only ever say free or "paid — excluded"; prices are never shown.</p></div>'+
   '<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+},init:function(){
+  function renderF(){ var F=store("findings")||[]; var el=$("#findlist"); if(el)el.innerHTML=F.map(function(f,i){return '<div class="listrow"><div class="grow"><b>'+esc(f)+'</b><small>recorded in this demo — source check runs on the PC</small></div><button class="btn small" data-fdel="'+i+'">Remove</button></div>'}).join(""); $$("[data-fdel]").forEach(function(b){ b.addEventListener("click",function(){ var F=store("findings")||[]; F.splice(+b.getAttribute("data-fdel"),1); store("findings",F); renderF() }) }) }
+  renderF();
+  var g=$("#findgo"); if(g)g.addEventListener("click",function(){ var v=($("#findin").value||"").trim(); if(!v)return; var F=store("findings")||[]; F.unshift(v); store("findings",F); logAct("Finding recorded"); renderF() });
 }};
 
 /* ================= AI / Agents ================= */
-SCREENS.agents={title:"AI",html:function(){
+SCREENS.agents={title:"Agents",html:function(){
   var rows=[["Muse","Coordination & verification — checks the work against the real thing"],["ChatGPT","Research track"],["Freebuff","Hands on the PC — runs the job sheets"],["Devin","Software development (when he's up)"],["Codex","The model lane — paused"],["Clanker himself","The local brain on the PC — dan-qwen today, challengers by gate only"]];
-  return head("AI — Clanker's helpers","Who does what. One at a time on the machine, always.")+
-  '<div class="panel">'+rows.map(function(r){return '<div class="listrow"><div class="grow"><b>'+esc(r[0])+'</b><small>'+esc(r[1])+'</small></div></div>'}).join("")+
+  var tabs=["Interact","Overview","Data Sources","Messaging Channels","Tasks","Memory","Learning","Logs"];
+  return head("Agents","Clanker's agents — each one with its own tools, channels, tasks and memory, set up on the PC.")+
+  '<div class="panel"><div class="row">'+tabs.map(function(t){return '<span class="chip">'+t+'</span>'}).join("")+'</div>'+
+  '<p class="small" style="margin-top:8px">Those are the tabs every agent carries in the app. What an agent is allowed to call is set per agent — an empty selection makes a chat-only agent.</p></div>'+
+  '<div class="panel"><h3>Overview</h3>'+rows.map(function(r){return '<div class="listrow"><div class="grow"><b>'+esc(r[0])+'</b><small>'+esc(r[1])+'</small></div></div>'}).join("")+
   '<p><button class="btn primary" data-go="chat">Talk to Clanker</button></p></div>'+
-  '<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+  '<div class="panel"><h3>New Agent — Choose Template</h3><p class="small">Start from scratch: pick your own tools, schedule, and behavior — or start from a template and replace the bracketed text with your own values. Agents are created on the PC, where their tools live.</p></div>'+
+  '<p><button class="btn" data-go="launchpad">\u2190 Back to Launchpad</button></p>';
 }};
 
 /* ================= OS / Browsers ================= */
@@ -2190,9 +2235,9 @@ SCREENS.browsers={title:"Browsers",html:function(){
 
 /* ================= Record — Apps (real screen recording) ================= */
 SCREENS.apprecord={title:"Record — Apps",html:function(){
-  return head("Record — Apps","Screen recordings & sessions — and this one really records: your browser will ask which screen or window to share, and the recording lands here.")+
-  '<div class="panel"><div class="row"><button class="btn primary" id="srstart">● Start recording</button><button class="btn" id="srstop" disabled>■ Stop</button><span class="tag" id="srst">ready</span></div>'+
-  '<div id="srout" style="margin-top:12px"></div></div>'+
+  return head("Record — Apps","App screen recordings and sessions.")+
+  '<div class="panel"><h3>Capture</h3><p class="small">This one really records: your browser will ask which screen or window to share.</p><div class="row"><button class="btn primary" id="srstart">● Start recording</button><button class="btn" id="srstop" disabled>■ Stop</button><span class="tag" id="srst">ready</span></div>'+
+  '</div><div class="panel"><h3>App recordings</h3><p class="small">No app recordings yet — sessions land here as they\'re captured.</p><div id="srout" style="margin-top:12px"></div></div>'+
   '<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
 },init:function(){
   var st=$("#srst"), rec=null, chunks=[], stream=null;
@@ -2217,11 +2262,11 @@ SCREENS.apprecord={title:"Record — Apps",html:function(){
 
 /* ================= Settings ================= */
 SCREENS.settings={title:"Settings",html:function(){
-  return head("Settings","The demo's own settings — they save on this machine and they take effect.")+
+  return head("Settings","App preferences — appearance, model defaults, keyboard shortcuts, and data management.")+
   '<div class="panel"><h3>Your name</h3><div class="row"><input type="text" id="setname" placeholder="What should Clanker call you?" value="'+esc(store("profilename")||"")+'"><button class="btn" id="setnamego">Save</button><span class="tag" id="setnamest"></span></div></div>'+
-  '<div class="panel"><h3>Motion</h3><div class="row"><button class="btn" id="motionbtn">Pause the background video</button><span class="small">For anyone who\'d rather the room sat still.</span></div></div>'+
-  '<div class="panel"><h3>Demo data</h3><p class="small">Tasks, bills, health entries, the notepad and the activity log live in this browser. Clear them here.</p><button class="btn" id="wipebtn">Clear demo data</button> <span class="tag" id="wipest"></span></div>'+
-  '<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+  '<div class="panel"><h3>Appearance</h3><div class="row"><button class="btn" id="motionbtn">Pause the background video</button><span class="small">For anyone who\'d rather the room sat still.</span></div></div>'+
+  '<div class="panel"><h3>Data management</h3><p class="small">Tasks, bills, health entries, the notepad and the activity log live in this browser. Clear them here.</p><button class="btn" id="wipebtn">Clear demo data</button> <span class="tag" id="wipest"></span></div>'+
+  '<div class="panel"><h3>Model defaults</h3><p class="small">The default brain is set on the PC (dan-qwen today; challengers only by gate). A web page doesn\'t pick the machine\'s model.</p></div>'+'<div class="panel"><h3>Keyboard shortcuts</h3><p class="small">Shortcuts are the app\'s own, set on the PC.</p></div>'+'<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
 },init:function(){
   $("#setnamego").addEventListener("click",function(){ store("profilename",$("#setname").value.trim()); $("#setnamest").textContent="saved ✓"; logAct("Name saved in settings") });
   $("#motionbtn").addEventListener("click",function(){ var v=$("#bgvid"); if(v.paused){ v.play(); this.textContent="Pause the background video" } else { v.pause(); this.textContent="Play the background video" } });
@@ -2246,7 +2291,13 @@ SCREENS.games={title:"Games",html:function(){
   $("#gget").addEventListener("click",function(){ say("GET &amp; PLAY is the panel below — wishlist, watch feed, install prompts.") });
   $("#gwatch").addEventListener("click",function(){ say("WATCH is the panel below — Twitch categories and streamers, in the app.") });
 }};
-SCREENS.gamerecord=pcOnly("Record — Games","Gameplay clips and sessions, recorded while you play and kept with the game.","It records the PC's screen during play — a web page can't sit inside your game.");
+SCREENS.gamerecord={title:"Record — Games",html:function(){
+  return head("Record — Games","Replay buffer, clips and sessions — local only, nothing uploads.")+
+  '<div class="panel"><h3>Replay buffer</h3><p class="small">The buffer runs while you play, on the PC — the last stretch is always there to keep. A web page can\'t sit inside your game, so the buffer is the app\'s, on the machine.</p></div>'+
+  '<div class="panel"><h3>Clip library</h3><p class="small">Clips and sessions land here, kept with the game. Nothing recorded yet in this demo — Record — Apps (on the Launchpad) does record a screen you share, in the browser.</p>'+
+  '<p><button class="btn" data-go="apprecord">Record — Apps</button></p></div>'+
+  '<p><button class="btn" data-go="launchpad">\u2190 Back to Launchpad</button></p>';
+}};
 SCREENS.mods={title:"Game Mode & Mod Studio",html:function(){
   return head("Game Mode & Mod Studio","Per-game modding readiness, the GameHub surface, hands-free setup, Zero-Drop Game Mode and the Mod Studio — the app's own page, panel for panel.")+
   '<div class="panel"><h3>Per-game modding readiness</h3><p class="small">For each game: is it ready to mod, and what fits this PC\'s budget — suggestions sized to the machine, never a list that would choke it. Readiness is computed on the PC against the real install folders; this demo carries the panel, not the PC.</p></div>'+
@@ -2271,10 +2322,133 @@ SCREENS.mods={title:"Game Mode & Mod Studio",html:function(){
   });
   $("#mod-scan").addEventListener("click",function(){ $("#mod-out").innerHTML='<p class="small">Scanning a folder on the PC is the app\'s job — a web page can\'t read C:\\ paths. In the app this returns the mod list, the load order and the conflicts.</p>' });
 }};
-SCREENS.rooms=pcOnly("Smart Home","Lights, heat and cameras around the house, run from one place.","It talks to the house's own hub on the home network — a page on the internet isn't on that network and shouldn't be.");
-SCREENS.social=pcOnly("Social","Your feeds, Messenger, and your posts — written in your voice, at human pace, never in bulk.","Posting means signing in as you — your logins never go into a web page, full stop.");
-SCREENS.onion=pcOnly("Onion","The private side — Tor routes and .onion services, opened in Tor and nowhere else.","A normal web page can't route through Tor; that only happens in the Tor browser on the PC.");
-SCREENS.desktop=pcOnly("Remote Desktop","Other screens, driven from here — the laptop, the spare box, whatever's on the network.","Driving another machine's screen needs the PC's own tools and your network.");
+SCREENS.rooms={title:"Rooms",html:function(){
+  return head("Rooms","Group rooms and their threads — the household's conversations with Clanker in the room.")+
+  '<div class="panel"><h3>Rooms</h3><p class="small">No rooms yet — create one above (in the app). A room holds its own thread; messages can be promoted to tasks (\u2192 task).</p></div>'+
+  '<div class="panel"><h3>Thread</h3><p class="small">No messages yet — say hi. Replies nest under the message they answer; No replies yet. is the honest empty state, same as the app.</p>'+
+  '<p><span class="tag warn">RUNS ON THE PC</span></p><p class="small">Rooms live with the app on the machine — a web page isn\'t holding the household\'s threads.</p></div>'+
+  '<p><button class="btn" data-go="launchpad">\u2190 Back to Launchpad</button></p>';
+}};
+SCREENS.social={title:"Social",html:function(){
+  return head("Social","Feeds, messages and accounts in one place — reading only, from your own signed-in sessions.")+
+  '<div class="panel"><h3>Accounts</h3><p class="small">Nothing connected yet — enable services in Settings \u2192 Social, or open one below and sign in yourself.</p></div>'+
+  '<div class="panel"><h3>Available</h3><p class="small">The services Clanker can read from your own sessions, at human pace — never bulk, never bot-shaped.</p></div>'+
+  '<div class="panel"><h3>Feeds</h3><p class="small">Reading happens on the PC, from the sessions signed in there — a web page never holds your logins, full stop.</p></div>'+
+  '<div class="panel"><h3>Messenger notifications</h3><p class="small">New-message word from Messenger lands here in the app.</p></div>'+
+  '<div class="panel"><h3>Your latest posts</h3><p class="small">No posts yet — posts you publish show up here once the session reader picks them up.</p></div>'+
+  '<p><button class="btn" data-go="launchpad">\u2190 Back to Launchpad</button></p>';
+}};
+SCREENS.onion={title:"Onion",html:function(){
+  return head("Onion","Tor routes and .onion services — opened through the client on this PC, and nowhere else.")+
+  '<div class="panel"><h3>Networks this PC can reach</h3><p class="small">The client starts from the backend on demand (\u201cStart client (backend on demand)\u201d). A normal web page can\'t route through Tor — that only happens in the Tor browser / client on the PC.</p></div>'+
+  '<div class="panel"><h3>Local history — stays on this machine</h3><p class="small">What was opened is kept locally, on this machine only — the app\'s own words for it, and the rule.</p></div>'+
+  '<p><button class="btn" data-go="launchpad">\u2190 Back to Launchpad</button></p>';
+}};
+SCREENS.desktop={title:"Desktop",html:function(){
+  return head("Desktop","Clanker's desktop — every installed app in one grid, launched from here.")+
+  '<div class="panel"><h3>Apps</h3><p class="small">In the app this grid is filled by scanning the registry, filesystem, and Start Menu on the PC. A web page can\'t scan or launch the PC\'s programs — the demo\'s installed-apps shelf sits on the Launchpad.</p>'+
+  '<p><button class="btn primary" data-go="launchpad">Open the Launchpad apps shelf</button></p></div>'+
+  '<p><button class="btn" data-go="launchpad">\u2190 Back to Launchpad</button></p>';
+}};
+
+/* ============ Screens mirrored from the app's own pages (audit pass) ============
+   Each carries his page's title, subtitle and panel names/order. Where the
+   feature runs on the PC, the panel says so in his structure — nothing here
+   invents a section name his page doesn't have. */
+function mirrorScreen(title,sub,panels){
+  return { title:title, html:function(){
+    var h=head(title,sub);
+    panels.forEach(function(pn){ h+='<div class="panel"><h3>'+pn[0]+'</h3><p class="small">'+pn[1]+'</p></div>' });
+    h+='<p><button class="btn" data-go="launchpad">\u2190 Back to Launchpad</button></p>';
+    return h;
+  }};
+}
+SCREENS.datasources=SCREENS.files;
+SCREENS.family=mirrorScreen("Family Tree","local only · living people private · dossiers are living pages",[
+ ["Dossier","Pick a person to open their dossier. Summary — written from the records below. No one yet — add a person or import a GEDCOM (in the app, on the PC, where the tree lives)."],
+ ["Timeline","No dated records yet — gaps stay visible as gaps."],
+ ["Pictures & media","The person's pictures and media, attached to the dossier."],
+ ["Documents","The person's documents, attached to the dossier."],
+ ["Sources","No sources recorded — every fact here is lead-grade until one is attached. PROVEN and LEAD are kept apart, always."],
+ ["Leads to check","Leads wait here until a source promotes them."]]);
+SCREENS.canada=mirrorScreen("Canada","Canadian sources, built in — Statistics Canada, Environment Canada, Library and Archives Canada, Nova Scotia Archives.",[
+ ["Ask Canada","Ask against the Canadian sources on the PC — the answer comes from the records, not from memory."],
+ ["Home Ground — 2021 Census","The home-ground census picture, from Statistics Canada's free WDS."],
+ ["Environment Canada — alerts","Weather alerts for home ground. Alert content is never altered — it runs exactly as Environment Canada issues it."],
+ ["StatCan release calendar","No releases tracked. (In the app, the calendar fills from StatCan's release schedule.)"]]);
+SCREENS.records=mirrorScreen("Records","Collections of records — kept on the PC, scanned from the project.",[
+ ["Collections","Record collections live here, one shelf per kind."],
+ ["All records","Every record across the collections."],
+ ["Scan project","Scan project — the app walks the project and files what it finds as records."]]);
+SCREENS.archives=mirrorScreen("Archives","7-Zip engine · parity backups · disc images — all local",[
+ ["Create / inspect archive","Archives are made and inspected locally, with the 7-Zip engine."],
+ ["Parity backup","Parity backups keep the archives repairable."],
+ ["Disc images","No disc images found. (On the PC, the scan looks where you point it — F:\\ by default.)"]]);
+SCREENS.modes=mirrorScreen("Modes","Fifteen modes, full-auto switching — every rule rides with its mode, and a build that lands modeless is unfinished.",[
+ ["The modes","Default (Presence) · GAME · MEDIA · CREATE-PICS · CREATE-VIDS · CREATE-3D · PROJECT · MINING · INVESTMENT · APP BUILD · CODE · SALES · SEARCH · MEMORY · MODS. The thinking layer runs in its set order: Presence \u2192 Away sense \u2192 NOTICE \u2192 Memory Mode \u2192 Brain routing \u2192 Verifier \u2192 Second brain."],
+ ["Owner tier override","Owner tier override: the owner's word outranks a mode's defaults, and the override is what's kept."],
+ ["Mode events","no mode events yet — switches and flags land here as they happen. Nothing worth flagging."]]);
+SCREENS.grab=mirrorScreen("Grab","Downloads, watched by Clanker — what a link becomes is checked before it lands.",[
+ ["Active","Downloads in flight show here, with their state."],
+ ["Recent jobs","Finished and failed grabs, in order."],
+ ["Downloaded files","What landed, where it landed — downloads through Clanker's browser arrive on Clanker's side, hash-checked."]]);
+SCREENS.phones=mirrorScreen("Phones","Your phones and the small trackers that ride along.",[
+ ["Your phones","The phones Clanker knows — the paired handset is the one that matters."],
+ ["Item trackers","Trackers and where they last showed."],
+ ["Phone states","Charge, reachability, state — read on the PC side."],
+ ["Battery reminders","Battery reminders land before a phone dies, not after."]]);
+SCREENS.librarian=mirrorScreen("Librarian","The library, indexed — roots you name, searched from one place.",[
+ ["Indexed roots","none — add folders to index. Index (with embeddings) or Index (metadata only) — your pick per root."],
+ ["Search","No hits. Index some roots first, or try a kind chip."]]);
+SCREENS.remaster=mirrorScreen("Job REMASTER","Disassemble \u2192 reassemble \u2192 rebrand. Mechanics and methods in; names, brands, art and proprietary code out. Rebuild must run clean with zero original-name hits.",[
+ ["Step by step","Take it apart piece by piece, rebuild it working, then rebrand: takeable is mechanics, methods, open-source code and open-licence data; names, brands, art and characters stay behind. A rebrand needs a mapping — the full run auto-maps discovered brand candidates to the new brand."]]);
+SCREENS.apicat=mirrorScreen("API Catalogue","Pre-set free APIs per mode — no-key rows live now, key rows wait on your sign-in. Rows are leads until verified on first use.",[
+ ["Rows by mode","Modes: default · search · media · game · investment · create-vids · memory. Canadian rows (StatsCan WDS, EnvCan) are already integrated — shown as reference. RapidAPI/marketplace rows excluded (paid)."],
+ ["What's an API?","An API is a door a service leaves open on purpose: a program knocks with a key, asks a tidy question, and gets a tidy answer back. Every live thing in this demo comes through a door like that."]]);
+SCREENS.musictrainer=mirrorScreen("Music trainer","Ear training, in steps — hear it, name it, check it.",[
+ ["Exercises","Note and interval exercises, one at a time. Restart exercise — the trainer keeps the streak on the PC."]]);
+SCREENS.documents=mirrorScreen("Documents","The document shelf — what Clanker has written, read and kept, on the PC.",[
+ ["Documents","Documents live with the projects on the PC (F: drive). A web page doesn't hold them — this page is the shelf they'd sit on."]]);
+SCREENS.audio=mirrorScreen("Job Audio","Mics, speakers, headsets and home theatre — all local, nothing leaves the PC.",[
+ ["Inputs","Microphones and line-ins the PC can hear, with the monitor staying local."],
+ ["Outputs","Speakers, headsets and the home theatre — and which one Clanker's voice uses."],
+ ["Presets","The offline voice presets — George LIGHT is the locked voice; presets never leave the machine."]]);
+SCREENS.apps=mirrorScreen("Apps","Installed apps, grouped — scanned from the registry, filesystem, and Start Menu.",[
+ ["All","Every installed app, grouped the way the app groups them. The scan runs on the PC; the demo's installed shelf is on the Launchpad."]]);
+SCREENS.getstarted=mirrorScreen("Get Started","Private AI that runs on your hardware. Chat, tools, agents, and energy profiling — no cloud required.",[
+ ["Desktop App","Your local AI is ready. Everything runs on your device — no data leaves your machine."],
+ ["System Requirements","Install floor: 8 GB RAM · 4-core CPU · Vulkan-capable graphics. Below the LOW line (\u226416 GB RAM or \u22648 GB VRAM) only the 1.7B brain is offered. Platforms: macOS (Apple Silicon) · macOS (Intel) · Windows (64-bit) · Linux (DEB) · Linux (RPM)."]]);
+SCREENS.whatsnew=mirrorScreen("What's New","Recent OpenClanker changes, newest first.",[
+ ["Changes","The newest changes land here as they ship — in the app, straight from the build."]]);
+SCREENS.wake={title:"Wake Screen",html:function(){
+  return head("Wake Screen","The screen Clanker wakes through — the demo boots through these same checks.")+
+  '<div class="panel"><h3>C L A N K E R</h3><p><span class="tag warn">LOADING — NOTHING LAUNCHES UNTIL EVERYTHING IS READY</span></p>'+
+  '<div class="listrow"><div class="grow"><b>Systems</b></div><span class="tag ok">\u2713</span></div>'+
+  '<div class="listrow"><div class="grow"><b>Apps</b><small>Deep scan: indexing apps, sites &amp; accounts\u2026</small></div><span class="tag ok">\u2713</span></div>'+
+  '<div class="listrow"><div class="grow"><b>Picture</b></div><span class="tag ok">\u2713</span></div>'+
+  '<div class="listrow"><div class="grow"><b>Voice</b></div><span class="tag ok">\u2713</span></div>'+
+  '<div class="listrow"><div class="grow"><b>Greeting</b></div><span class="tag ok">\u2713</span></div></div>'+
+  '<p><button class="btn" data-go="launchpad">\u2190 Back to Launchpad</button></p>';
+}};
+SCREENS.utilities={title:"Utilities",html:function(){
+  return head("Utilities","Local toolbox — hashing, encoding, text stats, JSON, UUID, passwords, timestamps. Everything runs on this machine.")+
+  '<div class="panel"><h3>Toolbox</h3>'+
+  '<textarea id="utin" placeholder="Type or paste text\u2026" style="min-height:80px"></textarea>'+
+  '<div class="row" style="margin-top:8px"><button class="btn small" id="ut-hash">SHA-256 hash</button><button class="btn small" id="ut-b64e">Base64 \u2192</button><button class="btn small" id="ut-b64d">\u2190 Base64</button><button class="btn small" id="ut-uuid">New UUID</button><button class="btn small" id="ut-ts">Timestamp now</button><button class="btn small" id="ut-stats">Text stats</button></div>'+
+  '<pre id="utout" style="white-space:pre-wrap;background:rgba(3,8,14,.85);border:1px solid var(--line-soft);border-radius:10px;padding:12px;min-height:60px;margin-top:10px;font-size:13px"></pre></div>'+
+  '<div class="panel"><h3>Answer (extractive)</h3><p class="small">Nothing yet this session. Notes live in Records (kind \'note\' collections). PDF text extraction needs the optional pdfplumber extra — not in the base install.</p></div>'+
+  '<div class="panel"><h3>Voice actions</h3><p class="small">Say the phrase to run the action. Destructive API calls are guarded — they need a confirmed trigger.</p></div>'+
+  '<p><button class="btn" data-go="launchpad">\u2190 Back to Launchpad</button></p>';
+},init:function(){
+  var out=$("#utout"), inp=$("#utin");
+  function show(t){ out.textContent=t }
+  $("#ut-hash").addEventListener("click",function(){ var v=inp.value||""; if(crypto&&crypto.subtle){ crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)).then(function(b){ show([].map.call(new Uint8Array(b),function(x){return ("0"+x.toString(16)).slice(-2)}).join("")) }) } else show("This browser has no crypto toolbox.") });
+  $("#ut-b64e").addEventListener("click",function(){ try{ show(btoa(unescape(encodeURIComponent(inp.value||"")))) }catch(e){ show("Could not encode that.") } });
+  $("#ut-b64d").addEventListener("click",function(){ try{ show(decodeURIComponent(escape(atob((inp.value||"").trim())))) }catch(e){ show("That is not valid Base64.") } });
+  $("#ut-uuid").addEventListener("click",function(){ show((crypto&&crypto.randomUUID)?crypto.randomUUID():"This browser can't mint UUIDs.") });
+  $("#ut-ts").addEventListener("click",function(){ var d=new Date(); show(d.toISOString()+"\n"+Math.floor(d.getTime()/1000)+" (unix)") });
+  $("#ut-stats").addEventListener("click",function(){ var v=inp.value||""; show("Characters: "+v.length+"\nWords: "+(v.trim()?v.trim().split(/\s+/).length:0)+"\nLines: "+(v?v.split("\n").length:0)) });
+}};
 </script>
 <script>
 "use strict";
