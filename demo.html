@@ -269,7 +269,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-1700";
+var CK_BUILD="v20261206-1745";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -296,6 +296,7 @@ function closeWeb(){ $("#webov").style.display="none"; $("#webframe").src="about
 document.addEventListener("click",function(e){
   var a=e.target&&e.target.closest?e.target.closest("a"):null; if(!a)return;
   if(a.id==="webout")return;
+  if(a.hasAttribute("data-ext"))return;
   var href=a.getAttribute("href")||"";
   if(!/^https?:\/\//i.test(href))return;
   if(a.hasAttribute("download"))return;
@@ -411,7 +412,7 @@ function parseM3U(t){
   }
   return out;
 }
-var EXTRA_CHANNELS=[{"name": "50 Cent Action (720p)", "group": "Movies;Series", "logo": "https://provider-static.plex.tv/epg/cms/production/bcfb9977-809f-49ae-acc7-430f2c6ffb26/50CentAction_Logo_1500x1000_DarkBG_-_Chris_Connors.png", "url": "https://jmp2.uk/plu-68487fb3f212bedacf5a53e3.m3u8", "tvg": "50CentAction.us@SD"},{"name": "80s Rewind", "group": "Movies", "logo": "https://i.imgur.com/nkEeYfI.png", "url": "https://jmp2.uk/plu-5ca525b650be2571e3943c63.m3u8", "tvg": "80sRewind.us@SD"},{"name": "Absolute Reality by WE TV (1080p)", "group": "Entertainment", "logo": "https://i.imgur.com/Gtwk8ic.png", "url": "https://amc-absolutereality-1-us.plex.wurl.tv/playlist.m3u8", "tvg": "AbsoluteRealitybyWETV.us@SD"},{"name": "All Weddings WE tv (1080p)", "group": "Series", "logo": "https://i.imgur.com/OjLCew5.png", "url": "https://amc-allweddings-1-us.xumo.wurl.tv/playlist.m3u8", "tvg": "AllWeddingsWEtv.us@SD"},{"name": "AMC Thrillers (1080p)", "group": "Movies", "logo": "https://i.imgur.com/EVD0aIt.png", "url": "https://amc-rushbyamc-1-us.vizio.wurl.tv/playlist.m3u8", "tvg": "AMCThrillers.us@SD"},{"name": "beIN SPORTS XTRA (1080p)", "group": "Sports", "logo": "https://i.ibb.co/HT49GPmB/XTRA-2.png", "url": "https://bein-xtra-bein.amagi.tv/playlist.m3u8", "tvg": "beINSPORTSXTRA.us@SD"},{"name": "Bounce XL (1080p)", "group": "Entertainment", "logo": "https://i.imgur.com/GzxgSkc.png", "url": "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01438-ewscrippscompan-bouncexl-tablo/playlist.m3u8", "tvg": "BounceXL.us@SD"},{"name": "Buzzr (1080p)", "group": "Entertainment", "logo": "https://static.wikia.nocookie.net/logopedia/images/1/12/0mk7F5ao.png/revision/latest/scale-to-width-down/512", "url": "http://23.237.104.106:8080/USA_BUZZR/index.m3u8", "tvg": "Buzzr.us@SD"},{"name": "CBS Sports Golazo Network (720p)", "group": "Sports", "logo": "https://i.imgur.com/eMjutHS.png", "url": "https://dai.google.com/linear/hls/event/7f3Wv6f7QEKfQna22jHqLQ/master.m3u8", "tvg": "CBSSportsGolazoNetwork.us@SD"},{"name": "CBS Sports HQ (720p)", "group": "Sports", "logo": "https://i.imgur.com/q8BENJg.png", "url": "https://jmp2.uk/plu-5e9f2c05172a0f0007db4786.m3u8", "tvg": "CBSSportsHQ.us@SD"},{"name": "Charge! (1080p)", "group": "Movies", "logo": "https://static.wikia.nocookie.net/logopedia/images/0/09/Charge!_network_logo.png/revision/latest/scale-to-width-down/512/", "url": "https://fast-channels.sinclairstoryline.com/CHARGE/index.m3u8", "tvg": "Charge.us@SD"},{"name": "Comet (1080p)", "group": "Entertainment", "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/Comet_logo.svg/960px-Comet_logo.svg.png", "url": "https://fast-channels.sinclairstoryline.com/COMET/index.m3u8", "tvg": "Comet.us@SD"},{"name": "Fubo Sports Network (1080p)", "group": "Sports", "logo": "https://i.imgur.com/qFNRJLb.png", "url": "https://dnf08l6u6uxnz.cloudfront.net/master.m3u8", "tvg": "FuboSportsNetwork.us@SD"},{"name": "Game Show Central (1080p)", "group": "Entertainment", "logo": "https://i.imgur.com/Uuc5h1s.png", "url": "https://d56be438.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/Vml6aW9fR2FtZVNob3dDZW50cmFsX0hMUw/playlist.m3u8", "tvg": "GameShowCentral.us@SD"},{"name": "Game Show Network (720p) [Not 24/7]", "group": "Entertainment", "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Game_Show_Network_2018.svg/960px-Game_Show_Network_2018.svg.png", "url": "https://a-cdn.klowdtv.com/live2/gsn_720p/playlist.m3u8", "tvg": "GameShowNetwork.us@East"},{"name": "Great Entertainment Television (720p)", "group": "Entertainment", "logo": "https://upload.wikimedia.org/wikipedia/commons/f/fb/Get_TV_2023.png", "url": "https://a-cdn.klowdtv.com/live2/greattv_720p/playlist.m3u8", "tvg": "GreatEntertainmentTelevision.us@SD"},{"name": "Grit Xtra (1080p)", "group": "Entertainment", "logo": "https://provider-static.plex.tv/epg/cms/production/dbbb9bca-0b08-43b5-a0e7-715df9a6dbfd/_ChannelLogo_1500x1000.png", "url": "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01438-ewscrippscompan-gritxtra-tablo/playlist.m3u8", "tvg": "GritXtra.us@SD"},{"name": "Hallmark Movies & More (1080p)", "group": "Movies", "logo": "https://provider-static.plex.tv/epg/cms/production/29af70d1-d3ba-4a16-bc4d-bd99e7e7def4/hallmark-movies-and-more_color.png", "url": "https://dbrb49pjoymg4.cloudfront.net/v1/master/3fec3e5cac39a52b2132f9c66c83dae043dc17d4/prod_default_xumo-ams-aws/master.m3u8?ads.xumo_channelId=99991709", "tvg": "HallmarkMoviesMore.us@SD"},{"name": "Heartland (720p)", "group": "Entertainment", "logo": "https://upload.wikimedia.org/wikipedia/en/b/ba/Heartland_TV_logo.png", "url": "https://2-fss-2.streamhoster.com/pl_120/201950-2724904-1/playlist.m3u8", "tvg": "Heartland.us@Eastern"},{"name": "Hogan's Heroes", "group": "Classic", "logo": "https://images.pluto.tv/channels/68939e206727ec919bb39061/colorLogoPNG_1757523507747.png", "url": "https://jmp2.uk/plu-68939e206727ec919bb39061.m3u8", "tvg": "HogansHeroes.us@SD"},{"name": "Home.Made.Nation (1080p)", "group": "Series", "logo": "https://i.imgur.com/IdGNIoB.png", "url": "https://3cfa9d89.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/Vml6aW9fTGl2ZWx5UGxhY2VfSExT/playlist.m3u8", "tvg": "HomeMadeNation.us@SD"},{"name": "ION Mystery (1080p)", "group": "Undefined", "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/ION_Mystery_logo.svg/960px-ION_Mystery_logo.svg.png", "url": "https://bdd9b4ef.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/Vml6aW9fSU9OTXlzdGVyeV9ITFM/playlist.m3u8", "tvg": "IONMystery.us@SD"},{"name": "ION Plus (1080p)", "group": "Entertainment", "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/ION_Plus_logo.svg/960px-ION_Plus_logo.svg.png", "url": "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01438-ewscrippscompan-ionplus-tablo/playlist.m3u8", "tvg": "IONPlus.us@East"},{"name": "ION TV (1080p)", "group": "Entertainment", "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Ion_logo.svg/960px-Ion_logo.svg.png", "url": "https://wurlewscripps.global.transmit.live/hls/68b9b0338cacd6fc468c222c/v1/scripps_ion_1/vizio_us/latest/main/hls/playlist.m3u8", "tvg": "IONTV.us@East"},{"name": "MeTV Toons", "group": "Animation;Kids", "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/MeTV_Toons.png/250px-MeTV_Toons.png", "url": "https://sr-live-weigel1.akamaized.net/out/v1/0d1dbf29e64e47bc991796cc24fbeb97/index_2.m3u8", "tvg": "MeTVToons.us@SD"},{"name": "Mission Impossible", "group": "Series", "logo": "https://images.pluto.tv/channels/62ea43aa0c43540007f2db96/colorLogoPNG.png", "url": "https://jmp2.uk/plu-5f77977bd924d80007eee60c.m3u8", "tvg": "MissionImpossible.us@SD"},{"name": "More True Crime", "group": "Series", "logo": "https://images.pluto.tv/channels/6532e6a9bdf3cf000887ab29/colorLogoPNG.png", "url": "https://jmp2.uk/plu-6532e6a9bdf3cf000887ab29.m3u8", "tvg": "MoreTrueCrime.us@SD"},{"name": "NHL Network (1080p)", "group": "Sports", "logo": "https://i.imgur.com/UNZ8bef.png", "url": "https://nhl-firetv.amagi.tv/playlist.m3u8", "tvg": "NHLNetwork.us@SD"},{"name": "Pac-12 Insider (1080p)", "group": "Sports", "logo": "https://i.imgur.com/736QREy.png", "url": "https://pac12-firetv.amagi.tv/playlist.m3u8", "tvg": "Pac12Insider.us@SD"},{"name": "Pluto TV Action", "group": "Movies", "logo": "https://i.imgur.com/tDapGal.png", "url": "https://jmp2.uk/plu-561d7d484dc7c8770484914a.m3u8", "tvg": "PlutoTVAction.us@US"},{"name": "Pluto TV Competition", "group": "Sports", "logo": "https://images.pluto.tv/channels/603fde9026ecbf0007752c2c/colorLogoPNG.png", "url": "https://jmp2.uk/plu-603fde9026ecbf0007752c2c.m3u8", "tvg": "PlutoTVCompetition.us@SD"},{"name": "Pluto TV Game Shows", "group": "Entertainment", "logo": "https://i.imgur.com/JXZEg2e.png", "url": "https://jmp2.uk/plu-6036e7c385749f00075dbd3b.m3u8", "tvg": "PlutoTVGameShows.us@SD"},{"name": "Pluto TV Reaction", "group": "Movies", "logo": "https://i.imgur.com/H9k3OXN.png", "url": "https://jmp2.uk/plu-617b37b361e0fd0008cfd8c5.m3u8", "tvg": "PlutoTVReaction.us@SD"},{"name": "RetroCrush (1080p)", "group": "Animation;Classic", "logo": "https://i.imgur.com/M40b4YI.png", "url": "https://linear-899.frequency.stream/dist/cineverse/899/hls/master/playlist.m3u8", "tvg": "RetroCrush.us@SD"},{"name": "Stadium (1080p)", "group": "Sports", "logo": "https://i.imgur.com/SnZOiER.png", "url": "https://wurl120sports.global.transmit.live/hls/6865b0ce3b41686108809e5a/v1/stadium_gracenote/vizio_us/latest/main/hls/playlist.m3u8", "tvg": "Stadium.us@SD"},{"name": "Star Trek: The Next Generation", "group": "Movies;Series", "logo": "https://images.pluto.tv/channels/695c32e61ca20bb8ca802eb9/colorLogoPNG_1768440087394.png", "url": "https://jmp2.uk/plu-695c32e61ca20bb8ca802eb9.m3u8", "tvg": "StarTrekTheNextGeneration.us@SD"},{"name": "Stories by AMC (1080p)", "group": "Entertainment", "logo": "https://i.imgur.com/QJtwJoS.png", "url": "https://amc-amcpresents-1-us.xumo.wurl.tv/playlist.m3u8", "tvg": "StoriesbyAMC.us@SD"},{"name": "Tennis Channel (1080p)", "group": "Sports", "logo": "https://i.imgur.com/tsljAnY.png", "url": "https://cdn-ue1-prod.tsv2.amagi.tv/linear/amg01444-tennischannelth-tennischannelnl-samsungnl/playlist.m3u8", "tvg": "TennisChannel.us@SD"},{"name": "Tiny House Nation (1080p)", "group": "Series", "logo": "https://i.imgur.com/ai1P06C.png", "url": "https://42bea5f2.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/Vml6aW9fVGlueUhvdXNlTmF0aW9uX0hMUw/playlist.m3u8", "tvg": "TinyHouseNation.us@SD"},{"name": "True Crime Now (1080p)", "group": "Undefined", "logo": "https://i.imgur.com/Y6Hix17.png", "url": "https://amg00376-magellan-amg00376c12-samsung-au-1725.playouts.now.amagi.tv/playlist/amg00376-magellantv-truecrimenowaunzin-samsungau/playlist.m3u8", "tvg": "TrueCrimeNow.us@SD"},{"name": "WeatherNation (1080p)", "group": "Weather", "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/WeatherNation_Logo.svg/960px-WeatherNation_Logo.svg.png", "url": "https://aka-live1050.delivery.roku.com/90ba101a-eef0-4c48-b464-b5ef935b5dcb/t2-origin/out/v1/live.m3u8", "tvg": "WeatherNation.us@SD"},{"name": "Willow Sports (1080p)", "group": "Sports", "logo": "https://provider-static.plex.tv/epg/cms/production/acf3d1d8-c53e-49ca-86e9-0d9410b106b4/Willow_Sports_dark_Background_1500_1000_color.png", "url": "https://d36r8jifhgsk5j.cloudfront.net/Willow_TV.m3u8", "tvg": "WillowSports.us@SD"},{"name": "Wu Tang Collection (720p)", "group": "Movies", "logo": "https://i.imgur.com/sz55sBl.png", "url": "https://dbrb49pjoymg4.cloudfront.net/10001/99991745/hls/master.m3u8?ads.xumo_channelId=99991745", "tvg": "WuTangCollection.us@SD"}];
+var EXTRA_CHANNELS=[{"name": "Absolute Reality by WE TV (1080p)", "group": "Entertainment", "logo": "https://i.imgur.com/Gtwk8ic.png", "url": "https://amc-absolutereality-1-us.plex.wurl.tv/playlist.m3u8", "tvg": "AbsoluteRealitybyWETV.us@SD"},{"name": "All Weddings WE tv (1080p)", "group": "Series", "logo": "https://i.imgur.com/OjLCew5.png", "url": "https://amc-allweddings-1-us.xumo.wurl.tv/playlist.m3u8", "tvg": "AllWeddingsWEtv.us@SD"},{"name": "AMC Thrillers (1080p)", "group": "Movies", "logo": "https://i.imgur.com/EVD0aIt.png", "url": "https://amc-rushbyamc-1-us.vizio.wurl.tv/playlist.m3u8", "tvg": "AMCThrillers.us@SD"},{"name": "Bounce XL (1080p)", "group": "Entertainment", "logo": "https://i.imgur.com/GzxgSkc.png", "url": "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01438-ewscrippscompan-bouncexl-tablo/playlist.m3u8", "tvg": "BounceXL.us@SD"},{"name": "Charge! (1080p)", "group": "Movies", "logo": "https://static.wikia.nocookie.net/logopedia/images/0/09/Charge!_network_logo.png/revision/latest/scale-to-width-down/512/", "url": "https://fast-channels.sinclairstoryline.com/CHARGE/index.m3u8", "tvg": "Charge.us@SD"},{"name": "Comet (1080p)", "group": "Entertainment", "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/Comet_logo.svg/960px-Comet_logo.svg.png", "url": "https://fast-channels.sinclairstoryline.com/COMET/index.m3u8", "tvg": "Comet.us@SD"},{"name": "Game Show Central (1080p)", "group": "Entertainment", "logo": "https://i.imgur.com/Uuc5h1s.png", "url": "https://d56be438.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/Vml6aW9fR2FtZVNob3dDZW50cmFsX0hMUw/playlist.m3u8", "tvg": "GameShowCentral.us@SD"},{"name": "Game Show Network (720p) [Not 24/7]", "group": "Entertainment", "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Game_Show_Network_2018.svg/960px-Game_Show_Network_2018.svg.png", "url": "https://a-cdn.klowdtv.com/live2/gsn_720p/playlist.m3u8", "tvg": "GameShowNetwork.us@East"},{"name": "Great Entertainment Television (720p)", "group": "Entertainment", "logo": "https://upload.wikimedia.org/wikipedia/commons/f/fb/Get_TV_2023.png", "url": "https://a-cdn.klowdtv.com/live2/greattv_720p/playlist.m3u8", "tvg": "GreatEntertainmentTelevision.us@SD"},{"name": "Grit Xtra (1080p)", "group": "Entertainment", "logo": "https://provider-static.plex.tv/epg/cms/production/dbbb9bca-0b08-43b5-a0e7-715df9a6dbfd/_ChannelLogo_1500x1000.png", "url": "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01438-ewscrippscompan-gritxtra-tablo/playlist.m3u8", "tvg": "GritXtra.us@SD"},{"name": "Hallmark Movies & More (1080p)", "group": "Movies", "logo": "https://provider-static.plex.tv/epg/cms/production/29af70d1-d3ba-4a16-bc4d-bd99e7e7def4/hallmark-movies-and-more_color.png", "url": "https://dbrb49pjoymg4.cloudfront.net/v1/master/3fec3e5cac39a52b2132f9c66c83dae043dc17d4/prod_default_xumo-ams-aws/master.m3u8?ads.xumo_channelId=99991709", "tvg": "HallmarkMoviesMore.us@SD"},{"name": "Heartland (720p)", "group": "Entertainment", "logo": "https://upload.wikimedia.org/wikipedia/en/b/ba/Heartland_TV_logo.png", "url": "https://2-fss-2.streamhoster.com/pl_120/201950-2724904-1/playlist.m3u8", "tvg": "Heartland.us@Eastern"},{"name": "Home.Made.Nation (1080p)", "group": "Series", "logo": "https://i.imgur.com/IdGNIoB.png", "url": "https://3cfa9d89.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/Vml6aW9fTGl2ZWx5UGxhY2VfSExT/playlist.m3u8", "tvg": "HomeMadeNation.us@SD"},{"name": "ION Mystery (1080p)", "group": "Undefined", "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/ION_Mystery_logo.svg/960px-ION_Mystery_logo.svg.png", "url": "https://bdd9b4ef.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/Vml6aW9fSU9OTXlzdGVyeV9ITFM/playlist.m3u8", "tvg": "IONMystery.us@SD"},{"name": "ION Plus (1080p)", "group": "Entertainment", "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/ION_Plus_logo.svg/960px-ION_Plus_logo.svg.png", "url": "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01438-ewscrippscompan-ionplus-tablo/playlist.m3u8", "tvg": "IONPlus.us@East"},{"name": "ION TV (1080p)", "group": "Entertainment", "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Ion_logo.svg/960px-Ion_logo.svg.png", "url": "https://wurlewscripps.global.transmit.live/hls/68b9b0338cacd6fc468c222c/v1/scripps_ion_1/vizio_us/latest/main/hls/playlist.m3u8", "tvg": "IONTV.us@East"},{"name": "MeTV Toons", "group": "Animation;Kids", "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/MeTV_Toons.png/250px-MeTV_Toons.png", "url": "https://sr-live-weigel1.akamaized.net/out/v1/0d1dbf29e64e47bc991796cc24fbeb97/index_2.m3u8", "tvg": "MeTVToons.us@SD"},{"name": "RetroCrush (1080p)", "group": "Animation;Classic", "logo": "https://i.imgur.com/M40b4YI.png", "url": "https://linear-899.frequency.stream/dist/cineverse/899/hls/master/playlist.m3u8", "tvg": "RetroCrush.us@SD"},{"name": "Stadium (1080p)", "group": "Sports", "logo": "https://i.imgur.com/SnZOiER.png", "url": "https://wurl120sports.global.transmit.live/hls/6865b0ce3b41686108809e5a/v1/stadium_gracenote/vizio_us/latest/main/hls/playlist.m3u8", "tvg": "Stadium.us@SD"},{"name": "Stories by AMC (1080p)", "group": "Entertainment", "logo": "https://i.imgur.com/QJtwJoS.png", "url": "https://amc-amcpresents-1-us.xumo.wurl.tv/playlist.m3u8", "tvg": "StoriesbyAMC.us@SD"},{"name": "Tennis Channel (1080p)", "group": "Sports", "logo": "https://i.imgur.com/tsljAnY.png", "url": "https://cdn-ue1-prod.tsv2.amagi.tv/linear/amg01444-tennischannelth-tennischannelnl-samsungnl/playlist.m3u8", "tvg": "TennisChannel.us@SD"},{"name": "Tiny House Nation (1080p)", "group": "Series", "logo": "https://i.imgur.com/ai1P06C.png", "url": "https://42bea5f2.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/Vml6aW9fVGlueUhvdXNlTmF0aW9uX0hMUw/playlist.m3u8", "tvg": "TinyHouseNation.us@SD"},{"name": "True Crime Now (1080p)", "group": "Undefined", "logo": "https://i.imgur.com/Y6Hix17.png", "url": "https://amg00376-magellan-amg00376c12-samsung-au-1725.playouts.now.amagi.tv/playlist/amg00376-magellantv-truecrimenowaunzin-samsungau/playlist.m3u8", "tvg": "TrueCrimeNow.us@SD"},{"name": "WeatherNation (1080p)", "group": "Weather", "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/WeatherNation_Logo.svg/960px-WeatherNation_Logo.svg.png", "url": "https://aka-live1050.delivery.roku.com/90ba101a-eef0-4c48-b464-b5ef935b5dcb/t2-origin/out/v1/live.m3u8", "tvg": "WeatherNation.us@SD"},{"name": "Willow Sports (1080p)", "group": "Sports", "logo": "https://provider-static.plex.tv/epg/cms/production/acf3d1d8-c53e-49ca-86e9-0d9410b106b4/Willow_Sports_dark_Background_1500_1000_color.png", "url": "https://d36r8jifhgsk5j.cloudfront.net/Willow_TV.m3u8", "tvg": "WillowSports.us@SD"},{"name": "Wu Tang Collection (720p)", "group": "Movies", "logo": "https://i.imgur.com/sz55sBl.png", "url": "https://dbrb49pjoymg4.cloudfront.net/10001/99991745/hls/master.m3u8?ads.xumo_channelId=99991745", "tvg": "WuTangCollection.us@SD"},{"name": "Deal or No Deal (1080p)", "group": "Series", "logo": "https://i.imgur.com/lZvNXA1.png", "url": "https://amg00627-banijaygroup-dealornodeal-samsungau-si7xg.amagi.tv/playlist/amg00627-banijaygroup-dealornodeal-samsungau/playlist.m3u8", "tvg": "DealorNoDeal.us@SD"}];
 function mergeExtra(list){ var seen={}; list.forEach(function(c){ seen[c.url]=1 }); var ex=EXTRA_CHANNELS.filter(function(c){ return !seen[c.url] }); return ex.concat(list) }
 var bootResults={};
 function checkRow(name){
@@ -706,7 +707,7 @@ SCREENS.guide={title:"Live Guide",html:function(){
     var n=(c.name+" "+(c.group||"")).toLowerCase();
     if(/toronto|ontario|hamilton|london|kitchener|waterloo|windsor|ottawa|cp24|chch|\btvo\b|omni/.test(n))return "ontario";
     if(/sport|tsn|rds|fight|golf|tennis|racing|red bull|fuel|willow|stadium|sportsgrid|fifa/.test(n))return "sports";
-    if(/game show|gameshow|buzzr|jeopardy|wheel of fortune|family feud|price is right/.test(n))return "games";
+    if(/game show|gameshow|buzzr|jeopardy|wheel of fortune|family feud|price is right|deal or no deal/.test(n))return "games";
     if(/movie|cinema|film/.test(n))return "movies";
     if(/series|comedy|sitcom|classic|entertainment|drama/.test(n))return "shows";
     return "other";
@@ -899,25 +900,18 @@ SCREENS.sports={title:"Sports",html:function(){
            live games open the game's source page where the feeds are open;
            scheduled games get a waitstream: countdown + when feeds unlock. */
         var gst=(ev.status&&ev.status.type&&ev.status.type.state)||"pre";
-        var slug=function(n){ return String(n||"").toLowerCase().replace(/&/g,"and").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"") };
-        var homeC=comp.competitors.filter(function(x){return x.homeAway==="home"})[0]||comp.competitors[1];
-        var awayC=comp.competitors.filter(function(x){return x.homeAway==="away"})[0]||comp.competitors[0];
-        /* Deep links (owner, 2026-12-06: "directly to the game's stream,
-           not just the site"): NHLBite game pages are addressable —
-           /game/<away>-vs-<home>/ — verified against today's listings.
-           The NBA/NFL bite sites number their game pages per day, so
-           those open the league's game list, today's games at the top. */
-        var gsrc, gdeep=null;
-        if(cur==="nhl"){ gsrc={name:"NHLBite",url:"https://nhlbite.org/",open:"feeds unlock ~60 min before puck drop (Home / Away / Server 2)"}; gdeep="https://nhlbite.org/game/"+slug(awayC.team.displayName)+"-vs-"+slug(homeC.team.displayName)+"/" }
-        else if(cur==="nba"){ gsrc={name:"NBABite",url:"https://nbabitez.com/",open:"links open 1h before tip-off"} }
-        else if(cur==="nfl"){ gsrc={name:"NFLBite",url:"https://www.nflbite.is/",open:"links open 1h before kickoff"} }
-        else { gsrc={name:"MethStreams",url:"https://methstreams.gdn/sport/mlbstreams",open:"links open 1h before start"} }
-        var gurl=gdeep||gsrc.url;
-        var startMs=new Date(ev.date).getTime();
+        /* Watch route (owner, 2026-12-06, after an NHLBite click bounced
+           through redirect sites with no stream): QualiWatch is the main
+           source — one clean dashboard, this game listed, the stream
+           playing on its own page. It refuses to be framed inside another
+           app (X-Frame-Options: SAMEORIGIN), so this opens in a tab —
+           the only way it allows. No redirect chains. */
+        var gsrc={name:"QualiWatch",url:"https://qualiwatch.com/",open:"its schedule lists this game; the stream opens on its page at game time"};
+        var gurl=gsrc.url, gdeep=null;
         function watchBlock(){
-          if(gst==="in")return '<p class="row" style="margin-top:8px"><a class="btn primary" href="'+gurl+'" target="_blank" rel="noopener">▶ Watch live on '+gsrc.name+(gdeep?" — this game's page":"")+'</a><span class="small">The game is live — its feeds are open on '+gsrc.name+' now. Playback stays on the source\'s own page, the way the sources are registered.</span></p>';
-          if(gst==="post")return '<p class="row" style="margin-top:8px"><a class="btn primary" href="'+gurl+'" target="_blank" rel="noopener">▶ Replays &amp; highlights on '+gsrc.name+'</a><span class="small">Final — the replay and highlight reels live on the source page.</span></p>';
-          return '<div style="margin-top:8px;border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px"><b>⏳ Stream watch</b> — this game hasn\'t started. <span class="small">On '+gsrc.name+', '+gsrc.open+'. Starts in <b data-wdcount>…</b> ('+esc(when2)+' Toronto).</span><p class="row" style="margin-top:8px"><a class="btn" href="'+gurl+'" target="_blank" rel="noopener">Open '+(gdeep?"this game's page":gsrc.name)+' now</a></p></div>';
+          if(gst==="in")return '<p class="row" style="margin-top:8px"><a class="btn primary" href="'+gurl+'" data-ext="1" target="_blank" rel="noopener">▶ Watch live on '+gsrc.name+(gdeep?" — this game's page":"")+'</a><span class="small">The game is live — its feeds are open on '+gsrc.name+' now. Playback stays on the source\'s own page, the way the sources are registered.</span></p>';
+          if(gst==="post")return '<p class="row" style="margin-top:8px"><a class="btn primary" href="'+gurl+'" data-ext="1" target="_blank" rel="noopener">▶ Replays &amp; highlights on '+gsrc.name+'</a><span class="small">Final — the replay and highlight reels live on the source page.</span></p>';
+          return '<div style="margin-top:8px;border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px"><b>⏳ Stream watch</b> — this game hasn\'t started. <span class="small">On '+gsrc.name+', '+gsrc.open+'. Starts in <b data-wdcount>…</b> ('+esc(when2)+' Toronto).</span><p class="row" style="margin-top:8px"><a class="btn" href="'+gurl+'" data-ext="1" target="_blank" rel="noopener">Open '+(gdeep?"this game's page":gsrc.name)+' now</a></p></div>';
         }
         if(window._wdT)clearInterval(window._wdT);
         box.innerHTML='<p><b>'+esc(ev.name)+'</b><br>'+extra.join("<br>")+'<br><span class="small">Pulling the rest of the game file…</span></p>'+watchBlock();
@@ -1171,64 +1165,108 @@ function blurGray(src,W,H,r){
 }
 function makeColoring(src){
   return loadImgEl(src).then(function(img){
-    /* Region method (v3): heavy-flatten the picture, cut it into a handful of
-       tone plates, then ABSORB every small plate region into its biggest
-       neighbour — stars, sparkle and fur texture are small regions, so they
-       vanish instead of turning into speckle. Lines are drawn only where two
-       surviving plates meet. (v2's ridge term fired on every star — that's
-       the speckle field in the screenshot Jef sent.) */
-    var W=760, H=Math.round(W*img.height/img.width), N=W*H;
+    /* v6 (2026-12-06 — v3's tone plates turned soft pictures into contour
+       squiggles; the owner tested it twice and called it out): quantize
+       the picture to a small COLOUR palette (k-means), fold palette
+       entries that sit close together — that folding is what kills the
+       gradient "contour line" banding — absorb small regions into their
+       biggest neighbours, then draw lines only where plates meet.
+       Prototyped and eyeballed on the owner's own test pictures first. */
+    var W=520, H=Math.max(1,Math.round(W*img.height/img.width)), N=W*H;
     var c=document.createElement("canvas"); c.width=W; c.height=H;
-    var x=c.getContext("2d"); x.drawImage(img,0,0,W,H);
-    var d=x.getImageData(0,0,W,H).data, gray=new Float32Array(N), i, p, xx, yy;
-    for(i=0;i<N;i++){ gray[i]=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2] }
-    var flat=blurGray(blurGray(blurGray(gray,W,H,3),W,H,3),W,H,3);
-    var LEVELS=6, q=new Uint8Array(N);
-    for(i=0;i<N;i++){ q[i]=Math.min(LEVELS-1,Math.max(0,Math.round(flat[i]/255*(LEVELS-1)))) }
-    function mergeSmall(qmap,minSize){
-      var label=new Int32Array(N).fill(-1), comps=[], stack=[];
+    var x=c.getContext("2d",{willReadFrequently:true}); x.drawImage(img,0,0,W,H);
+    var d=x.getImageData(0,0,W,H).data;
+    var R=new Float32Array(N), G=new Float32Array(N), B=new Float32Array(N), i, p;
+    for(i=0;i<N;i++){ R[i]=d[i*4]; G[i]=d[i*4+1]; B[i]=d[i*4+2] }
+    function blurPass(){
+      var r2=new Float32Array(N), g2=new Float32Array(N), b2=new Float32Array(N), rad=2;
+      for(var yy=0;yy<H;yy++)for(var xx=0;xx<W;xx++){
+        var sr=0,sg=0,sb=0;
+        for(var dy=-rad;dy<=rad;dy++){ var y2=Math.min(H-1,Math.max(0,yy+dy));
+          for(var dx=-rad;dx<=rad;dx++){ var x2=Math.min(W-1,Math.max(0,xx+dx)), j=y2*W+x2; sr+=R[j]; sg+=G[j]; sb+=B[j] } }
+        var o=yy*W+xx; r2[o]=sr/25; g2[o]=sg/25; b2[o]=sb/25;
+      }
+      R=r2; G=g2; B=b2;
+    }
+    blurPass(); blurPass();
+    var K=12, C=[], k;
+    for(k=0;k<K;k++){ var idx=Math.floor((k+0.5)*N/K); C.push([R[idx],G[idx],B[idx]]) }
+    var lab=new Int32Array(N);
+    for(var it=0;it<9;it++){
+      for(p=0;p<N;p++){
+        var bd=1e18, bk=0;
+        for(k=0;k<K;k++){ var dr=R[p]-C[k][0], dg=G[p]-C[k][1], db=B[p]-C[k][2], dd=dr*dr+dg*dg+db*db; if(dd<bd){bd=dd;bk=k} }
+        lab[p]=bk;
+      }
+      var sr2=new Float64Array(K), sg2=new Float64Array(K), sb2=new Float64Array(K), cnt=new Float64Array(K);
+      for(p=0;p<N;p++){ var l2=lab[p]; sr2[l2]+=R[p]; sg2[l2]+=G[p]; sb2[l2]+=B[p]; cnt[l2]++ }
+      for(k=0;k<K;k++) if(cnt[k]>0) C[k]=[sr2[k]/cnt[k], sg2[k]/cnt[k], sb2[k]/cnt[k]];
+    }
+    var parent=[]; for(k=0;k<K;k++)parent[k]=k;
+    function findP(v){ while(parent[v]!==v){ parent[v]=parent[parent[v]]; v=parent[v] } return v }
+    for(var a=0;a<K;a++)for(var b=a+1;b<K;b++){
+      if(findP(a)!==findP(b) && Math.abs(C[a][0]-C[b][0])+Math.abs(C[a][1]-C[b][1])+Math.abs(C[a][2]-C[b][2])<=55) parent[findP(b)]=findP(a);
+    }
+    for(p=0;p<N;p++) lab[p]=findP(lab[p]);
+    function comps(){
+      var comp=new Int32Array(N).fill(-1), sizes=[], cid=0, stack=[];
       for(var s=0;s<N;s++){
-        if(label[s]>=0)continue;
-        var id=comps.length, lvl=qmap[s], size=0;
-        stack=[s]; label[s]=id;
-        while(stack.length){ var cur=stack.pop(); size++;
+        if(comp[s]>=0)continue;
+        var v=lab[s]; comp[s]=cid; stack=[s]; var n=0;
+        while(stack.length){ var cur=stack.pop(); n++;
           var cx=cur%W, cy=(cur/W)|0;
-          if(cx>0&&label[cur-1]<0&&qmap[cur-1]===lvl){label[cur-1]=id;stack.push(cur-1)}
-          if(cx<W-1&&label[cur+1]<0&&qmap[cur+1]===lvl){label[cur+1]=id;stack.push(cur+1)}
-          if(cy>0&&label[cur-W]<0&&qmap[cur-W]===lvl){label[cur-W]=id;stack.push(cur-W)}
-          if(cy<H-1&&label[cur+W]<0&&qmap[cur+W]===lvl){label[cur+W]=id;stack.push(cur+W)}
+          if(cx>0&&comp[cur-1]<0&&lab[cur-1]===v){comp[cur-1]=cid;stack.push(cur-1)}
+          if(cx<W-1&&comp[cur+1]<0&&lab[cur+1]===v){comp[cur+1]=cid;stack.push(cur+1)}
+          if(cy>0&&comp[cur-W]<0&&lab[cur-W]===v){comp[cur-W]=cid;stack.push(cur-W)}
+          if(cy<H-1&&comp[cur+W]<0&&lab[cur+W]===v){comp[cur+W]=cid;stack.push(cur+W)}
         }
-        comps.push({level:lvl,size:size,hist:{}});
+        sizes.push(n); cid++;
       }
-      for(yy=0;yy<H;yy++) for(xx=0;xx<W;xx++){ p=yy*W+xx;
-        var a=comps[label[p]];
-        if(xx<W-1&&label[p+1]!==label[p]){ var lv2=qmap[p+1]; a.hist[lv2]=(a.hist[lv2]||0)+1 }
-        if(yy<H-1&&label[p+W]!==label[p]){ var lv3=qmap[p+W]; a.hist[lv3]=(a.hist[lv3]||0)+1 }
+      return {comp:comp, sizes:sizes};
+    }
+    function absorb(thresh){
+      for(var round=0;round<3;round++){
+        var cc=comps(), changed=false, small=[], s2, id2;
+        for(i=0;i<cc.sizes.length;i++) if(cc.sizes[i]<thresh) small.push(i);
+        if(!small.length)break;
+        for(s2=0;s2<small.length;s2++){
+          id2=small[s2];
+          var neigh={}, p4;
+          for(p4=0;p4<N;p4++){
+            if(cc.comp[p4]!==id2)continue;
+            var cx3=p4%W, cy3=(p4/W)|0;
+            if(cx3>0){ var oc=cc.comp[p4-1]; if(oc!==id2){ var ov=lab[p4-1]; neigh[ov]=(neigh[ov]||0)+1 } }
+            if(cx3<W-1){ var oc2=cc.comp[p4+1]; if(oc2!==id2){ var ov2=lab[p4+1]; neigh[ov2]=(neigh[ov2]||0)+1 } }
+            if(cy3>0){ var oc3=cc.comp[p4-W]; if(oc3!==id2){ var ov3=lab[p4-W]; neigh[ov3]=(neigh[ov3]||0)+1 } }
+            if(cy3<H-1){ var oc4=cc.comp[p4+W]; if(oc4!==id2){ var ov4=lab[p4+W]; neigh[ov4]=(neigh[ov4]||0)+1 } }
+          }
+          var best=null, bn=-1;
+          for(var key in neigh) if(neigh[key]>bn){ bn=neigh[key]; best=+key }
+          if(best!==null){ for(var p5=0;p5<N;p5++) if(cc.comp[p5]===id2) lab[p5]=best; changed=true }
+        }
+        if(!changed)break;
       }
-      var out=new Uint8Array(N);
-      var remap=comps.map(function(cp){
-        if(cp.size>=minSize)return cp.level;
-        var best=cp.level, bn=-1;
-        for(var k in cp.hist){ if(cp.hist[k]>bn){ bn=cp.hist[k]; best=+k } }
-        return best;
-      });
-      for(i=0;i<N;i++) out[i]=remap[label[i]];
-      return out;
     }
-    q=mergeSmall(q,Math.max(60,Math.round(N*0.0012)));
-    q=mergeSmall(q,Math.max(120,Math.round(N*0.0025)));
-    var line=new Uint8Array(N);
-    for(yy=0;yy<H;yy++) for(xx=0;xx<W;xx++){ p=yy*W+xx;
-      if((xx<W-1&&q[p+1]!==q[p])||(yy<H-1&&q[p+W]!==q[p])) line[p]=1;
+    absorb(Math.max(50,Math.floor(N*0.001)));
+    absorb(Math.max(120,Math.floor(N*0.0025)));
+    var out=document.createElement("canvas"); out.width=W*2; out.height=H*2;
+    var ox=out.getContext("2d");
+    ox.fillStyle="#fff"; ox.fillRect(0,0,out.width,out.height);
+    var lc=document.createElement("canvas"); lc.width=W; lc.height=H;
+    var lx=lc.getContext("2d"), limg=lx.createImageData(W,H), ld=limg.data;
+    for(p=0;p<N;p++){
+      var line=false, v2=lab[p], cx4=p%W, cy4=(p/W)|0;
+      if(cx4<W-1 && lab[p+1]!==v2)line=true;
+      if(cy4<H-1 && lab[p+W]!==v2)line=true;
+      if(cx4<W-1 && cy4<H-1 && lab[p+1+W]!==v2)line=true;
+      var val=line?0:255;
+      ld[p*4]=val; ld[p*4+1]=val; ld[p*4+2]=val; ld[p*4+3]=255;
     }
-    var bold=Uint8Array.from(line);
-    for(yy=1;yy<H-1;yy++) for(xx=1;xx<W-1;xx++){ p=yy*W+xx;
-      if(line[p]){ bold[p-1]=1;bold[p+1]=1;bold[p-W]=1;bold[p+W]=1 }
-    }
-    var out2=x.createImageData(W,H), od=out2.data;
-    for(i=0;i<N;i++){ var v=bold[i]?0:255; od[i*4]=v; od[i*4+1]=v; od[i*4+2]=v; od[i*4+3]=255 }
-    x.putImageData(out2,0,0);
-    return new Promise(function(res){ c.toBlob(function(b){ res(URL.createObjectURL(b)) },"image/png") });
+    lx.putImageData(limg,0,0);
+    ox.imageSmoothingEnabled=true;
+    ox.drawImage(lc,-1,-1,W*2+2,H*2+2);
+    ox.drawImage(lc,0,0,W*2,H*2);
+    return new Promise(function(res){ out.toBlob(function(b){ res(URL.createObjectURL(b)) },"image/png") });
   });
 }
 var DIAMOND_PALETTE=[
