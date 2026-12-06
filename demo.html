@@ -253,7 +253,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-1445";
+var CK_BUILD="v20261206-1510";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -1449,8 +1449,9 @@ function clipData(prompt){
   var cols=[]; for(var i=0;i<26;i++){ var chars=""; for(var j=0;j<6;j++)chars+="01<>/{}#$%"[Math.floor(R()*10)]; cols.push({x:20+i*24,off:R()*500,speed:40+R()*70,chars:chars}) }
   return {R:R,hue:Math.floor(R()*360),cols:cols};
 }
-function runClip(canvas,prompt,withSong,done){
+function runClip(canvas,prompt,withSong,done,drawFn){
   var ctx=canvas.getContext("2d"), W=canvas.width, H=canvas.height, D=clipData(prompt);
+  var draw=drawFn||function(c2,w2,h2,t2){ clipScene(c2,w2,h2,D,t2,prompt) };
   var stream=canvas.captureStream(30), tracks=stream.getVideoTracks().slice();
   var ac=null, dest=null;
   if(withSong){
@@ -1471,13 +1472,66 @@ function runClip(canvas,prompt,withSong,done){
      never from the screen's refresh, which some browsers throttle and hand
      back a frozen recording. */
   var frame=0, FRAMES=126;
-  clipScene(ctx,W,H,D,0,prompt);
+  draw(ctx,W,H,0);
   rec.start(250);
   var iv=setInterval(function(){
     frame++;
-    clipScene(ctx,W,H,D,frame/30,prompt);
+    draw(ctx,W,H,frame/30);
     if(frame>=FRAMES){ clearInterval(iv); try{rec.stop()}catch(e){} }
   },33);
+}
+/* A clip OF the words (owner caught the old one, 2026-12-06: it drew the
+   same robot face whatever he typed, with his words as a caption — a fake).
+   Now the clip paints a real picture of the prompt with the same painter
+   chain as Pictures, then brings it to life (slow zoom + drift) and
+   records that. Only if every painter is down does it fall back to the
+   drawn scene — and it says so. */
+function drawImgFrame(ctx,W,H,img,t,prompt){
+  var dur=4.2, k=Math.min(1,t/dur);
+  var iw=img.naturalWidth||1024, ih=img.naturalHeight||768;
+  var base=Math.max(W/iw,H/ih), scale=1.03+0.13*k;
+  var dw=iw*base*scale, dh=ih*base*scale;
+  var dx=(W-dw)/2+Math.sin(t*0.45)*12, dy=(H-dh)/2+Math.cos(t*0.3)*6;
+  ctx.fillStyle="#04070c"; ctx.fillRect(0,0,W,H);
+  ctx.drawImage(img,dx,dy,dw,dh);
+  var g=ctx.createLinearGradient(0,H-150,0,H);
+  g.addColorStop(0,"rgba(3,6,10,0)"); g.addColorStop(1,"rgba(3,6,10,.88)");
+  ctx.fillStyle=g; ctx.fillRect(0,H-150,W,150);
+  ctx.fillStyle="#eaf7ff"; ctx.textAlign="center"; ctx.font="800 30px 'Segoe UI',sans-serif";
+  wrapText(ctx,prompt||"CLANKER",W/2,H-64,W-70,36);
+  ctx.fillStyle="hsla(45,90%,75%,.95)"; ctx.font="700 17px 'Segoe UI',sans-serif";
+  ctx.fillText("made in the demo — for real",W/2,H-22);
+}
+function playDrawLive(canvas,drawFn){
+  if(canvas._liveStop)canvas._liveStop();
+  canvas.style.display="";
+  var ctx=canvas.getContext("2d"), t0=performance.now();
+  var iv=setInterval(function(){ drawFn(ctx,canvas.width,canvas.height,((performance.now()-t0)/1000)%4.2) },33);
+  canvas._liveStop=function(){ clearInterval(iv); canvas._liveStop=null };
+}
+function makeClipArt(prompt,st,done){
+  function toImg(u){ var im=new Image(); im.onload=function(){ done(im) }; im.onerror=function(){ done(null) }; im.src=u }
+  function blobImg(url){ return fetch(url).then(function(r){return r.blob()}).then(function(b){ if(!b||b.type.indexOf("image")!==0||b.size<8000) throw new Error("not a picture"); return URL.createObjectURL(b) }) }
+  var purl="https://image.pollinations.ai/prompt/"+encodeURIComponent(prompt)+"?width=1024&height=1024&seed="+Math.floor(Math.random()*99999)+"&nologo=true";
+  blobImg(purl).then(toImg).catch(function(){
+    st.textContent="the fast painter is resting — the backup painter takes the picture…"; st.className="tag warn";
+    fetch("https://stablehorde.net/api/v2/generate/async",{method:"POST",headers:{"Content-Type":"application/json","apikey":"0000000000","Client-Agent":"clanker-demo:1.0:web"},body:JSON.stringify({prompt:prompt,params:{width:768,height:768,steps:20,sampler_name:"k_euler",cfg_scale:7},models:["stable_diffusion"],nsfw:false,censor_nsfw:true,r2:true})}).then(function(r){return r.json()}).then(function(j){
+      if(!j.id) throw new Error("refused");
+      var id=j.id, tries=0;
+      (function poll(){
+        tries++;
+        fetch("https://stablehorde.net/api/v2/generate/check/"+id).then(function(r){return r.json()}).then(function(chk){
+          if(chk.done){
+            fetch("https://stablehorde.net/api/v2/generate/status/"+id).then(function(r){return r.json()}).then(function(s){
+              var g=s.generations&&s.generations[0]; if(!g||!g.img){ done(null); return }
+              blobImg(g.img).then(toImg).catch(function(){ done(null) });
+            }).catch(function(){ done(null) });
+          } else if(chk.faulted||tries>48){ done(null) }
+          else { st.textContent="backup painter at work — queue "+(chk.queue_position||"…")+", roughly "+Math.max(1,Math.ceil((chk.wait_time||60)/60))+" min"; setTimeout(poll,5000) }
+        }).catch(function(){ if(tries>48)done(null); else setTimeout(poll,5000) });
+      })();
+    }).catch(function(){ done(null) });
+  });
 }
 function playSceneLive(canvas,prompt){
   if(canvas._liveStop)canvas._liveStop();
@@ -1487,7 +1541,7 @@ function playSceneLive(canvas,prompt){
   canvas._liveStop=function(){ clearInterval(iv); canvas._liveStop=null };
   return canvas._liveStop;
 }
-function showClipResult(cv,outEl,st,prompt,blob,saveName,otherNote,withSong){
+function showClipResult(cv,outEl,st,prompt,blob,saveName,otherNote,withSong,liveDraw){
   var url=URL.createObjectURL(blob);
   st.textContent="clip made ✓ — playing below"; st.className="tag ok";
   cv.style.display="none";
@@ -1500,9 +1554,9 @@ function showClipResult(cv,outEl,st,prompt,blob,saveName,otherNote,withSong){
     dv.addEventListener("timeupdate",function(){ if(dv.currentTime>0.25)advanced=true });
     setTimeout(function(){
       if(!advanced && !dv.paused && !dv.ended){
-        /* the file recorded but this player won't roll it — play the scene live instead, and say so */
+        /* the file recorded but this player won't roll it — play the clip live instead, and say so */
         dv.style.display="none";
-        playSceneLive(cv,prompt);
+        if(liveDraw)playDrawLive(cv,liveDraw); else playSceneLive(cv,prompt);
         st.textContent="playing live — the recording wouldn't roll in this player"; st.className="tag warn";
         outEl.querySelector(".small").textContent="The recorded file wouldn't play in this browser's player, so the clip is playing live above instead. The file is still there to save. "+otherNote;
       }
@@ -1511,7 +1565,7 @@ function showClipResult(cv,outEl,st,prompt,blob,saveName,otherNote,withSong){
   logAct("Clip made: "+prompt.slice(0,40));
 }
 SCREENS.genclips={title:"AI Clips",html:function(){
-  return head("Create — AI Clips","An animated clip made from your words, rendered live on a canvas and recorded — play it, save it.")+
+  return head("Create — AI Clips","A real picture painted from your words, brought to life and recorded as a clip — play it, save it.")+
   '<div class="panel"><div class="row"><input type="text" id="clipprompt" placeholder="the robot wakes up" style="flex:1;min-width:200px"><button class="btn primary" id="clipgo">🎬 Make my clip</button><span class="tag" id="clipst">ready</span></div>'+
   '<canvas id="clipcv" width="640" height="640" style="width:min(440px,90vw);border-radius:12px;border:1px solid var(--line);margin-top:12px;background:#06101d"></canvas>'+
   '<div id="clipout" style="margin-top:12px"></div></div>'+
@@ -1521,10 +1575,23 @@ SCREENS.genclips={title:"AI Clips",html:function(){
   clipScene(ctx,640,640,clipData("clanker"),1.2,($("#clipprompt")||{}).value||"CLANKER");
   $("#clipgo").addEventListener("click",function(){
     var p=($("#clipprompt").value||"").trim()||"the robot wakes up";
-    var st=$("#clipst"); st.textContent="rendering… watch it happen"; st.className="tag warn"; $("#clipout").innerHTML="";
-    runClip(cv,p,false,function(blob,err){
-      if(err){ st.textContent="recording didn't take — playing it live instead"; st.className="tag warn"; playSceneLive(cv,p); $("#clipout").innerHTML='<p class="small">'+esc(err)+' So the clip is playing live above — that animation IS the clip. In the PC app it saves as a video file.</p>'; return }
-      showClipResult(cv,$("#clipout"),st,p,blob,"clip.webm","Compilations adds a song to it.",false);
+    var st=$("#clipst"), out=$("#clipout");
+    st.textContent="painting your picture first…"; st.className="tag warn"; out.innerHTML="";
+    makeClipArt(p,st,function(img){
+      if(!img){
+        st.textContent="the painters are all resting — placeholder scene instead"; st.className="tag warn";
+        runClip(cv,p,false,function(blob,err){
+          if(err){ st.textContent="recording didn't take — playing it live instead"; playSceneLive(cv,p); out.innerHTML='<p class="small">'+esc(err)+' The clip is playing live above. In the PC app it saves as a video file.</p>'; return }
+          showClipResult(cv,out,st,p,blob,"clip.webm","(Placeholder scene — the painters were resting.) Compilations adds a song to it.",false,null);
+        });
+        return;
+      }
+      var draw=function(c2,w2,h2,t2){ drawImgFrame(c2,w2,h2,img,t2,p) };
+      st.textContent="picture painted ✓ — bringing it to life…"; st.className="tag warn";
+      runClip(cv,p,false,function(blob,err){
+        if(err){ st.textContent="recording didn't take — playing it live instead"; st.className="tag warn"; playDrawLive(cv,draw); out.innerHTML='<p class="small">'+esc(err)+' So the clip is playing live above — that animation IS the clip. In the PC app it saves as a video file.</p>'; return }
+        showClipResult(cv,out,st,p,blob,"clip.webm","Compilations adds a song to it.",false,draw);
+      },draw);
     });
   });
 }};
@@ -1538,10 +1605,14 @@ SCREENS.compile={title:"Compilations",html:function(){
   var cv=$("#compcv"); clipScene(cv.getContext("2d"),640,640,clipData("clanker"),1.2,"CLANKER");
   $("#compgo").addEventListener("click",function(){
     var p=($("#compprompt").value||"").trim()||"midnight in the workshop";
-    var st=$("#compst"); st.textContent="rendering with music…"; st.className="tag warn"; $("#compout").innerHTML="";
-    runClip(cv,p,true,function(blob,err){
-      if(err){ st.textContent="recording didn't take — playing it live instead"; st.className="tag warn"; playSceneLive(cv,p); $("#compout").innerHTML='<p class="small">'+esc(err)+' So the clip is playing live above (without the song — the song only rides the recording). In the PC app it saves as a video file.</p>'; return }
-      showClipResult(cv,$("#compout"),st,p,blob,"compilation.webm","Clip + soundtrack, recorded together.",true);
+    var st=$("#compst"), out=$("#compout"); st.textContent="painting your picture first…"; st.className="tag warn"; out.innerHTML="";
+    makeClipArt(p,st,function(img){
+      var draw=img?function(c2,w2,h2,t2){ drawImgFrame(c2,w2,h2,img,t2,p) }:null;
+      st.textContent=img?"picture painted ✓ — recording it with the song…":"painters resting — placeholder scene, with the song…"; st.className="tag warn";
+      runClip(cv,p,true,function(blob,err){
+        if(err){ st.textContent="recording didn't take — playing it live instead"; st.className="tag warn"; if(draw)playDrawLive(cv,draw); else playSceneLive(cv,p); out.innerHTML='<p class="small">'+esc(err)+' So the clip is playing live above (without the song — the song only rides the recording). In the PC app it saves as a video file.</p>'; return }
+        showClipResult(cv,out,st,p,blob,"compilation.webm","Clip + soundtrack, recorded together."+(img?"":" (Placeholder scene — the painters were resting.)"),true,draw);
+      },draw);
     });
   });
 }};
