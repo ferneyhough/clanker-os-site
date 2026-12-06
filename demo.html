@@ -296,7 +296,8 @@ function runBoot(){
   setTimeout(function(){ var n=LP_GROUPS.reduce(function(a,g){return a+g[1].length},0)+LP_APPS.length+1; settle(rows.Apps,true,n+" things to open"); fin(); },550);
   fetch("https://iptv-org.github.io/iptv/countries/ca.m3u").then(function(r){return r.text()}).then(function(t){
     GUIDE=parseM3U(t);
-    settle(rows.Guide,GUIDE.length>0,GUIDE.length+" channels on the wire");
+    settle(rows.Guide,GUIDE.length>0,GUIDE.length+" channels on the wire — the guide proves each one plays before listing it");
+    if(typeof startGuideTest==="function")startGuideTest();
     bootResults.guide=GUIDE.length; fin();
   }).catch(function(){ settle(rows.Guide,false,"wire unreachable"); fin(); });
   var img=new Image();
@@ -497,8 +498,47 @@ SCREENS.chat={title:"Chat",html:function(){
 }};
 
 /* ================= Live Guide ================= */
+/* The guide proves each channel itself: a channel is only listed once it has
+   actually played in a test player on this page. Dead channels never get a
+   Watch button — that's what "plays flawlessly" takes. */
+var GTEST={started:false,done:false,checked:0,ok:[]};
+function testChannel(c,cb){
+  var v=document.createElement("video"); v.muted=true; v.playsInline=true; v.style.cssText="position:absolute;width:2px;height:2px;opacity:0;pointer-events:none"; document.body.appendChild(v);
+  var finished=false, hls=null;
+  function fin(ok){ if(finished)return; finished=true; clearTimeout(to);
+    try{if(hls)hls.destroy()}catch(e){}
+    try{v.pause(); v.removeAttribute("src"); v.load()}catch(e){}
+    if(v.parentNode)v.parentNode.removeChild(v);
+    cb(ok) }
+  var to=setTimeout(function(){fin(false)},8000);
+  v.addEventListener("canplay",function(){ fin(true) });
+  v.addEventListener("error",function(){ fin(false) });
+  if(/\.m3u8($|\?)/i.test(c.url)){
+    loadHls(function(){
+      if(finished)return;
+      if(window.Hls&&Hls.isSupported()){
+        hls=new Hls({maxBufferLength:8});
+        hls.loadSource(c.url); hls.attachMedia(v);
+        hls.on(Hls.Events.FRAG_BUFFERED,function(){ fin(true) });
+        hls.on(Hls.Events.ERROR,function(e,d){ if(d&&d.fatal)fin(false) });
+      } else if(v.canPlayType("application/vnd.apple.mpegurl")){ v.src=c.url }
+      else fin(false);
+    });
+  } else { v.src=c.url }
+}
+function startGuideTest(){
+  if(GTEST.started||!GUIDE.length)return; GTEST.started=true;
+  var i=0, active=0;
+  function next(){
+    while(active<6&&i<GUIDE.length){
+      (function(c){ active++; testChannel(c,function(ok){ active--; GTEST.checked++; if(ok)GTEST.ok.push(c); if(GTEST.checked>=GUIDE.length)GTEST.done=true; next() }) })(GUIDE[i++]);
+    }
+  }
+  next();
+}
+function guidePool(){ return GTEST.started?GTEST.ok:GUIDE }
 SCREENS.guide={title:"Live Guide",html:function(){
-  return head("Live Guide","The real TV wire — every channel here can be watched. If one won't play, the player says so and you pick another.")+
+  return head("Live Guide","The real TV wire — and every channel listed here has been proven to play: the guide tests each one itself, on this page, before it lists it. Channels that don't play never get listed.")+
   '<div class="panel"><div class="row"><input type="text" id="gq" placeholder="Search channels…" style="flex:1;min-width:180px">'+
   '<select id="gcat"><option value="">All groups</option></select>'+
   '<span class="tag" id="gcount">…</span></div>'+
@@ -508,29 +548,39 @@ SCREENS.guide={title:"Live Guide",html:function(){
   var list=$("#glist"), q=$("#gq"), cat=$("#gcat"), sportsOnly=false;
   function render(){
     var term=(q.value||"").toLowerCase(), g=cat.value;
-    var rows=GUIDE.filter(function(c){
+    var pool=guidePool();
+    var rows=pool.filter(function(c){
       if(g && c.group!==g) return false;
       if(sportsOnly && !/sport|tsn|rds|fight|golf|tennis|racing|red bull|fuel/i.test(c.name+" "+c.group)) return false;
       if(term && c.name.toLowerCase().indexOf(term)<0) return false;
       return true;
     });
-    $("#gcount").textContent=rows.length+" of "+GUIDE.length+" channels";
+    $("#gcount").textContent=GTEST.done?(GTEST.ok.length+" channels — every one proven to play"):(GTEST.ok.length+" play so far · testing "+GTEST.checked+" of "+GUIDE.length+"…");
     list.innerHTML=rows.slice(0,160).map(function(c,i){
       return '<div class="listrow">'+(c.logo?'<img class="poster" style="width:44px;height:44px;object-fit:contain" src="'+esc(c.logo)+'" alt="" onerror="this.style.display=\'none\'">':'')+
       '<div class="grow"><b>'+esc(c.name)+'</b><small>'+esc(c.group||"Live")+' · live stream</small></div>'+
       '<button class="btn small primary" data-watch="'+i+'">▶ Watch</button></div>';
     }).join("")+(rows.length>160?'<p class="small">Showing the first 160 — search to narrow it down.</p>':"")+
-    (rows.length===0?'<p class="small">No channels match that — clear the search.</p>':"");
+    (rows.length===0?(GTEST.started&&!GTEST.done?'<p class="small">Testing the wire — channels appear here the moment they prove they play…</p>':'<p class="small">No channels match that — clear the search.</p>'):"");
     $$("[data-watch]",list).forEach(function(b){ b.addEventListener("click",function(){ var c=rows[+b.getAttribute("data-watch")]; playMedia(c.name,c.url,"tv") }) });
   }
   function fillCats(){
-    var seen={}; GUIDE.forEach(function(c){ if(c.group)seen[c.group]=1 });
+    var seen={}; guidePool().forEach(function(c){ if(c.group)seen[c.group]=1 });
+    var cur=cat.value;
     cat.innerHTML='<option value="">All groups</option>'+Object.keys(seen).sort().map(function(k){return '<option>'+esc(k)+'</option>'}).join("");
+    if(cur)cat.value=cur;
+  }
+  function begin(){ startGuideTest(); fillCats(); render();
+    var iv=setInterval(function(){
+      if(!document.body.contains(list)){ clearInterval(iv); return }
+      fillCats(); render();
+      if(GTEST.done)clearInterval(iv);
+    },3000);
   }
   if(!GUIDE.length){
     list.innerHTML='<p class="small">Pulling the wire…</p>';
-    fetch("https://iptv-org.github.io/iptv/countries/ca.m3u").then(function(r){return r.text()}).then(function(t){ GUIDE=parseM3U(t); fillCats(); render(); }).catch(function(){ list.innerHTML='<p class="bad">The TV wire didn\'t answer. Reload to try again.</p>' });
-  } else { fillCats(); render(); }
+    fetch("https://iptv-org.github.io/iptv/countries/ca.m3u").then(function(r){return r.text()}).then(function(t){ GUIDE=parseM3U(t); begin(); }).catch(function(){ list.innerHTML='<p class="bad">The TV wire didn\'t answer. Reload to try again.</p>' });
+  } else { begin(); }
   q.addEventListener("input",render); cat.addEventListener("change",render);
   $("#gsports").addEventListener("click",function(){ sportsOnly=true; render(); });
   $("#gall").addEventListener("click",function(){ sportsOnly=false; render(); });
@@ -575,8 +625,10 @@ SCREENS.sports={title:"Sports",html:function(){
   return head("Sports","Live scores off the sports wire — Toronto first. Click a game for its details, and the sports channels below really play.")+
   '<div class="row" style="margin-bottom:12px"><button class="chip" data-lg="nhl">NHL</button><button class="chip" data-lg="nba">NBA</button><button class="chip" data-lg="mlb">MLB</button><span class="tag" id="spwhen">loading…</span></div>'+
   '<div id="splist"></div>'+
-  '<div class="panel"><h3>Live sports channels</h3><div id="spchan"><p class="small">Pulling from the TV wire…</p></div></div>'+
-  '<div class="panel"><h3>Game details</h3><div id="spdetail"><p class="small">Click any game above and its details land here — venue, broadcast, and the scoring line, straight off the wire.</p></div></div>';
+  '<div class="panel"><h3>Game details</h3><div id="spdetail"><p class="small">Click any game above and its details land here — time, venue, broadcast, and the book line, straight off the wire.</p></div></div>'+
+  '<div class="panel"><h3>Standings</h3><div id="spstand"><p class="small">Pulling the table…</p></div></div>'+
+  '<div class="panel"><h3>PROLINE+</h3><p class="small">Ontario\'s own sportsbook, from OLG. It opens on OLG\'s site — you sign in there yourself; Clanker never holds that login, ever. The book line for each game is in its Details, off the wire.</p><p class="row"><a class="btn small primary" href="https://proline.ca" target="_blank" rel="noopener">Open PROLINE+</a></p></div>'+
+  '<div class="panel"><h3>Live sports channels</h3><div id="spchan"><p class="small">Pulling from the TV wire…</p></div></div>';
 },init:function(){
   var cur="nhl";
   function load(lg){
@@ -586,42 +638,80 @@ SCREENS.sports={title:"Sports",html:function(){
       $("#spwhen").textContent=evs.length+" games · "+(d.leagues&&d.leagues[0]?d.leagues[0].name:"");
       evs.sort(function(a,b){ var at=/TOR|Toronto/.test(a.name)?0:1, bt=/TOR|Toronto/.test(b.name)?0:1; return at-bt });
       $("#splist").innerHTML=evs.map(function(ev,i){
-        var c=ev.competitions[0];
-        var cs=c.competitors.map(function(x){return esc(x.team.displayName)+" <b>"+esc(x.score||"–")+"</b>"}).join(" &nbsp;·&nbsp; ");
-        return '<div class="listrow"><div class="grow"><b>'+esc(ev.name)+'</b><small>'+cs+' · '+esc(ev.status.type.description)+'</small></div><button class="btn small" data-game="'+i+'">Details</button></div>';
+        var c=ev.competitions[0], stt=ev.status||{}, state=(stt.type&&stt.type.state)||"pre";
+        var when=new Date(ev.date).toLocaleString("en-CA",{timeZone:"America/Toronto",weekday:"short",hour:"numeric",minute:"2-digit"});
+        var cs;
+        if(state==="pre"){ cs=c.competitors.map(function(x){return esc(x.team.displayName)}).join(" &nbsp;vs&nbsp; ")+" &nbsp;·&nbsp; 🕖 "+esc(when)+" Toronto time" }
+        else { cs=c.competitors.map(function(x){return esc(x.team.displayName)+" <b>"+esc(x.score||"–")+"</b>"}).join(" &nbsp;·&nbsp; ")+" &nbsp;·&nbsp; "+esc(state==="post"?"Final":(stt.type.detail||stt.type.description||"Live")) }
+        return '<div class="listrow"><div class="grow"><b>'+esc(ev.name)+'</b><small>'+cs+'</small></div><button class="btn small" data-game="'+i+'">Details</button></div>';
       }).join("")||'<p class="small">No games on this slate right now.</p>';
       $$("[data-game]").forEach(function(b){ b.addEventListener("click",function(){
         var ev=evs[+b.getAttribute("data-game")]; var box=$("#spdetail");
-        box.innerHTML='<p class="small">Pulling the game file…</p>';
+        b.textContent="Loading…";
+        var comp=ev.competitions[0], extra=[];
+        var when2=new Date(ev.date).toLocaleString("en-CA",{timeZone:"America/Toronto",weekday:"long",hour:"numeric",minute:"2-digit"});
+        extra.push("🕖 "+esc(when2)+" Toronto time");
+        var bc=(comp.broadcasts||[]).map(function(x){return (x.names||[]).join(", ")}).filter(Boolean);
+        if(bc.length)extra.push("📺 On: "+esc(bc.join(" · ")));
+        var od=comp.odds&&comp.odds[0];
+        if(od&&(od.details||od.overUnder))extra.push("Book line ("+esc((od.provider&&od.provider.name)||"the book")+"): "+esc(od.details||"")+(od.overUnder?" · O/U "+esc(String(od.overUnder)):""));
+        box.innerHTML='<p><b>'+esc(ev.name)+'</b><br>'+extra.join("<br>")+'<br><span class="small">Pulling the rest of the game file…</span></p>';
+        box.scrollIntoView({block:"center"});
         fetch("https://site.api.espn.com/apis/site/v2/sports/"+SPORTPATH[cur]+"/summary?event="+ev.id).then(function(r){return r.json()}).then(function(s){
           var gi=s.gameInfo||{}; var venue=gi.venue?gi.venue.fullName:"";
-          var lines=["<b>"+esc(ev.name)+"</b>"];
+          var lines=["<b>"+esc(ev.name)+"</b>"].concat(extra);
           if(venue)lines.push("Venue: "+esc(venue));
           if(s.header&&s.header.competitions&&s.header.competitions[0].status)lines.push("Status: "+esc(s.header.competitions[0].status.type.description));
           var leaders=[];
           (s.leaders||[]).slice(0,3).forEach(function(L){ if(L.leaders&&L.leaders[0])leaders.push(esc(L.displayName)+": "+esc(L.leaders[0].displayValue)+" ("+esc(L.leaders[0].athlete.displayName)+")") });
           if(leaders.length)lines.push(leaders.join("<br>"));
-          box.innerHTML='<p>'+lines.join("<br>")+'</p>';
-        }).catch(function(){ box.innerHTML='<p>The wire gave the score but not the detail file this time. Score above stands.</p>' });
+          box.innerHTML='<p>'+lines.join("<br>")+'</p>'; b.textContent="Details";
+        }).catch(function(){ box.innerHTML='<p><b>'+esc(ev.name)+'</b><br>'+extra.join("<br>")+'<br>The wire gave the score but not the rest of the detail file this time — what\'s above is off the scoreboard itself.</p>'; b.textContent="Details" });
       }) });
     }).catch(function(){ $("#splist").innerHTML='<p class="bad">The sports wire didn\'t answer — reload to try again.</p>' });
   }
-  $$("[data-lg]").forEach(function(b){ b.addEventListener("click",function(){ load(b.getAttribute("data-lg")) }) });
-  load("nhl");
+  function loadStandings(lg){
+    var box=$("#spstand"); if(!box)return;
+    box.innerHTML='<p class="small">Pulling the table…</p>';
+    fetch("https://site.api.espn.com/apis/v2/sports/"+SPORTPATH[lg]+"/standings").then(function(r){return r.json()}).then(function(d){
+      var groups=d.children||[];
+      var want={wins:1,losses:1,otLosses:1,points:1,winPercent:1,gamesBehind:1};
+      var html=groups.map(function(g){
+        var entries=(g.standings&&g.standings.entries)||[];
+        if(!entries.length)return "";
+        var rows=entries.slice(0,10).map(function(e){
+          var stats=(e.stats||[]).filter(function(s){return want[s.name]}).map(function(s){return esc(s.abbreviation||s.name)+" "+esc(s.displayValue||"")}).join(" · ");
+          return '<div class="listrow"><div class="grow"><b>'+esc(e.team.displayName)+'</b><small>'+stats+'</small></div></div>';
+        }).join("");
+        return '<h4 style="margin:12px 0 6px">'+esc(g.name||"")+'</h4>'+rows;
+      }).join("");
+      box.innerHTML=html||'<p class="small">No table on the wire for this league right now (off-season shows up like this).</p>';
+    }).catch(function(){ box.innerHTML='<p class="small">The standings wire didn\'t answer.</p>' });
+  }
+  $$("[data-lg]").forEach(function(b){ b.addEventListener("click",function(){ load(b.getAttribute("data-lg")); loadStandings(b.getAttribute("data-lg")) }) });
+  load("nhl"); loadStandings("nhl");
   function chans(){
-    var rows=GUIDE.filter(function(c){return /sport|tsn|rds|fight|golf|tennis|racing|red bull|fuel/i.test(c.name+" "+c.group)});
+    startGuideTest();
+    var rows=guidePool().filter(function(c){return /sport|tsn|rds|fight|golf|tennis|racing|red bull|fuel/i.test(c.name+" "+c.group)});
     $("#spchan").innerHTML=rows.length?rows.slice(0,14).map(function(c,i){
       return '<div class="listrow"><div class="grow"><b>'+esc(c.name)+'</b><small>'+esc(c.group||"Sports")+' · live</small></div><button class="btn small primary" data-spw="'+i+'">▶ Watch</button></div>';
-    }).join(""):'<p class="small">No sports channels on the Canadian wire right now — the scores above are live regardless.</p>';
+    }).join(""):(GTEST.done?'<p class="small">No sports channels on the Canadian wire right now — the scores above are live regardless.</p>':'<p class="small">Testing the sports channels — each one has to prove it plays before it\'s listed…</p>');
     $$("[data-spw]").forEach(function(b){ b.addEventListener("click",function(){ var c=rows[+b.getAttribute("data-spw")]; playMedia(c.name,c.url,"tv") }) });
+    if(!GTEST.done){ var el=$("#spchan"); var n=+(el.getAttribute("data-retry")||0); if(n<12){ el.setAttribute("data-retry",n+1); setTimeout(function(){ if(document.body.contains(el))chans() },8000) } }
   }
   if(GUIDE.length)chans(); else fetch("https://iptv-org.github.io/iptv/countries/ca.m3u").then(function(r){return r.text()}).then(function(t){GUIDE=parseM3U(t);chans()}).catch(function(){ $("#spchan").innerHTML='<p class="small">The TV wire didn\'t answer.</p>' });
 }};
 
 /* ================= Radio ================= */
 var RADIO_FEATURED=[
- ["CBC Radio 1 Toronto","https://cbcradiolive.akamaized.net/hls/live/2041036/ES_R1ETR/master.m3u8","News & talk · Toronto"],
+ ["CBC Radio 1 Toronto (99.1)","https://cbcradiolive.akamaized.net/hls/live/2041036/ES_R1ETR/master.m3u8","News & talk · Toronto"],
  ["CHFI 98.1 Toronto","https://rogers-hls.leanstream.co/rogers/tor981.stream/playlist.m3u8","Toronto · adult contemporary"],
+ ["Sportsnet 590 The Fan Toronto","https://rogers-hls.leanstream.co/rogers/tor590.stream/playlist.m3u8","Sports talk · Toronto — Leafs, Jays, Raptors"],
+ ["TSN 1050 Toronto","https://26373.live.streamtheworld.com/CHUMAMAAC_SC","Sports talk · Toronto"],
+ ["Newstalk 1010 Toronto (CFRB)","https://playerservices.streamtheworld.com/api/livestream-redirect/CFRBAMAAC_SC","News & talk · Toronto"],
+ ["Boom 97.3 Toronto","https://newcap.leanstream.co/CHBMFM","70s 80s 90s hits · Toronto"],
+ ["Global News Radio 640 Toronto","https://corus.leanstream.co/CFIQAM-MP3","News & talk · Toronto"],
+ ["CBC Music (Eastern)","https://cbcradiolive.akamaized.net/hls/live/2041057/ES_R2ETR/master.m3u8","Music · CBC"],
  ["101.9 ROCK","https://rogers-hls.leanstream.co/rogers/nor1019.stream/icy?environment=tunein&args=tunein_01","Rock"],
  ["CBC Radio 1 Vancouver","https://cbcradiolive.akamaized.net/hls/live/2041050/ES_R1PVC/master.m3u8","News & talk · Vancouver"]
 ];
@@ -727,22 +817,59 @@ SCREENS.create={title:"Create",html:function(){
 /* ================= Picture generator + crafts (coloring & diamond art) ================= */
 var CRAFTSRC=null; /* blob url of the photo/picture the craft tools work on */
 function loadImgEl(src){ return new Promise(function(res,rej){ var i=new Image(); i.onload=function(){res(i)}; i.onerror=function(){rej(new Error("image load"))}; i.src=src }) }
+function blurGray(src,W,H,r){
+  var tmp=new Float32Array(W*H), out=new Float32Array(W*H), div=2*r+1, x,y,i;
+  for(y=0;y<H;y++){ var row=y*W, acc=0;
+    for(x=-r;x<=r;x++) acc+=src[row+Math.min(W-1,Math.max(0,x))];
+    for(x=0;x<W;x++){ tmp[row+x]=acc/div; var xa=Math.max(0,x-r), xb=Math.min(W-1,x+r+1); acc+=src[row+xb]-src[row+xa]; }
+  }
+  for(x=0;x<W;x++){ var acc2=0;
+    for(y=-r;y<=r;y++) acc2+=tmp[Math.min(H-1,Math.max(0,y))*W+x];
+    for(y=0;y<H;y++){ out[y*W+x]=acc2/div; var ya=Math.max(0,y-r), yb=Math.min(H-1,y+r+1); acc2+=tmp[yb*W+x]-tmp[ya*W+x]; }
+  }
+  return out;
+}
 function makeColoring(src){
   return loadImgEl(src).then(function(img){
-    var W=880, H=Math.round(W*img.height/img.width);
+    var W=880, H=Math.round(W*img.height/img.width), N=W*H;
     var c=document.createElement("canvas"); c.width=W; c.height=H;
     var x=c.getContext("2d"); x.drawImage(img,0,0,W,H);
-    var d=x.getImageData(0,0,W,H).data, gray=new Float32Array(W*H);
-    for(var i=0;i<W*H;i++){ gray[i]=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2] }
-    var out=x.createImageData(W,H), od=out.data;
-    for(var yy=1;yy<H-1;yy++) for(var xx=1;xx<W-1;xx++){
-      var p=yy*W+xx;
-      var gx=-gray[p-W-1]-2*gray[p-1]-gray[p+W-1]+gray[p-W+1]+2*gray[p+1]+gray[p+W+1];
-      var gy=-gray[p-W-1]-2*gray[p-W]-gray[p-W+1]+gray[p+W-1]+2*gray[p+W]+gray[p+W+1];
-      var mag=Math.sqrt(gx*gx+gy*gy);
-      var v=mag>120?0:255;
-      od[p*4]=v; od[p*4+1]=v; od[p*4+2]=v; od[p*4+3]=255;
+    var d=x.getImageData(0,0,W,H).data, gray=new Float32Array(N);
+    for(var i=0;i<N;i++){ gray[i]=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2] }
+    /* The pipeline the good converters use: flatten tones into plates, pull the
+       line ridges with XDoG (two blurs, subtracted), then clean and bolden.
+       Plain edge detection on a smooth picture finds nothing — that's why the
+       old version handed back a blank page. */
+    var blurS=blurGray(gray,W,H,2), blurL=blurGray(gray,W,H,6), blurM=blurGray(gray,W,H,3);
+    var line=new Uint8Array(N), p, xx, yy;
+    for(yy=1;yy<H-1;yy++) for(xx=1;xx<W-1;xx++){
+      p=yy*W+xx;
+      var plate=Math.round(blurM[p]/28), pr=Math.round(blurM[p+1]/28), pd=Math.round(blurM[p+W]/28);
+      var boundary=(plate!==pr||plate!==pd)?1:0;
+      var ridge=(blurL[p]-blurS[p])/30; if(ridge>1)ridge=1; if(ridge<0)ridge=0;
+      if(boundary||ridge>0.42) line[p]=1;
     }
+    /* dust cleanup: drop specks (connected black bits under 14 px) */
+    var seen=new Uint8Array(N), stack=[];
+    for(i=0;i<N;i++){
+      if(!line[i]||seen[i])continue;
+      var comp=[]; stack=[i]; seen[i]=1;
+      while(stack.length){ var q=stack.pop(); comp.push(q);
+        var qx=q%W, qy=(q/W)|0;
+        if(qx>0&&line[q-1]&&!seen[q-1]){seen[q-1]=1;stack.push(q-1)}
+        if(qx<W-1&&line[q+1]&&!seen[q+1]){seen[q+1]=1;stack.push(q+1)}
+        if(qy>0&&line[q-W]&&!seen[q-W]){seen[q-W]=1;stack.push(q-W)}
+        if(qy<H-1&&line[q+W]&&!seen[q+W]){seen[q+W]=1;stack.push(q+W)}
+      }
+      if(comp.length<14) comp.forEach(function(q){line[q]=0});
+    }
+    /* bolden: grow each line by a pixel so pages print with proper outlines */
+    var bold=Uint8Array.from(line);
+    for(yy=1;yy<H-1;yy++) for(xx=1;xx<W-1;xx++){ p=yy*W+xx;
+      if(line[p]){ bold[p-1]=1;bold[p+1]=1;bold[p-W]=1;bold[p+W]=1 }
+    }
+    var out=x.createImageData(W,H), od=out.data;
+    for(i=0;i<N;i++){ var v=bold[i]?0:255; od[i*4]=v; od[i*4+1]=v; od[i*4+2]=v; od[i*4+3]=255 }
     x.putImageData(out,0,0);
     return new Promise(function(res){ c.toBlob(function(b){ res(URL.createObjectURL(b)) },"image/png") });
   });
@@ -800,26 +927,71 @@ SCREENS.genpics={title:"Pictures",html:function(){
   function setCraft(url,label){ CRAFTSRC=url; csrc.textContent="using: "+label; csrc.className="tag ok" }
   if(LASTPIC) setCraft(LASTPIC,"the last picture painted");
   function lockLeft(){ var last=store("piclast")||0; return Math.max(0,45-Math.floor((Date.now()-last)/1000)) }
-  function tick(){ var l=lockLeft(); if(l>0){ btn.disabled=true; st.textContent="the painter rests — "+l+"s"; st.className="tag warn"; setTimeout(tick,1000) } else { btn.disabled=false; if(st.textContent.indexOf("rests")>=0){st.textContent="ready";st.className="tag"} } }
-  tick();
+  /* Three painters deep, so a resting painter is never a dead end:
+     1) the fast free painter, 2) the backup painter (a community queue — slower),
+     3) the free picture library (a real found picture, labelled as found). */
+  function enginePollinations(p){
+    var url="https://image.pollinations.ai/prompt/"+encodeURIComponent(p)+"?width=1024&height=768&seed="+Math.floor(Math.random()*99999)+"&nologo=true";
+    return fetch(url).then(function(r){return r.blob()}).then(function(b){
+      if(!b || b.type.indexOf("image")!==0 || b.size<12000) throw new Error("rest card");
+      return URL.createObjectURL(b);
+    });
+  }
+  function engineHorde(p){
+    return fetch("https://stablehorde.net/api/v2/generate/async",{method:"POST",headers:{"Content-Type":"application/json","apikey":"0000000000","Client-Agent":"clanker-demo:1.0:web"},body:JSON.stringify({prompt:p,params:{width:768,height:576,steps:20,sampler_name:"k_euler",cfg_scale:7},models:["stable_diffusion"],nsfw:false,censor_nsfw:true,r2:true})}).then(function(r){return r.json()}).then(function(j){
+      if(!j.id) throw new Error("horde refused");
+      var id=j.id, tries=0;
+      return new Promise(function(res,rej){
+        (function poll(){
+          tries++;
+          fetch("https://stablehorde.net/api/v2/generate/check/"+id).then(function(r){return r.json()}).then(function(chk){
+            if(chk.done){
+              fetch("https://stablehorde.net/api/v2/generate/status/"+id).then(function(r){return r.json()}).then(function(s){
+                var g=s.generations&&s.generations[0]; if(!g||!g.img){ rej(new Error("horde empty")); return }
+                fetch(g.img).then(function(r){return r.blob()}).then(function(b){ if(b&&b.type.indexOf("image")===0) res(URL.createObjectURL(b)); else res(g.img) }).catch(function(){ res(g.img) });
+              }).catch(rej);
+            } else if(chk.faulted){ rej(new Error("horde fault")) }
+            else if(tries>60){ rej(new Error("horde too slow")) }
+            else { st.textContent="backup painter at work — queue "+(chk.queue_position||"…")+", roughly "+Math.max(1,Math.ceil((chk.wait_time||60)/60))+" min"; st.className="tag warn"; setTimeout(poll,5000) }
+          }).catch(function(){ if(tries>60) rej(new Error("horde gone")); else setTimeout(poll,5000) });
+        })();
+      });
+    });
+  }
+  function engineOpenverse(base){
+    return fetch("https://api.openverse.org/v1/images/?q="+encodeURIComponent(base)+"&page_size=5").then(function(r){return r.json()}).then(function(j){
+      var rs=(j.results||[]).filter(function(r){return r.url}); if(!rs.length) throw new Error("no match");
+      return rs[0].url;
+    });
+  }
+  function deliverPic(url,label,base,style){
+    LASTPIC=url; setCraft(url,"the picture you just painted");
+    st.textContent="painted ✓ — "+label; st.className="tag ok";
+    out.innerHTML='<img src="'+url+'" style="width:100%;border-radius:10px;border:1px solid var(--line)" alt="picture"><p class="row" style="margin-top:10px"><a class="btn small" href="'+url+'" download="picture.jpg">Save the picture</a><span class="small">"'+esc(base)+'" — '+esc(label)+'</span></p>';
+    logAct("Picture ("+label+"): "+base.slice(0,40));
+    if(style==="COLORING"){ var cb=$("#colorbtn"); if(cb) cb.click() }
+  }
   btn.addEventListener("click",function(){
     var base=($("#picprompt").value||"").trim()||"a lighthouse at sunset";
     var style=$("#picstyle").value;
     var p=base;
     if(style==="COLORING") p=base+", coloring book page, clean black line art, bold outlines, pure white background, no shading, no color, no grey";
     else if(style) p=base+", "+style.toLowerCase();
-    store("piclast",Date.now()); tick();
     st.textContent="painting…"; st.className="tag warn";
-    out.innerHTML='<p class="small">Painting "'+esc(base)+'" — a few seconds…</p>';
-    var url="https://image.pollinations.ai/prompt/"+encodeURIComponent(p)+"?width=1024&height=768&seed="+Math.floor(Math.random()*99999)+"&nologo=true";
-    fetch(url).then(function(r){return r.blob()}).then(function(b){
-      if(!b || b.type.indexOf("image")!==0 || b.size<12000){ st.textContent="the painter sent a rest card, not a picture"; st.className="tag bad"; out.innerHTML='<p class="bad">The free painter is resting — that\'s its limit card, and it won\'t be shown as if it were your picture. Wait for the timer and paint again.</p>'; return }
-      LASTPIC=URL.createObjectURL(b);
-      setCraft(LASTPIC,"the picture you just painted");
-      st.textContent="painted ✓"; st.className="tag ok";
-      out.innerHTML='<img src="'+LASTPIC+'" style="width:100%;border-radius:10px;border:1px solid var(--line)" alt="generated picture"><p class="row" style="margin-top:10px"><a class="btn small" href="'+LASTPIC+'" download="picture.jpg">Save the picture</a><span class="small">"'+esc(base)+'"'+(style==="COLORING"?" — line art, ready to color":"")+'</span></p>';
-      logAct("Picture painted: "+base.slice(0,40));
-    }).catch(function(){ st.textContent="the painter didn't answer"; st.className="tag bad"; out.innerHTML='<p class="bad">The painting wire didn\'t answer. Try again when the timer clears.</p>' });
+    out.innerHTML='<p class="small">Painting "'+esc(base)+'"…</p>';
+    var first;
+    if(lockLeft()>0){ first=Promise.reject(new Error("resting")) }
+    else { store("piclast",Date.now()); first=enginePollinations(p) }
+    first.then(function(u){ deliverPic(u,"the free painter",base,style) }).catch(function(){
+      st.textContent="the free painter is resting — the backup painter takes it…"; st.className="tag warn";
+      engineHorde(p).then(function(u){ deliverPic(u,"the backup painter",base,style) }).catch(function(){
+        st.textContent="both painters are busy — finding a real picture instead…"; st.className="tag warn";
+        engineOpenverse(base).then(function(u){ deliverPic(u,"found in the free picture library",base,style) }).catch(function(){
+          st.textContent="no painter answered"; st.className="tag bad";
+          out.innerHTML='<p class="bad">Every free painter is resting right now, and the library found no match either. Give it a minute and paint again — the button never locks you out.</p>';
+        });
+      });
+    });
   });
   $("#craftfile").addEventListener("change",function(){
     var f=this.files[0]; if(!f)return;
@@ -986,17 +1158,56 @@ function runClip(canvas,prompt,withSong,done){
     var SD=songData(prompt); scheduleSong(ac,dest,SD,ac.currentTime+0.05);
     dest.stream.getAudioTracks().forEach(function(t){tracks.push(t)});
   }
+  var mime="";
+  ["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm","video/mp4"].some(function(m){ if(window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m)){ mime=m; return true } return false });
   var rec;
-  try{ rec=new MediaRecorder(new MediaStream(tracks),{mimeType:"video/webm"}) }catch(e){ done(null,"Recording isn't supported in this browser."); return }
+  try{ rec=new MediaRecorder(new MediaStream(tracks), mime?{mimeType:mime}:undefined) }catch(e){ try{ rec=new MediaRecorder(new MediaStream(tracks)) }catch(e2){ done(null,"Recording isn't supported in this browser."); return } }
   var chunks=[]; rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
-  rec.onstop=function(){ if(ac)ac.close(); done(new Blob(chunks,{type:"video/webm"}),null) };
-  var t0=performance.now(), DUR=4200;
-  function frame(now){
-    var t=(now-t0)/1000;
-    clipScene(ctx,W,H,D,t,prompt);
-    if(t<DUR/1000) requestAnimationFrame(frame); else rec.stop();
+  rec.onstop=function(){ if(ac)ac.close(); var blob=new Blob(chunks,{type:(mime||"video/webm").split(";")[0]});
+    if(!blob.size||blob.size<25000){ done(null,"The recorder came back with almost nothing — some browsers starve it of frames."); return }
+    done(blob,null) };
+  /* Frames are driven on a timer with the clock read from the frame count —
+     never from the screen's refresh, which some browsers throttle and hand
+     back a frozen recording. */
+  var frame=0, FRAMES=126;
+  clipScene(ctx,W,H,D,0,prompt);
+  rec.start(250);
+  var iv=setInterval(function(){
+    frame++;
+    clipScene(ctx,W,H,D,frame/30,prompt);
+    if(frame>=FRAMES){ clearInterval(iv); try{rec.stop()}catch(e){} }
+  },33);
+}
+function playSceneLive(canvas,prompt){
+  if(canvas._liveStop)canvas._liveStop();
+  canvas.style.display="";
+  var ctx=canvas.getContext("2d"), D=clipData(prompt), t0=performance.now();
+  var iv=setInterval(function(){ clipScene(ctx,canvas.width,canvas.height,D,(performance.now()-t0)/1000,prompt) },33);
+  canvas._liveStop=function(){ clearInterval(iv); canvas._liveStop=null };
+  return canvas._liveStop;
+}
+function showClipResult(cv,outEl,st,prompt,blob,saveName,otherNote,withSong){
+  var url=URL.createObjectURL(blob);
+  st.textContent="clip made ✓ — playing below"; st.className="tag ok";
+  cv.style.display="none";
+  outEl.innerHTML='<video controls autoplay loop '+(withSong?"":"muted ")+'playsinline src="'+url+'" style="width:min(440px,90vw);border-radius:12px;background:#000"></video><p class="row"><a class="btn small primary" href="'+url+'" download="'+saveName+'">Save the clip</a><span class="small">That\'s your clip, playing. '+otherNote+'</span></p>';
+  var dv=outEl.querySelector("video");
+  if(dv){
+    dv.scrollIntoView({block:"center"});
+    var pp=dv.play(); if(pp&&pp.catch)pp.catch(function(){});
+    var advanced=false;
+    dv.addEventListener("timeupdate",function(){ if(dv.currentTime>0.25)advanced=true });
+    setTimeout(function(){
+      if(!advanced && !dv.paused && !dv.ended){
+        /* the file recorded but this player won't roll it — play the scene live instead, and say so */
+        dv.style.display="none";
+        playSceneLive(cv,prompt);
+        st.textContent="playing live — the recording wouldn't roll in this player"; st.className="tag warn";
+        outEl.querySelector(".small").textContent="The recorded file wouldn't play in this browser's player, so the clip is playing live above instead. The file is still there to save. "+otherNote;
+      }
+    },2600);
   }
-  rec.start(250); requestAnimationFrame(frame);
+  logAct("Clip made: "+prompt.slice(0,40));
 }
 SCREENS.genclips={title:"AI Clips",html:function(){
   return head("Create — AI Clips","An animated clip made from your words, rendered live on a canvas and recorded — play it, save it.")+
@@ -1011,14 +1222,8 @@ SCREENS.genclips={title:"AI Clips",html:function(){
     var p=($("#clipprompt").value||"").trim()||"the robot wakes up";
     var st=$("#clipst"); st.textContent="rendering… watch it happen"; st.className="tag warn"; $("#clipout").innerHTML="";
     runClip(cv,p,false,function(blob,err){
-      if(err){ st.textContent="couldn't record"; st.className="tag bad"; $("#clipout").innerHTML='<p class="bad">'+esc(err)+'</p>'; return }
-      if(!blob || !blob.size){ st.textContent="the recorder came back empty"; st.className="tag bad"; $("#clipout").innerHTML='<p class="bad">The recorder returned nothing that time — tap Make my clip once more.</p>'; return }
-      var url=URL.createObjectURL(blob);
-      st.textContent="clip made ✓ — playing below"; st.className="tag ok";
-      cv.style.display="none";
-      $("#clipout").innerHTML='<video id="clipdone" controls autoplay loop src="'+url+'" style="width:min(440px,90vw);border-radius:12px;background:#000"></video><p class="row"><a class="btn small primary" href="'+url+'" download="clip.webm">Save the clip</a><span class="small">That\'s your clip, playing. Compilations adds a song to it.</span></p>';
-      var dv=$("#clipdone"); if(dv){ dv.scrollIntoView({block:"center"}); var pp=dv.play(); if(pp&&pp.catch)pp.catch(function(){}) }
-      logAct("Clip made: "+p.slice(0,40));
+      if(err){ st.textContent="recording didn't take — playing it live instead"; st.className="tag warn"; playSceneLive(cv,p); $("#clipout").innerHTML='<p class="small">'+esc(err)+' So the clip is playing live above — that animation IS the clip. In the PC app it saves as a video file.</p>'; return }
+      showClipResult(cv,$("#clipout"),st,p,blob,"clip.webm","Compilations adds a song to it.",false);
     });
   });
 }};
@@ -1034,13 +1239,8 @@ SCREENS.compile={title:"Compilations",html:function(){
     var p=($("#compprompt").value||"").trim()||"midnight in the workshop";
     var st=$("#compst"); st.textContent="rendering with music…"; st.className="tag warn"; $("#compout").innerHTML="";
     runClip(cv,p,true,function(blob,err){
-      if(err){ st.textContent="couldn't record"; st.className="tag bad"; $("#compout").innerHTML='<p class="bad">'+esc(err)+'</p>'; return }
-      var url=URL.createObjectURL(blob);
-      st.textContent="compilation made ✓"; st.className="tag ok";
-      cv.style.display="none";
-      $("#compout").innerHTML='<video id="compdone" controls autoplay loop src="'+url+'" style="width:min(440px,90vw);border-radius:12px;background:#000"></video><p class="row"><a class="btn small primary" href="'+url+'" download="compilation.webm">Save it</a></p>';
-      var dv2=$("#compdone"); if(dv2){ dv2.scrollIntoView({block:"center"}); var pp2=dv2.play(); if(pp2&&pp2.catch)pp2.catch(function(){}) }
-      logAct("Compilation made: "+p.slice(0,40));
+      if(err){ st.textContent="recording didn't take — playing it live instead"; st.className="tag warn"; playSceneLive(cv,p); $("#compout").innerHTML='<p class="small">'+esc(err)+' So the clip is playing live above (without the song — the song only rides the recording). In the PC app it saves as a video file.</p>'; return }
+      showClipResult(cv,$("#compout"),st,p,blob,"compilation.webm","Clip + soundtrack, recorded together.",true);
     });
   });
 }};
