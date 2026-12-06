@@ -1009,9 +1009,12 @@ SCREENS.genclips={title:"AI Clips",html:function(){
     var st=$("#clipst"); st.textContent="rendering… watch it happen"; st.className="tag warn"; $("#clipout").innerHTML="";
     runClip(cv,p,false,function(blob,err){
       if(err){ st.textContent="couldn't record"; st.className="tag bad"; $("#clipout").innerHTML='<p class="bad">'+esc(err)+'</p>'; return }
+      if(!blob || !blob.size){ st.textContent="the recorder came back empty"; st.className="tag bad"; $("#clipout").innerHTML='<p class="bad">The recorder returned nothing that time — tap Make my clip once more.</p>'; return }
       var url=URL.createObjectURL(blob);
-      st.textContent="clip made ✓"; st.className="tag ok";
-      $("#clipout").innerHTML='<video controls src="'+url+'" style="width:min(440px,90vw);border-radius:12px"></video><p class="row"><a class="btn small" href="'+url+'" download="clip.webm">Save the clip</a></p>';
+      st.textContent="clip made ✓ — playing below"; st.className="tag ok";
+      cv.style.display="none";
+      $("#clipout").innerHTML='<video id="clipdone" controls autoplay loop src="'+url+'" style="width:min(440px,90vw);border-radius:12px;background:#000"></video><p class="row"><a class="btn small primary" href="'+url+'" download="clip.webm">Save the clip</a><span class="small">That\'s your clip, playing. Compilations adds a song to it.</span></p>';
+      var dv=$("#clipdone"); if(dv){ dv.scrollIntoView({block:"center"}); var pp=dv.play(); if(pp&&pp.catch)pp.catch(function(){}) }
       logAct("Clip made: "+p.slice(0,40));
     });
   });
@@ -1031,7 +1034,9 @@ SCREENS.compile={title:"Compilations",html:function(){
       if(err){ st.textContent="couldn't record"; st.className="tag bad"; $("#compout").innerHTML='<p class="bad">'+esc(err)+'</p>'; return }
       var url=URL.createObjectURL(blob);
       st.textContent="compilation made ✓"; st.className="tag ok";
-      $("#compout").innerHTML='<video controls src="'+url+'" style="width:min(440px,90vw);border-radius:12px"></video><p class="row"><a class="btn small" href="'+url+'" download="compilation.webm">Save it</a></p>';
+      cv.style.display="none";
+      $("#compout").innerHTML='<video id="compdone" controls autoplay loop src="'+url+'" style="width:min(440px,90vw);border-radius:12px;background:#000"></video><p class="row"><a class="btn small primary" href="'+url+'" download="compilation.webm">Save it</a></p>';
+      var dv2=$("#compdone"); if(dv2){ dv2.scrollIntoView({block:"center"}); var pp2=dv2.play(); if(pp2&&pp2.catch)pp2.catch(function(){}) }
       logAct("Compilation made: "+p.slice(0,40));
     });
   });
