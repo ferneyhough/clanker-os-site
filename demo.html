@@ -269,7 +269,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-1812";
+var CK_BUILD="v20261206-1819";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -1022,18 +1022,32 @@ SCREENS.sports={title:"Sports",html:function(){
            live games open the game's source page where the feeds are open;
            scheduled games get a waitstream: countdown + when feeds unlock. */
         var gst=(ev.status&&ev.status.type&&ev.status.type.state)||"pre";
-        /* Watch route (owner, 2026-12-06, after an NHLBite click bounced
-           through redirect sites with no stream): QualiWatch is the main
-           source — one clean dashboard, this game listed, the stream
-           playing on its own page. It refuses to be framed inside another
-           app (X-Frame-Options: SAMEORIGIN), so this opens in a tab —
-           the only way it allows. No redirect chains. */
-        var gsrc={name:"QualiWatch",url:"https://qualiwatch.com/",open:"its schedule lists this game; the stream opens on its page at game time"};
-        var gurl=gsrc.url, gdeep=null;
+        /* Watch route (owner, 2026-12-06, final form): the button goes
+           DIRECTLY to this game's own stream page — built from the two
+           team names (plus the date for CrackStreams), and verified
+           against today's real listings on both sites:
+           NHL — MethStreams /stream/<away>-vs-<home>
+           NBA — CrackStreams /game/m-<away>-vs-<home>-<MMDD>
+           MLB — the MethStreams pattern (in season).
+           QualiWatch stays as a small secondary link only: its match ids
+           come from an API that refuses every domain except its own, so
+           no outside page can deep-link a game there. */
+        function slugTeam(n){ return (n||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/&/g,"and").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"") }
+        var awayT="", homeT="";
+        (comp.competitors||[]).forEach(function(x){ if(x.homeAway==="away")awayT=x.team.displayName; if(x.homeAway==="home")homeT=x.team.displayName });
+        var gsrc, gurl;
+        if(cur==="nba"){
+          var dtw=new Date(ev.date);
+          var mmdd=dtw.toLocaleString("en-CA",{timeZone:"America/Toronto",month:"2-digit"})+dtw.toLocaleString("en-CA",{timeZone:"America/Toronto",day:"2-digit"});
+          gsrc={name:"CrackStreams"}; gurl="https://crackstreams.gdn/game/m-"+slugTeam(awayT)+"-vs-"+slugTeam(homeT)+"-"+mmdd;
+        } else {
+          gsrc={name:"MethStreams"}; gurl="https://methstreams.gdn/stream/"+slugTeam(awayT)+"-vs-"+slugTeam(homeT);
+        }
         function watchBlock(){
-          if(gst==="in")return '<p class="row" style="margin-top:8px"><a class="btn primary" href="'+gurl+'" data-ext="1" target="_blank" rel="noopener">▶ Watch live on '+gsrc.name+(gdeep?" — this game's page":"")+'</a><span class="small">The game is live — its feeds are open on '+gsrc.name+' now. Playback stays on the source\'s own page, the way the sources are registered.</span></p>';
-          if(gst==="post")return '<p class="row" style="margin-top:8px"><a class="btn primary" href="'+gurl+'" data-ext="1" target="_blank" rel="noopener">▶ Replays &amp; highlights on '+gsrc.name+'</a><span class="small">Final — the replay and highlight reels live on the source page.</span></p>';
-          return '<div style="margin-top:8px;border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px"><b>⏳ Stream watch</b> — this game hasn\'t started. <span class="small">On '+gsrc.name+', '+gsrc.open+'. Starts in <b data-wdcount>…</b> ('+esc(when2)+' Toronto).</span><p class="row" style="margin-top:8px"><a class="btn" href="'+gurl+'" data-ext="1" target="_blank" rel="noopener">Open '+(gdeep?"this game's page":gsrc.name)+' now</a></p></div>';
+          var q='<p class="small" style="margin-top:6px">Also listed on <a href="https://qualiwatch.com/" data-ext="1" target="_blank" rel="noopener">QualiWatch</a> — the main source; its own match links only work from inside its site.</p>';
+          if(gst==="in")return '<p class="row" style="margin-top:8px"><a class="btn primary" href="'+gurl+'" data-ext="1" target="_blank" rel="noopener">▶ Watch live — this game\'s stream page</a><span class="small">Straight to '+esc(awayT)+' at '+esc(homeT)+' on '+gsrc.name+' — the game\'s own page, not a homepage, no detours. Playback stays on the source\'s own page, the way the sources are registered.</span></p>'+q;
+          if(gst==="post")return '<p class="row" style="margin-top:8px"><a class="btn primary" href="'+gurl+'" data-ext="1" target="_blank" rel="noopener">▶ This game\'s page on '+gsrc.name+'</a><span class="small">Final — replays and highlights live on the game\'s page.</span></p>'+q;
+          return '<div style="margin-top:8px;border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px"><b>⏳ Stream watch</b> — this game hasn\'t started. <span class="small">Its own page on '+gsrc.name+' opens about an hour before the start. Starts in <b data-wdcount>…</b> ('+esc(when2)+' Toronto).</span><p class="row" style="margin-top:8px"><a class="btn" href="'+gurl+'" data-ext="1" target="_blank" rel="noopener">Open this game\'s page now</a></p>'+q+'</div>';
         }
         if(window._wdT)clearInterval(window._wdT);
         box.innerHTML='<p><b>'+esc(ev.name)+'</b><br>'+extra.join("<br>")+'<br><span class="small">Pulling the rest of the game file…</span></p>'+watchBlock();
@@ -2652,15 +2666,16 @@ function mirrorScreen(title,sub,panels){
 }
 SCREENS.datasources=SCREENS.files;
 SCREENS.family={title:"Family Tree",html:function(){
-  /* His FamilyPage, working: person list with living?/private chips,
-     a dossier per person — summary written from the records, timeline
-     with PROVEN/LEAD chips, sources, leads strip, the free-source hunt
-     list — plus Add person and real GEDCOM export/import. Local only:
-     everything lives in this browser's storage, nothing is published,
-     and the seeded people are Jef's own family as he gave them.
-     Facts without a source attached stay LEAD — that is his rule. */
-  var h=head("Family Tree","local only · living people private · dossiers are living pages");
-  h+='<div class="row" style="margin-bottom:10px"><input type="text" id="famnew" placeholder="Add a person…" style="width:200px"><button class="btn small primary" id="famadd">＋ Add</button><label class="btn small" for="famimp">⬆ Import GEDCOM</label><input type="file" id="famimp" accept=".ged,.gedcom,.txt" style="display:none"><button class="btn small" id="famexp">⬇ Export GEDCOM</button><span class="tag" id="famst"></span></div>';
+  /* His FamilyPage, working — and usable by whoever's looking at it,
+     not just a display of Jef's records: anyone at this demo can open a
+     dossier and ADD to it — a person, a dated event (PROVEN if it has a
+     source, LEAD if it doesn't), a lead, a source — edit the relation
+     line, write the summary, and take the whole tree out or in as a
+     GEDCOM. Everything saves on this device, local only, nothing is
+     published. The seeded people are the family as Jef gave them;
+     Reset puts that seed back if anyone makes a mess. */
+  var h=head("Family Tree","local only · living people private · dossiers are living pages — open one and add what you know");
+  h+='<div class="row" style="margin-bottom:10px"><input type="text" id="famnew" placeholder="Add a person…" style="width:200px"><button class="btn small primary" id="famadd">＋ Add</button><label class="btn small" for="famimp">⬆ Import GEDCOM</label><input type="file" id="famimp" accept=".ged,.gedcom,.txt" style="display:none"><button class="btn small" id="famexp">⬇ Export GEDCOM</button><button class="btn small" id="famreset">Reset to Jef\'s family</button><span class="tag" id="famst"></span></div>';
   h+='<div style="display:flex;gap:0;align-items:stretch"><div id="famlist" style="width:250px;flex:0 0 auto;border:1px solid var(--line);border-radius:12px;overflow:hidden"></div><div id="famdoss" style="flex:1;min-width:0;padding:4px 0 0 16px"><p class="small">Pick a person to open their dossier.</p></div></div>';
   return h;
 },init:function(){
@@ -2690,9 +2705,10 @@ SCREENS.family={title:"Family Tree",html:function(){
     ["Statistics Canada","Historical census tables, free","Confirms households decade by decade once names and places are pinned."]
   ];
   var people=store("family");
-  if(!people||!people.length){ people=SEED; store("family",people) }
+  if(!people||!people.length){ people=JSON.parse(JSON.stringify(SEED)); store("family",people) }
   var sel=null;
   function save(){ store("family",people) }
+  function cur(){ return people.filter(function(x){return x.id===sel})[0] }
   function renderList(){
     $("#famst").textContent=people.length+" people · local only";
     $("#famlist").innerHTML=people.map(function(p){
@@ -2701,39 +2717,64 @@ SCREENS.family={title:"Family Tree",html:function(){
     $$("[data-famp]").forEach(function(b){ b.addEventListener("click",function(){ sel=b.getAttribute("data-famp"); renderList(); renderDossier() }) });
   }
   function renderDossier(){
-    var p=people.filter(function(x){return x.id===sel})[0]; var box=$("#famdoss"); if(!p){ box.innerHTML='<p class="small">Pick a person to open their dossier.</p>'; return }
+    var p=cur(); var box=$("#famdoss"); if(!p){ box.innerHTML='<p class="small">Pick a person to open their dossier.</p>'; return }
     var h='<div class="row"><div class="grow"><h3 style="margin:0">'+esc(p.name)+'</h3><p class="small">'+esc(p.rel||"")+(p.living?" · possibly living":"")+'</p></div><button class="btn small" id="famsum">✨ '+(p.summary?"Re-summarise":"Write summary")+'</button></div>';
     if(p.summary) h+='<div class="panel"><h3>Summary — written from the records below</h3><p>'+esc(p.summary)+'</p></div>';
     else h+='<p class="small">No summary yet — Write summary builds one from the records on this page, nothing invented.</p>';
     h+='<div class="panel"><h3>Timeline</h3>';
     if(!p.timeline||!p.timeline.length) h+='<p class="small">No dated records yet — gaps stay visible as gaps.</p>';
-    (p.timeline||[]).forEach(function(t){
-      h+='<div class="row" style="margin:4px 0"><span class="small" style="width:110px;flex:0 0 auto;font-family:var(--mono)">'+esc(t[0]||"—")+'</span><span class="grow">'+esc(t[1])+'</span>'+(t[2]==="event"?'<span class="tag '+(t[3]?"ok":"warn")+'">'+(t[3]?"PROVEN":"LEAD")+'</span>':"")+'</div>';
+    (p.timeline||[]).forEach(function(t,ti){
+      h+='<div class="row" style="margin:4px 0"><span class="small" style="width:110px;flex:0 0 auto;font-family:var(--mono)">'+esc(t[0]||"—")+'</span><span class="grow">'+esc(t[1])+'</span>'+(t[2]==="event"?'<span class="tag '+(t[3]?"ok":"warn")+'">'+(t[3]?"PROVEN":"LEAD")+'</span>':"")+'<button class="btn small" data-famdel-ev="'+ti+'">✕</button></div>';
     });
     h+='</div>';
     h+='<div class="panel"><h3>Sources ('+(p.sources?p.sources.length:0)+')</h3>';
     if(!p.sources||!p.sources.length) h+='<p class="small">No sources recorded — every fact here is lead-grade until one is attached.</p>';
-    (p.sources||[]).forEach(function(s){ h+='<div class="listrow"><div class="grow"><b>'+esc(s[0])+'</b><small>'+esc(s[1])+'</small></div></div>' });
+    (p.sources||[]).forEach(function(s,si){ h+='<div class="listrow"><div class="grow"><b>'+esc(s[0])+'</b><small>'+esc(s[1])+'</small></div><button class="btn small" data-famdel-src="'+si+'">✕</button></div>' });
     h+='</div>';
     if(p.leads&&p.leads.length){
-      h+='<div class="panel" style="border-color:rgba(255,180,84,.5)"><h3 style="color:var(--gold)">Leads to check ('+p.leads.length+')</h3>'+p.leads.map(function(l){ return '<p class="small">• '+esc(l)+'</p>' }).join("")+'</div>';
+      h+='<div class="panel" style="border-color:rgba(255,180,84,.5)"><h3 style="color:var(--gold)">Leads to check ('+p.leads.length+')</h3>'+p.leads.map(function(l,li){ return '<div class="row" style="margin:4px 0"><span class="grow">• '+esc(l)+'</span><button class="btn small" data-famdel-lead="'+li+'">✕</button></div>' }).join("")+'</div>';
     }
+    h+='<div class="panel"><h3>Add to this dossier</h3>'+
+    '<div class="row"><input type="text" id="famrel" value="'+esc(p.rel||"")+'" placeholder="Who they are — e.g. Jef\'s aunt, on his mother\'s side" style="flex:1;min-width:220px"><button class="btn small" id="famrelsave">Save line</button></div>'+
+    '<div class="row" style="margin-top:8px"><input type="text" id="famev_d" placeholder="Date (e.g. 1950, ~1816, 3 Dec 1990)" style="width:170px"><input type="text" id="famev_l" placeholder="What happened — born, married, served, moved…" style="flex:1;min-width:200px"><label class="small">Has a source <input type="checkbox" id="famev_p"></label><button class="btn small primary" id="famevadd">＋ Add event</button></div>'+
+    '<div class="row" style="margin-top:8px"><input type="text" id="famlead" placeholder="A lead — something the family says, not yet proven" style="flex:1;min-width:220px"><button class="btn small" id="famleadadd">＋ Add lead</button></div>'+
+    '<div class="row" style="margin-top:8px"><input type="text" id="famsrc_k" placeholder="Source kind (census, certificate, service file…)" style="width:220px"><input type="text" id="famsrc_t" placeholder="Source title / where it lives" style="flex:1;min-width:200px"><button class="btn small" id="famsrcadd">＋ Add source</button></div>'+
+    '<p class="small">Tick “Has a source” only when the event is tied to a real document — that\'s what makes it PROVEN instead of LEAD. Everything saves on this device as you add it.</p>'+
+    '<div class="row" style="margin-top:6px"><button class="btn small" id="famdelperson">Delete this person</button></div></div>';
     h+='<div class="panel"><h3>Free-source hunt list</h3>'+CHECKLIST.map(function(c){ return '<div class="listrow"><div class="grow"><b>'+esc(c[0])+'</b><small>'+esc(c[1])+' — '+esc(c[2])+'</small></div></div>' }).join("")+'</div>';
     box.innerHTML=h;
-    var sb=$("#famsum");
-    if(sb)sb.addEventListener("click",function(){
+    function on(id,fn){ var el=$(id); if(el)el.addEventListener("click",fn) }
+    on("#famsum",function(){
       var lines=[p.name+". "+(p.rel||"")];
       (p.timeline||[]).forEach(function(t){ lines.push(t[0]+": "+t[1]+" ("+(t[3]?"proven":"lead — no source yet")+")") });
       if(p.leads&&p.leads.length)lines.push("Open leads: "+p.leads.join(" "));
       if(!p.sources||!p.sources.length)lines.push("No sources attached yet — treat every fact as lead-grade.");
       p.summary=lines.join(" "); save(); renderDossier();
     });
+    on("#famrelsave",function(){ p.rel=$("#famrel").value.trim(); save(); renderDossier() });
+    on("#famevadd",function(){
+      var d=$("#famev_d").value.trim(), l=$("#famev_l").value.trim(); if(!l)return;
+      p.timeline=p.timeline||[]; p.timeline.push([d||"—",l,"event",$("#famev_p").checked?1:0]); save(); renderDossier();
+    });
+    on("#famleadadd",function(){ var t=$("#famlead").value.trim(); if(!t)return; p.leads=p.leads||[]; p.leads.push(t); save(); renderDossier() });
+    on("#famsrcadd",function(){
+      var k=$("#famsrc_k").value.trim(), t=$("#famsrc_t").value.trim(); if(!t)return;
+      p.sources=p.sources||[]; p.sources.push([k||"source",t]); save(); renderDossier();
+    });
+    on("#famdelperson",function(){ people=people.filter(function(x){return x.id!==p.id}); sel=null; save(); renderList(); renderDossier() });
+    $$("[data-famdel-ev]",box).forEach(function(b){ b.addEventListener("click",function(){ p.timeline.splice(+b.getAttribute("data-famdel-ev"),1); save(); renderDossier() }) });
+    $$("[data-famdel-src]",box).forEach(function(b){ b.addEventListener("click",function(){ p.sources.splice(+b.getAttribute("data-famdel-src"),1); save(); renderDossier() }) });
+    $$("[data-famdel-lead]",box).forEach(function(b){ b.addEventListener("click",function(){ p.leads.splice(+b.getAttribute("data-famdel-lead"),1); save(); renderDossier() }) });
   }
   renderList();
   $("#famadd").addEventListener("click",function(){
     var n=($("#famnew").value||"").trim(); if(!n)return;
     people.push({id:"p"+Date.now(),name:n,rel:"",living:1,priv:1,timeline:[],sources:[],leads:[],summary:""});
     $("#famnew").value=""; save(); renderList();
+  });
+  $("#famreset").addEventListener("click",function(){
+    people=JSON.parse(JSON.stringify(SEED)); sel=null; save(); renderList(); renderDossier();
+    $("#famst").textContent="Back to the family as Jef gave it";
   });
   $("#famexp").addEventListener("click",function(){
     var out="0 HEAD\n1 SOURC Clanker Demo\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n";
