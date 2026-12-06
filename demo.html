@@ -109,6 +109,9 @@ audio{width:100%}
 #introov video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #skipbtn{position:absolute;right:18px;bottom:18px;z-index:2}
 #playerov{position:fixed;inset:0;z-index:90;background:rgba(2,4,8,.92);display:none;align-items:center;justify-content:center;padding:18px}
+#webov{position:fixed;inset:0;z-index:95;background:rgba(2,4,8,.94);display:none;align-items:center;justify-content:center;padding:14px}
+#webbox{width:min(1180px,97vw);height:min(92vh,1000px);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#webframe{flex:1;width:100%;border:0;background:#fff}
 #playerbox{width:min(920px,96vw);background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:16px}
 #pstage{position:relative;background:#000;border-radius:10px}
 #pstage:fullscreen{width:100%;height:100%;border-radius:0;display:flex;align-items:center}
@@ -212,6 +215,19 @@ canvas.game{background:#06101d;border:1px solid var(--line);border-radius:10px;w
   </div>
 </div>
 
+<div id="webov">
+  <div id="webbox">
+    <div class="row" style="justify-content:space-between;padding:10px 12px">
+      <h3 id="webtitle" style="margin:0">Page</h3>
+      <span class="row">
+        <a class="btn small" id="webout" href="#" target="_blank" rel="noopener">Open outside instead</a>
+        <button class="btn" id="webclose">✕ Close</button>
+      </span>
+    </div>
+    <iframe id="webframe" title="In-demo page viewer" referrerpolicy="no-referrer"></iframe>
+    <p class="small" style="padding:8px 12px;margin:0">Pages open right here inside the demo. Some big sites (Prime Video, YouTube, Roblox, PROLINE+) refuse to be shown inside another app — if this stays blank, that's them blocking it, and "Open outside instead" is the only way they allow.</p>
+  </div>
+</div>
 <div id="playerov">
   <div id="playerbox">
     <div class="row" style="justify-content:space-between">
@@ -253,7 +269,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-1550";
+var CK_BUILD="v20261206-1605";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -265,6 +281,30 @@ var CK_BUILD="v20261206-1550";
     }).catch(function(){});
   }catch(e){}
 })();
+/* In-demo link viewer (owner, 2026-12-06: "all links open in demo, not
+   outside"): every outbound web link in the demo opens in the demo's own
+   page viewer instead of a new tab. Downloads and direct media files are
+   left alone (they're handled by the player / save buttons). Sites that
+   forbid embedding will show blank — the viewer says so and offers the
+   outside open as the fallback, it never pretends. */
+function openWeb(title,url){
+  $("#webtitle").textContent=title||"Page";
+  $("#webout").href=url;
+  $("#webframe").src=url;
+  $("#webov").style.display="flex";
+}
+function closeWeb(){ $("#webov").style.display="none"; $("#webframe").src="about:blank" }
+document.addEventListener("click",function(e){
+  var a=e.target&&e.target.closest?e.target.closest("a"):null; if(!a)return;
+  if(a.id==="webout")return;
+  var href=a.getAttribute("href")||"";
+  if(!/^https?:\/\//i.test(href))return;
+  if(a.hasAttribute("download"))return;
+  if(/clanker-os\.com/i.test(href))return;
+  if(/\.(mp4|webm|m3u8|mp3|wav|torrent)(\?|$)/i.test(href))return;
+  e.preventDefault();
+  openWeb((a.textContent||"Page").trim().replace(/\s+/g," ").slice(0,60)||"Page",href);
+},true);
 function logAct(what){var L=store("log")||[];L.unshift({t:new Date().toLocaleTimeString(),what:what});store("log",L.slice(0,120))}
 var GUIDE=[];
 var RECORDINGS=[];
@@ -2246,6 +2286,8 @@ $("#chathead").addEventListener("click",function(){ show("chat") });
 $("#newchat").addEventListener("click",function(){ show("chat") });
 $$(".navbtn[data-nav]").forEach(function(b){ b.addEventListener("click",function(){ show(b.getAttribute("data-nav")) }) });
 $("#pclose").addEventListener("click",function(){ stopPlayerMedia(true) });
+$("#webclose").addEventListener("click",closeWeb);
+$("#webov").addEventListener("click",function(e){ if(e.target===this)closeWeb() });
 $("#precbtn").addEventListener("click",pvrRecord);
 $("#pprev").addEventListener("click",function(){ stepChannel(-1) });
 $("#pnext").addEventListener("click",function(){ stepChannel(1) });
