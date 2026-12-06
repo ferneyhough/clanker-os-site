@@ -253,7 +253,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-1510";
+var CK_BUILD="v20261206-1530";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -1823,149 +1823,89 @@ SCREENS.toolbox={title:"Toolbox",html:function(){
 
 /* ================= Kids — a real little game ================= */
 SCREENS.kids={title:"Kids",html:function(){
-  return head("Kids","Linc's shelf — six things that really play, all right on this page. No downloads, no logins, no chatting with anyone, and nothing here ever asks a kid for anything.")+
-  '<div class="row" style="margin-bottom:12px">'+
-  '<button class="chip" data-kid="jump">🤖 Bot Jump</button><button class="chip" data-kid="memory">🃏 Memory Match</button><button class="chip" data-kid="snake">🐍 Snake</button><button class="chip" data-kid="simon">🔴 Simon</button><button class="chip" data-kid="whack">🔨 Whack-a-Bot</button><button class="chip" data-kid="draw">🎨 Drawing Pad</button></div>'+
-  '<div class="panel" id="kidplay"></div>'+
-  '<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+  /* Mirrors the real app's Kids panel (hubPanels: RobloxLane + ModShelfLane
+     + YouTubeKidsLane, in that mount order) — his lanes, his words, his
+     lists. The six invented mini-games that were here are gone: they were
+     never his Kids section. Hard lines from his lanes: links and
+     checklists only — no child accounts, no embeds, no recording, nothing
+     here asks a kid for anything. */
+  var h=head("Kids","The kids lanes from Clanker's own panel — discovery links and parent checklists only. No downloads to a child's account, no logins held, no chatting, no recording.");
+  /* ---- Roblox lane ---- */
+  h+='<div class="panel" style="border-color:rgba(226,35,26,.45)"><h3>🎮 Roblox — kids lane <span class="tag" style="color:#ff7a70;border-color:rgba(226,35,26,.45)">parent zone</span></h3>'+
+  '<div class="row"><span class="small">Maturity:</span><button class="chip" data-rfilter="All">All</button><button class="chip" data-rfilter="Minimal">Minimal</button><button class="chip" data-rfilter="Mild">Mild</button><button class="chip" data-rfilter="Moderate">Moderate</button></div>'+
+  '<div id="rbgames" style="margin-top:10px"></div>'+
+  '<p class="small">Links open the game in Roblox — no account is touched. Starter picks; check the in-game maturity label too.</p>'+
+  '<p><button class="btn small" data-rtoggle="checklist">🛡 Parent setup checklist — 6 taps, done once</button></p><div id="rb-checklist" style="display:none"></div>'+
+  '<p><button class="btn small" data-rtoggle="scams">🔒 Trading-scam rules — read once, then quiz them</button></p><div id="rb-scams" style="display:none"></div></div>';
+  /* ---- Minecraft mod shelf lane ---- */
+  h+='<div class="panel"><h3>🧱 Minecraft — mod shelf (free)</h3>'+
+  '<p class="small">Free versions of the paid Marketplace add-on kinds. Files download to this machine — putting one into the game happens in-game, by the account holder.</p><div id="modkinds"></div>'+
+  '<div class="row" style="margin-top:10px"><input type="text" id="modq" placeholder="Search free mods (Modrinth)…" style="flex:1;min-width:180px"><button class="btn" id="modgo">Search</button></div><div id="modhits" style="margin-top:8px"></div>'+
+  '<p style="margin-top:8px"><button class="btn small" id="modcheck">🛡 Parent checklist</button></p><div id="mod-checklist" style="display:none"><ul class="small" style="line-height:1.7"><li>Pick add-ons together once — look at what each one actually does.</li><li>Downloads land in this machine\'s Downloads folder — check the file size before importing.</li><li>Importing into the game is done in-game by the account holder (Settings → Add-ons or the world\'s behaviour packs).</li><li>Free ≠ always kid-appropriate — the "check-first" tag means a grown-up looks before it goes in.</li><li>If a world acts strange after adding packs, remove the newest pack first.</li><li>Marketplace purchases stay purchases — Clanker never buys anything.</li></ul></div></div>';
+  /* ---- YouTube kids lane ---- */
+  h+='<div class="panel"><h3>👶 YouTube — kids lane</h3>'+
+  '<p class="small">Curated starter channels — links open a YouTube search for the name. YouTube Kids app or a supervised account is the real protection; these links are discovery only.</p><div class="row" id="ytkids"></div>'+
+  '<p class="row" style="margin-top:8px"><a class="btn small" href="https://www.youtube.com/kids" target="_blank" rel="noopener">YouTube Kids ↗</a><button class="btn small" id="ytguard">🛡 Parent guardrails</button></p><div id="yt-guardrails" style="display:none"><ul class="small" style="line-height:1.7"><li>YouTube Kids app is the real gate — it filters by age and has no comments or external links.</li><li>On a grown-up account, turn on Restricted Mode and keep autoplay off.</li><li>Watch the first videos together — channels change content over time.</li><li>No open comments, no "reaction" rabbit holes, no links in descriptions.</li><li>Set a weekly watch limit in YouTube Kids (built-in screen-time controls).</li><li>If a video feels off, the "Not for kids" flag exists in YouTube Kids.</li></ul></div></div>';
+  h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+  return h;
 },init:function(){
-  var cleanups=[];
-  function cleanup(){ cleanups.forEach(function(f){ try{f()}catch(e){} }); cleanups=[] }
-  function tone(fr,dur){ try{ var AC=window._kidAC||(window._kidAC=new (window.AudioContext||window.webkitAudioContext)()); var o=AC.createOscillator(), g=AC.createGain(); o.frequency.value=fr; o.type="sine"; g.gain.setValueAtTime(.18,AC.currentTime); g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+dur); o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime+dur) }catch(e){} }
-  var GAMES={
-  jump:{html:'<canvas id="kidcv" class="game" width="600" height="220" style="max-width:100%"></canvas><div class="row" style="margin-top:10px"><button class="btn primary" id="kidgo">▶ Start</button><span class="tag" id="kidscore">score 0</span><span class="small">Space / click = jump the gears</span></div>',
-   init:function(){
-    var cv=$("#kidcv"), ctx=cv.getContext("2d"), run=false, y=0, vy=0, obs=[], score=0, raf=null, last=0;
-    function reset(){ y=0; vy=0; obs=[]; score=0; last=performance.now() }
-    function step(now){
-      if(!run)return;
-      var dt=Math.min(32,now-last); last=now;
-      vy+=0.0016*dt; y+=vy*dt; if(y>0){y=0;vy=0}
-      if(!obs.length || obs[obs.length-1].x<600-220-Math.random()*160) obs.push({x:640,r:13+Math.random()*10});
-      obs.forEach(function(o){ o.x-=0.24*dt });
-      obs=obs.filter(function(o){ return o.x>-40 });
-      var botx=80, boty=180+y-44;
-      for(var i=0;i<obs.length;i++){ var o=obs[i]; if(Math.abs(o.x-botx)<30 && (180-o.r)<(boty+44) && 180>(boty)){ run=false; var ks=$("#kidscore"); if(ks)ks.textContent="bonk! final score "+score+" — press Start"; return } if(o.x<botx-30 && !o.passed){ o.passed=true; score++; var ks2=$("#kidscore"); if(ks2)ks2.textContent="score "+score } }
-      ctx.fillStyle="#06101d"; ctx.fillRect(0,0,600,220);
-      ctx.fillStyle="#12314a"; ctx.fillRect(0,180,600,40);
-      ctx.fillStyle="#b08d57"; ctx.fillRect(botx-20,boty,40,44);
-      ctx.fillStyle="#0a0f16"; ctx.fillRect(botx-15,boty+6,30,16);
-      ctx.fillStyle="#3ae2ff"; ctx.fillRect(botx-10,boty+11,6,6); ctx.fillRect(botx+4,boty+11,6,6);
-      ctx.fillStyle="#3ae2ff"; ctx.fillRect(botx-9,boty+30,18,4);
-      obs.forEach(function(o){ ctx.save(); ctx.translate(o.x,180-o.r); ctx.rotate(now/300); ctx.fillStyle="#8a97a5"; for(var k=0;k<6;k++){ ctx.rotate(Math.PI/3); ctx.fillRect(-3,-o.r-5,6,10) } ctx.beginPath(); ctx.arc(0,0,o.r,0,7); ctx.fill(); ctx.restore() });
-      raf=requestAnimationFrame(step);
-    }
-    function jump(){ if(y===0)vy=-0.62 }
-    $("#kidgo").addEventListener("click",function(){ cancelAnimationFrame(raf); reset(); run=true; last=performance.now(); raf=requestAnimationFrame(step) });
-    cv.addEventListener("pointerdown",jump);
-    var kd=function(e){ if(e.code==="Space"&&currentId==="kids"){ e.preventDefault(); jump() } };
-    document.addEventListener("keydown",kd);
-    cleanups.push(function(){ run=false; cancelAnimationFrame(raf); document.removeEventListener("keydown",kd) });
-    ctx.fillStyle="#06101d"; ctx.fillRect(0,0,600,220); ctx.fillStyle="#eaf7ff"; ctx.font="700 20px sans-serif"; ctx.fillText("Press Start — jump the gears!",150,110);
-   }},
-  memory:{html:'<div class="row"><button class="btn primary" id="memnew">New game</button><span class="tag" id="memst">moves 0 · pairs 0/6</span></div><div class="kgrid" id="memgrid" style="margin-top:12px"></div>',
-   init:function(){
-    var SYM=["⚙","★","♥","♫","☀","⚡"], open=[], done=0, moves=0, lock=false;
-    function deal(){
-      var cards=SYM.concat(SYM).map(function(s){return {s:s}}).sort(function(){return Math.random()-.5});
-      open=[]; done=0; moves=0; lock=false;
-      $("#memst").textContent="moves 0 · pairs 0/6";
-      $("#memgrid").innerHTML=cards.map(function(c,i){ return '<button class="mcard" data-mc="'+i+'" data-sym="'+c.s+'">?</button>' }).join("");
-      $$("[data-mc]").forEach(function(b){ b.addEventListener("click",function(){
-        if(lock||b.classList.contains("open")||b.classList.contains("done"))return;
-        b.classList.add("open"); b.textContent=b.getAttribute("data-sym"); tone(520,.08);
-        open.push(b);
-        if(open.length===2){ moves++; lock=true;
-          if(open[0].getAttribute("data-sym")===open[1].getAttribute("data-sym")){ open.forEach(function(x){x.classList.add("done")}); done++; open=[]; lock=false; tone(760,.15);
-            $("#memst").textContent="moves "+moves+" · pairs "+done+"/6"+(done===6?" · 🎉 you matched them all in "+moves+" moves!":"") }
-          else { var pair=open; open=[]; setTimeout(function(){ pair.forEach(function(x){x.classList.remove("open"); x.textContent="?" }); lock=false },750);
-            $("#memst").textContent="moves "+moves+" · pairs "+done+"/6" }
-        }
-      }) });
-    }
-    $("#memnew").addEventListener("click",deal); deal();
-   }},
-  snake:{html:'<canvas id="sncv" width="300" height="300" style="background:#06101d;border:1px solid var(--line);border-radius:10px;max-width:100%"></canvas><div class="row" style="margin-top:10px"><button class="btn primary" id="snstart">▶ Start</button><span class="tag" id="snscore">length 3</span></div><div class="row" style="margin-top:8px"><button class="btn small" data-snd="up">▲</button><button class="btn small" data-snd="left">◀</button><button class="btn small" data-snd="down">▼</button><button class="btn small" data-snd="right">▶</button><span class="small">Arrow keys work too</span></div>',
-   init:function(){
-    var cv=$("#sncv"), ctx=cv.getContext("2d"), N=15, CELL=20, snake=[], dir={x:1,y:0}, ndir={x:1,y:0}, food=null, timer=null, alive=false;
-    function placeFood(){ do{ food={x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)} }while(snake.some(function(s){return s.x===food.x&&s.y===food.y})) }
-    function draw(){
-      ctx.fillStyle="#06101d"; ctx.fillRect(0,0,300,300);
-      ctx.fillStyle="#ffcf6e"; ctx.fillRect(food.x*CELL+3,food.y*CELL+3,CELL-6,CELL-6);
-      snake.forEach(function(s,i){ ctx.fillStyle=i===0?"#6fd3ff":"#2fa8e0"; ctx.fillRect(s.x*CELL+2,s.y*CELL+2,CELL-4,CELL-4) });
-    }
-    function tick(){
-      dir=ndir;
-      var h={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
-      if(h.x<0||h.y<0||h.x>=N||h.y>=N||snake.some(function(s){return s.x===h.x&&s.y===h.y})){ alive=false; clearInterval(timer); var sc=$("#snscore"); if(sc)sc.textContent="bonk! final length "+snake.length+" — press Start"; tone(160,.3); return }
-      snake.unshift(h);
-      if(h.x===food.x&&h.y===food.y){ placeFood(); tone(700,.1) } else snake.pop();
-      var sc2=$("#snscore"); if(sc2)sc2.textContent="length "+snake.length;
-      draw();
-    }
-    function start(){ clearInterval(timer); snake=[{x:7,y:7},{x:6,y:7},{x:5,y:7}]; dir={x:1,y:0}; ndir={x:1,y:0}; placeFood(); alive=true; draw(); timer=setInterval(tick,140) }
-    function setDir(d){ if(d==="up"&&dir.y!==1)ndir={x:0,y:-1}; if(d==="down"&&dir.y!==-1)ndir={x:0,y:1}; if(d==="left"&&dir.x!==1)ndir={x:-1,y:0}; if(d==="right"&&dir.x!==-1)ndir={x:1,y:0} }
-    $("#snstart").addEventListener("click",start);
-    $$("[data-snd]").forEach(function(b){ b.addEventListener("click",function(){ setDir(b.getAttribute("data-snd")) }) });
-    var kd=function(e){ if(currentId!=="kids"||!alive)return; var m={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"}[e.key]; if(m){ e.preventDefault(); setDir(m) } };
-    document.addEventListener("keydown",kd);
-    cleanups.push(function(){ clearInterval(timer); alive=false; document.removeEventListener("keydown",kd) });
-    ctx.fillStyle="#06101d"; ctx.fillRect(0,0,300,300); ctx.fillStyle="#eaf7ff"; ctx.font="700 16px sans-serif"; ctx.fillText("Press Start — eat the gold squares!",28,150);
-   }},
-  simon:{html:'<div class="row"><button class="btn primary" id="simstart">▶ Start</button><span class="tag" id="simst">watch the colours, then repeat them</span></div><div class="kgrid" style="grid-template-columns:repeat(2,110px);margin-top:12px">'+
-    '<button class="simonpad" data-sp="0" style="background:#3ddc97"></button><button class="simonpad" data-sp="1" style="background:#ff6b6b"></button>'+
-    '<button class="simonpad" data-sp="2" style="background:#ffd98a"></button><button class="simonpad" data-sp="3" style="background:#6fd3ff"></button></div>',
-   init:function(){
-    var FREQ=[392,330,262,440], seq=[], idx=0, playing=false, yourTurn=false;
-    function light(i,dur){ var p=$$("[data-sp]")[i]; p.classList.add("lit"); tone(FREQ[i],dur||.3); setTimeout(function(){ p.classList.remove("lit") },(dur||.3)*1000-60) }
-    function playSeq(){ playing=true; yourTurn=false; idx=0; $("#simst").textContent="watch… level "+seq.length;
-      seq.forEach(function(s,i){ setTimeout(function(){ light(s,.32) },500+i*450) });
-      setTimeout(function(){ playing=false; yourTurn=true; $("#simst").textContent="your turn — level "+seq.length },500+seq.length*450);
-    }
-    function next(){ seq.push(Math.floor(Math.random()*4)); setTimeout(playSeq,650) }
-    $("#simstart").addEventListener("click",function(){ seq=[]; next() });
-    $$("[data-sp]").forEach(function(p){ p.addEventListener("click",function(){
-      if(!yourTurn)return;
-      var i=+p.getAttribute("data-sp"); light(i,.25);
-      if(i===seq[idx]){ idx++; if(idx===seq.length){ yourTurn=false; $("#simst").textContent="✓ level "+seq.length+" cleared!"; next() } }
-      else { yourTurn=false; tone(140,.4); $("#simst").textContent="✗ that was level "+seq.length+" — press Start to try again" }
-    }) });
-   }},
-  whack:{html:'<div class="row"><button class="btn primary" id="wkstart">▶ Start — 20 seconds</button><span class="tag" id="wkst">bonks 0</span></div><div class="wgrid" id="wkgrid" style="margin-top:12px">'+
-    Array.apply(null,{length:9}).map(function(){ return '<div class="wcell"><img src="asset-eafc7a0452.jpg" alt="Clanker"></div>' }).join("")+'</div><p class="small">Bonk Clanker\'s head when it pops up. He doesn\'t mind. Much.</p>',
-   init:function(){
-    var hits=0, left=0, cur=-1, t1=null, t2=null, on=false;
-    var imgs=$$("#wkgrid img");
-    function show(){ if(cur>=0)imgs[cur].style.display="none"; cur=Math.floor(Math.random()*9); imgs[cur].style.display="block" }
-    function stop(){ on=false; clearInterval(t1); clearInterval(t2); if(cur>=0)imgs[cur].style.display="none"; cur=-1; var st=$("#wkst"); if(st)st.textContent="time! "+hits+" bonks — press Start to go again" }
-    imgs.forEach(function(im,i){ im.addEventListener("click",function(){ if(on&&i===cur){ hits++; $("#wkst").textContent="bonks "+hits; tone(600+Math.random()*300,.08); show() } }) });
-    $("#wkstart").addEventListener("click",function(){ if(on)return; hits=0; left=20; on=true; $("#wkst").textContent="bonks 0 · 20s"; show(); t1=setInterval(show,720); t2=setInterval(function(){ left--; if(left<=0){ stop() } else { var st=$("#wkst"); if(st)st.textContent="bonks "+hits+" · "+left+"s" } },1000) });
-    cleanups.push(function(){ clearInterval(t1); clearInterval(t2) });
-   }},
-  draw:{html:'<div class="row" id="drcolors"></div><div class="row" style="margin:8px 0"><button class="btn small" data-drsz="3">Thin</button><button class="btn small" data-drsz="8">Medium</button><button class="btn small" data-drsz="16">Thick</button><button class="btn small" id="drerase">Eraser</button><button class="btn small" id="drclear">Clear</button><a class="btn small primary" id="drsave" download="my-drawing.png">💾 Save my drawing</a></div><canvas id="drcv" width="640" height="340" style="background:#fff;border:1px solid var(--line);border-radius:10px;max-width:100%;touch-action:none"></canvas>',
-   init:function(){
-    var cv=$("#drcv"), ctx=cv.getContext("2d"), color="#1b6f9e", size=8, down=false, lastPt=null;
-    ctx.fillStyle="#fff"; ctx.fillRect(0,0,640,340);
-    var COLS=["#1b6f9e","#ff6b6b","#3ddc97","#ffd98a","#8b5cf6","#ff9f43","#0a0a0b","#ffffff"];
-    $("#drcolors").innerHTML=COLS.map(function(c){ return '<button class="swatch" data-drc="'+c+'" style="background:'+c+'" aria-label="colour"></button>' }).join("");
-    $$("[data-drc]").forEach(function(b){ b.addEventListener("click",function(){ color=b.getAttribute("data-drc") }) });
-    $$("[data-drsz]").forEach(function(b){ b.addEventListener("click",function(){ size=+b.getAttribute("data-drsz") }) });
-    $("#drerase").addEventListener("click",function(){ color="#ffffff" });
-    $("#drclear").addEventListener("click",function(){ ctx.fillStyle="#fff"; ctx.fillRect(0,0,640,340) });
-    function pt(e){ var r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*640/r.width,y:(e.clientY-r.top)*340/r.height} }
-    cv.addEventListener("pointerdown",function(e){ down=true; lastPt=pt(e); cv.setPointerCapture(e.pointerId) });
-    cv.addEventListener("pointermove",function(e){ if(!down)return; var p=pt(e); ctx.strokeStyle=color; ctx.lineWidth=size; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(lastPt.x,lastPt.y); ctx.lineTo(p.x,p.y); ctx.stroke(); lastPt=p });
-    cv.addEventListener("pointerup",function(){ down=false; $("#drsave").href=cv.toDataURL("image/png") });
-   }}
-  };
-  function openGame(name){
-    cleanup();
-    var g=GAMES[name]; if(!g)return;
-    $("#kidplay").innerHTML=g.html;
-    g.init();
+  var RB=[
+   {name:"Brookhaven RP",url:"https://www.roblox.com/games/4924922222",maturity:"Mild",note:"Roleplay town — chat-heavy, keep chat friends-only"},
+   {name:"Jailbreak",url:"https://www.roblox.com/games/606849621",maturity:"Moderate",note:"Cops-and-robbers — mild cartoon violence, trading exists"},
+   {name:"Adopt Me!",url:"https://www.roblox.com/games/383310183",maturity:"Mild",note:"Pet collecting — trading is the scam surface, see below"},
+   {name:"Arsenal",url:"https://www.roblox.com/games/286090429",maturity:"Mild",note:"Quick arena shooter — very short rounds"},
+   {name:"Natural Disaster Survival",url:"https://www.roblox.com/games/189707",maturity:"Mild",note:"Survival rounds — disaster themes, cartoon style"}
+  ];
+  var MC={Minimal:"#4ade80",Mild:"#fbbf24",Moderate:"#fb923c"};
+  function renderRB(f){
+    $("#rbgames").innerHTML=RB.filter(function(g){return f==="All"||g.maturity===f}).map(function(g){
+      return '<div class="listrow"><div class="grow"><b>'+esc(g.name)+'</b><small>'+esc(g.note)+'</small></div><span class="tag" style="color:'+MC[g.maturity]+'">'+g.maturity+'</span><a class="btn small" href="'+g.url+'" target="_blank" rel="noopener">Open ↗</a></div>';
+    }).join("");
   }
-  $$("[data-kid]").forEach(function(b){ b.addEventListener("click",function(){ openGame(b.getAttribute("data-kid")) }) });
-  openGame("jump");
+  renderRB("All");
+  $$("[data-rfilter]").forEach(function(b){ b.addEventListener("click",function(){ renderRB(b.getAttribute("data-rfilter")); $$("[data-rfilter]").forEach(function(x){ x.style.borderColor=x===b?"var(--gold)":"" }) }) });
+  var CHECKLIST=["On the child's account: Settings → Parental Controls. Set a PIN only the parent knows.","Turn on Account Restrictions for under-13 — hides 13+ features (some chats, certain games).","Privacy → Contact Settings: set Chat to \"Friends\" or \"No one\". Nobody can private-message strangers.","Privacy → Other Settings: turn OFF trading, or leave it on only if the parent approves every trade (see scam card).","Set a monthly Robux spend limit — 0 is safest; young kids shouldn't buy anything unsupervised.","Play together once: join their game, see what the chats and pop-ups actually look like."];
+  $("#rb-checklist").innerHTML='<ol class="small" style="line-height:1.8">'+CHECKLIST.map(function(c){return '<li>'+esc(c)+'</li>'}).join("")+'</ol><p class="small">Official page: roblox.com → account → Parental Controls. Labels above are guidance, not a guarantee.</p>';
+  var SCAMS=["Never share the account password — not with \"friends\", not with \"admins\", nobody. Real Roblox staff never ask for it.","\"Free Robux\" links, generators and \"hack\" tools are scams — they steal accounts.","Trades only happen inside the game, between the two players, with the parent watching the first few.","A trade that needs a password, a \"verification\" code, or a weird website is a scam — close it.","If someone pressures them (\"last chance!\", \"your account will be banned\"), that's the scam talking — walk away and tell a grown-up.","Block and report anything that feels wrong — it's one tap and it's always allowed."];
+  $("#rb-scams").innerHTML='<ul class="small" style="line-height:1.7">'+SCAMS.map(function(s){return '<li>🔒 '+esc(s)+'</li>'}).join("")+'</ul>';
+  $$("[data-rtoggle]").forEach(function(b){ b.addEventListener("click",function(){ var el=$("#rb-"+b.getAttribute("data-rtoggle")); el.style.display=el.style.display==="none"?"":"none" }) });
+  var KINDS=[
+   {kind:"Furniture packs",paid:"Marketplace furniture sets",src:"https://www.mcpedl.com/category/furniture/",note:"Decor blocks + furniture behaviour packs; pick small packs first."},
+   {kind:"Vehicles",paid:"Marketplace vehicle packs",src:"https://www.mcpedl.com/category/vehicles/",note:"Cars, bikes, planes as rideable add-ons."},
+   {kind:"Pets & dragons",paid:"Marketplace pet/dragon packs",src:"https://www.mcpedl.com/category/pets/",note:"Tameable pets, dragon skins, egg add-ons."},
+   {kind:"Worlds & maps",paid:"Marketplace adventure maps",src:"https://www.mcpedl.com/category/worlds/",note:"Adventure maps and survival worlds — check size before download."},
+   {kind:"Skins & texture packs",paid:"Marketplace skin packs",src:"https://www.mcpedl.com/category/skins/",note:"Skin packs change looks only — no gameplay change."}
+  ];
+  $("#modkinds").innerHTML=KINDS.map(function(k){ return '<div class="listrow"><div class="grow"><b>'+esc(k.kind)+'</b><small>free equiv. of '+esc(k.paid)+' — '+esc(k.note)+'</small></div><a class="btn small" href="'+k.src+'" target="_blank" rel="noopener">Source ↗</a></div>' }).join("");
+  $("#modcheck").addEventListener("click",function(){ var el=$("#mod-checklist"); el.style.display=el.style.display==="none"?"":"none" });
+  function modSearch(){
+    var q=($("#modq").value||"").trim(); if(!q)return;
+    var box=$("#modhits"); box.innerHTML='<p class="small">Searching Modrinth…</p>';
+    fetch("https://api.modrinth.com/v2/search?limit=12&facets="+encodeURIComponent('[["project_type:mod"]]')+"&query="+encodeURIComponent(q)).then(function(r){return r.json()}).then(function(d){
+      var hits=d.hits||[];
+      box.innerHTML=hits.length?hits.map(function(m){
+        return '<div class="listrow"><div class="grow"><b>'+esc(m.title)+'</b> <span class="tag warn">check-first</span><small>'+esc(m.description||"")+'</small><small>'+Number(m.downloads||0).toLocaleString()+' downloads · '+esc((m.categories||[]).slice(0,3).join(", "))+'</small></div><a class="btn small" href="https://modrinth.com/mod/'+esc(m.slug)+'" target="_blank" rel="noopener">Page ↗</a></div>';
+      }).join(""):'<p class="small">No mods found — try another word.</p>';
+    }).catch(function(){ box.innerHTML='<p class="small">Modrinth didn\'t answer — try again in a moment.</p>' });
+  }
+  $("#modgo").addEventListener("click",modSearch);
+  $("#modq").addEventListener("keydown",function(e){ if(e.key==="Enter")modSearch() });
+  var YT=[
+   {n:"Cocomelon",a:"Nursery rhymes & early-learning songs",t:"Minimal",c:"#4ade80"},
+   {n:"Ms. Rachel",a:"Songs & speech-play for toddlers",t:"Minimal",c:"#4ade80"},
+   {n:"Sesame Street",a:"Long-running educational clips",t:"Minimal",c:"#4ade80"},
+   {n:"Blippi",a:"Educational exploration for young kids",t:"Minimal",c:"#4ade80"},
+   {n:"Like Nastya",a:"Family vlogs — huge back catalogue",t:"Check first",c:"#fb923c"},
+   {n:"Ryan's World",a:"Toy reviews & family channel",t:"Mild",c:"#fbbf24"},
+   {n:"Zack D. Films",a:"Family comedy sketches",t:"Mild",c:"#fbbf24"},
+   {n:"Dave and Ava",a:"Family challenge videos",t:"Mild",c:"#fbbf24"},
+   {n:"Vlad and Niki",a:"Family vlogs — very large channel",t:"Check first",c:"#fb923c"},
+   {n:"Mark Rober",a:"Science experiments — great for older kids",t:"Mild",c:"#fbbf24"}
+  ];
+  $("#ytkids").innerHTML=YT.map(function(ch){
+    return '<a class="chip" href="https://www.youtube.com/results?search_query='+encodeURIComponent(ch.n)+'" target="_blank" rel="noopener" title="'+esc(ch.a)+'">'+esc(ch.n)+' <span style="color:'+ch.c+';font-size:9px;font-weight:700">'+ch.t.toUpperCase()+'</span></a>';
+  }).join("");
+  $("#ytguard").addEventListener("click",function(){ var el=$("#yt-guardrails"); el.style.display=el.style.display==="none"?"":"none" });
 }};
 
 /* ================= Maps & Travel ================= */
