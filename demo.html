@@ -269,7 +269,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-1819";
+var CK_BUILD="v20261206-1826";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -1294,6 +1294,7 @@ SCREENS.create={title:"Create",html:function(){
 
 /* ================= Picture generator + crafts (coloring & diamond art) ================= */
 var CRAFTSRC=null; /* blob url of the photo/picture the craft tools work on */
+var CRAFTPR=null; /* the words the craft picture was painted from — null for an uploaded photo */
 function loadImgEl(src){ return new Promise(function(res,rej){ var i=new Image(); i.onload=function(){res(i)}; i.onerror=function(){rej(new Error("image load"))}; i.src=src }) }
 function blurGray(src,W,H,r){
   var tmp=new Float32Array(W*H), out=new Float32Array(W*H), div=2*r+1, x,y,i;
@@ -1463,7 +1464,7 @@ SCREENS.genpics={title:"Pictures",html:function(){
   '<p><button class="btn" data-go="create">← All generators</button></p>';
 },init:function(){
   var btn=$("#picgo"), st=$("#picst"), out=$("#picout"), cst=$("#craftst"), cout=$("#craftout"), csrc=$("#craftsrc");
-  function setCraft(url,label){ CRAFTSRC=url; csrc.textContent="using: "+label; csrc.className="tag ok" }
+  function setCraft(url,label,pr){ CRAFTSRC=url; CRAFTPR=pr||null; csrc.textContent="using: "+label; csrc.className="tag ok" }
   if(LASTPIC) setCraft(LASTPIC,"the last picture painted");
   function lockLeft(){ var last=store("piclast")||0; return Math.max(0,45-Math.floor((Date.now()-last)/1000)) }
   /* Three painters deep, so a resting painter is never a dead end:
@@ -1504,11 +1505,16 @@ SCREENS.genpics={title:"Pictures",html:function(){
     });
   }
   function deliverPic(url,label,base,style){
-    LASTPIC=url; setCraft(url,"the picture you just painted");
+    LASTPIC=url; setCraft(url,"the picture you just painted",base);
     st.textContent="painted ✓ — "+label; st.className="tag ok";
     out.innerHTML='<img src="'+url+'" style="width:100%;border-radius:10px;border:1px solid var(--line)" alt="picture"><p class="row" style="margin-top:10px"><a class="btn small" href="'+url+'" download="picture.jpg">Save the picture</a><span class="small">"'+esc(base)+'" — '+esc(label)+'</span></p>';
     logAct("Picture ("+label+"): "+base.slice(0,40));
-    if(style==="COLORING"){ var cb=$("#colorbtn"); if(cb) cb.click() }
+    if(style==="COLORING"){
+      /* The paint itself was the regeneration — fresh line art from the
+         words, presented as the coloring page. No filter pass on top. */
+      cst.textContent="coloring page made ✓ — painted fresh as line art"; cst.className="tag ok";
+      cout.innerHTML='<img src="'+url+'" style="width:100%;border-radius:10px;border:1px solid var(--line);background:#fff" alt="coloring page"><p class="row" style="margin-top:10px"><a class="btn small primary" href="'+url+'" download="coloring-page.png">Save it — print it and color away</a><span class="small">Painted fresh as a coloring page from your words — not a filter over a painting.</span></p>';
+    }
   }
   btn.addEventListener("click",function(){
     var base=($("#picprompt").value||"").trim()||"a lighthouse at sunset";
@@ -1538,12 +1544,27 @@ SCREENS.genpics={title:"Pictures",html:function(){
   });
   $("#colorbtn").addEventListener("click",function(){
     if(!CRAFTSRC){ cst.textContent="paint a picture or pick a photo first"; cst.className="tag bad"; return }
-    cst.textContent="drawing the lines…"; cst.className="tag warn";
+    if(CRAFTPR){
+      var p=CRAFTPR+", coloring book page, clean black line art, bold outlines, pure white background, no shading, no color, no grey";
+      cst.textContent="repainting it as a coloring page — fresh line art, not a filter…"; cst.className="tag warn";
+      cout.innerHTML='<p class="small">Repainting \u201c'+esc(CRAFTPR)+'\u201d as a coloring page…</p>';
+      var first=(lockLeft()>0)?Promise.reject(new Error("resting")):enginePollinations(p);
+      first.catch(function(){ return engineHorde(p) }).then(function(url){
+        cst.textContent="coloring page made ✓ — regenerated as line art"; cst.className="tag ok";
+        cout.innerHTML='<img src="'+url+'" style="width:100%;border-radius:10px;border:1px solid var(--line);background:#fff" alt="coloring page"><p class="row" style="margin-top:10px"><a class="btn small primary" href="'+url+'" download="coloring-page.png">Save it — print it and color away</a><span class="small">This is a fresh painting of your words as a coloring page — clean outlines and white spaces, made to be colored. The painting itself is still up top.</span></p>';
+        logAct("Coloring page regenerated from: "+CRAFTPR.slice(0,40));
+      }).catch(function(){
+        cst.textContent="both painters are resting — try again in a bit"; cst.className="tag bad";
+        cout.innerHTML='<p class="bad">The painters didn\u2019t answer, so there\u2019s no regenerated page to show — and a filtered copy of the painting isn\u2019t good enough to hand you. Give it a minute and press the button again.</p>';
+      });
+      return;
+    }
+    cst.textContent="drawing the lines off your photo…"; cst.className="tag warn";
     makeColoring(CRAFTSRC).then(function(url){
       cst.textContent="coloring page made ✓"; cst.className="tag ok";
       cout.innerHTML='<img src="'+url+'" style="width:100%;border-radius:10px;border:1px solid var(--line);background:#fff" alt="coloring page"><p class="row" style="margin-top:10px"><a class="btn small primary" href="'+url+'" download="coloring-page.png">Save it — print it and color away</a></p>';
-      logAct("Coloring page made");
-    }).catch(function(){ cst.textContent="that picture wouldn't convert"; cst.className="tag bad" });
+      logAct("Coloring page made from a photo");
+    }).catch(function(){ cst.textContent="that picture wouldn\u2019t convert"; cst.className="tag bad" });
   });
   $("#diamondbtn").addEventListener("click",function(){
     if(!CRAFTSRC){ cst.textContent="paint a picture or pick a photo first"; cst.className="tag bad"; return }
