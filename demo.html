@@ -324,11 +324,18 @@ function beginApp(){
   iv.onended=toApp;
   iv.play().catch(function(){});
 }
+var greetArm=false;
 function playGreeting(){
   var v=$("#chatavatarvid"); if(!v) return;
+  var st=$("#greetstatus"), gp=$("#greetplay");
   v.currentTime=0;
-  var p=v.play(); if(p&&p.catch)p.catch(function(){});
-  var st=$("#greetstatus"); if(st) st.textContent="Talking — George's voice";
+  var p=v.play();
+  if(p&&p.catch)p.catch(function(){
+    if(st)st.textContent="The browser held the greeting back — tap Play the greeting, or click Clanker's picture";
+    if(gp)gp.hidden=false;
+    if(!greetArm){ greetArm=true; var retry=function(){ playGreeting(); document.removeEventListener("pointerdown",retry); document.removeEventListener("keydown",retry) }; document.addEventListener("pointerdown",retry); document.addEventListener("keydown",retry); }
+  });
+  v.onplaying=function(){ if(gp)gp.hidden=true; if(st)st.textContent="Talking — George's voice" };
   v.onended=function(){ if(st) st.textContent="Greeting done"; };
 }
 var SCREENS={}, currentId="";
@@ -448,7 +455,7 @@ SCREENS.chat={title:"Chat",html:function(){
   '<div class="panel"><div class="row"><div style="width:120px;height:120px;border-radius:50%;overflow:hidden;border:3px solid var(--cyan);flex:none;background:#000">'+
   '<video id="chatavatarvid" src="avatar-video.mp4" playsinline style="width:100%;height:100%;object-fit:cover"></video></div>'+
   '<div><h3 style="margin:0">Clanker</h3><p class="small" id="greetstatus">Greeting ready</p>'+
-  '<button class="btn small" id="replaygreet">↻ Play the greeting again</button></div></div></div>'+
+  '<button class="btn small" id="replaygreet">↻ Play the greeting again</button> <button class="btn small gold" id="greetplay" hidden>▶ Play the greeting</button></div></div></div>'+
   '<div id="thread"></div>'+
   '<div class="row" style="margin-bottom:10px"><button class="chip" data-ask="What\'s the weather?">What\'s the weather?</button>'+
   '<button class="chip" data-ask="How did the Leafs do?">How did the Leafs do?</button>'+
@@ -482,6 +489,8 @@ SCREENS.chat={title:"Chat",html:function(){
   $("#chatin").addEventListener("keydown",function(e){if(e.key==="Enter")send()});
   $$("[data-ask]").forEach(function(b){ b.addEventListener("click",function(){ $("#chatin").value=b.getAttribute("data-ask"); send(); }) });
   var rb=$("#replaygreet"); if(rb) rb.addEventListener("click",playGreeting);
+  var gp2=$("#greetplay"); if(gp2) gp2.addEventListener("click",playGreeting);
+  var av2=$("#chatavatarvid"); if(av2) av2.addEventListener("click",function(){ if(av2.paused) playGreeting() });
 }};
 
 /* ================= Live Guide ================= */
@@ -993,6 +1002,8 @@ SCREENS.genvoice={title:"Voice",html:function(){
 },init:function(){
   var st=$("#voicest");
   if(!("speechSynthesis" in window)){ st.textContent="this browser has no voice"; st.className="tag bad" }
+  function vstat(){ if(!("speechSynthesis" in window))return; var n=speechSynthesis.getVoices().length; st.textContent=n?("ready — "+n+" voices on this machine"):"loading voices… give it a second"; st.className="tag "+(n?"ok":"warn") }
+  vstat(); if("speechSynthesis" in window) speechSynthesis.onvoiceschanged=vstat;
   $("#voicego").addEventListener("click",function(){
     if(!("speechSynthesis" in window))return;
     speechSynthesis.cancel();
@@ -1002,6 +1013,7 @@ SCREENS.genvoice={title:"Voice",html:function(){
     if(vs.length)u.voice=vs[0];
     u.onstart=function(){ st.textContent="speaking…"; st.className="tag ok" };
     u.onend=function(){ st.textContent="done"; st.className="tag" };
+    u.onerror=function(){ st.textContent="the voice hit a snag — tap Speak again"; st.className="tag bad" };
     speechSynthesis.speak(u); logAct("Voice spoke a line");
   });
   $("#voicestop").addEventListener("click",function(){ if("speechSynthesis" in window)speechSynthesis.cancel(); st.textContent="stopped"; st.className="tag" });
