@@ -769,7 +769,7 @@ document.addEventListener("click",function(e){
 "use strict";
 /* ================= Launchpad inventory (from his app) ================= */
 var LP_GROUPS=[
- ["HOME",[["Learn","learn","Clank-It \u00b7 study plan \u00b7 quiz"],["Agents","agents","Tools \u00b7 channels \u00b7 tasks \u00b7 memory"],["Research","research","Checked reports & verdicts"],["Get Started","getstarted","First run & system requirements"],["What's New","whatsnew","Recent changes, newest first"],["API Catalogue","apicat","Pre-set free APIs per mode"]]],
+ ["HOME",[["Agents","agents","Tools \u00b7 channels \u00b7 tasks \u00b7 memory"],["Research","research","Checked reports & verdicts"],["Get Started","getstarted","First run & system requirements"],["What's New","whatsnew","Recent changes, newest first"],["API Catalogue","apicat","Pre-set free APIs per mode"]]],
  ["CREATE",[["Create","create","AI generators — pics, clips, code & more"],["AI Clips","genclips","Generate clips with AI"],["AI Code","gencode","Generate code with AI"],["Compilations","compile","Clips + music, one video"],["Models","models","View, move & cut 3D"],["Remaster","remaster","Disassemble \u2192 reassemble \u2192 rebrand"],["Sell & Publish","sell","Publish, sell, advertise & distribute what you make"],["Ideas Bank","ideas","Every idea you have had and not used yet — kept safe"],["Music Trainer","musictrainer","Ear training, in steps"],["Job Audio","audio","Mics, speakers & presets"]]],
  ["WATCH",[["VOD","media","Movies & Shows · public domain shelf"],["PVR","pvr","Record what plays · recordings live here"],["Streams","streams","Live services"],["Creators","creators","New from the people you follow"],["Live Guide","guide","Now, next & later"],["Sports","sports","Desk · live scores · sports channels"],["Music","music","Your generated songs & sources"],["News","news","Headlines & weather alerts"],["Radio","radio","AM · FM · Internet — live streams"]]],
  ["PLAY",[["Games","games","Minecraft & library"],["Record — Games","gamerecord","Gameplay clips & sessions"],["Mods","mods","Load orders"],["Kids","kids","Family games"]]],
@@ -890,10 +890,11 @@ window.__al.p1NewDeals=function(el){
 };
 
 SCREENS.launchpad={title:"Launchpad",html:function(){
-  var h=head("Launchpad","Everything on one screen — pick a tile.");
+  var h=head("Launchpad","Everything on one screen — pick a tile. Drag the ones you love up into HOME and they stay yours.");
   LP_GROUPS.forEach(function(g){
-    h+='<section class="lp-drop"><button class="lp-drop-head" data-lptoggle>'+esc(g[0])+'<span class="lp-count">'+g[1].length+'</span><span class="lp-hint">Pick a choice — its page opens</span><span>▾</span></button><div class="lp-tiles">';
-    g[1].forEach(function(p){ h+='<button class="tile" data-go="'+p[1]+'"><span class="tic">▣</span><span><b>'+esc(p[0])+'</b><small>'+esc(p[2])+'</small></span></button>' });
+    h+='<section class="lp-drop"'+(g[0]==="HOME"?' id="lphomesec"':'')+'><button class="lp-drop-head" data-lptoggle>'+esc(g[0])+'<span class="lp-count">'+g[1].length+'</span><span class="lp-hint">Pick a choice — its page opens</span><span>▾</span></button><div class="lp-tiles">';
+    g[1].forEach(function(p){ h+='<button class="tile" draggable="true" data-key="'+p[1]+'" data-go="'+p[1]+'"><span class="tic">▣</span><span><b>'+esc(p[0])+'</b><small>'+esc(p[2])+'</small></span></button>' });
+    if(g[0]==="HOME"){ h+='<span id="lphomepins" style="display:contents"></span>' }
     h+='</div></section>';
   });
   
@@ -901,6 +902,24 @@ SCREENS.launchpad={title:"Launchpad",html:function(){
 },init:function(){
   $$("[data-lptoggle]").forEach(function(b){ b.addEventListener("click",function(){ var t=b.parentElement.querySelector(".lp-tiles"); if(t)t.classList.toggle("closed") }) });
   $$("[data-app]").forEach(function(b){ b.addEventListener("click",function(){ window.APPSEL=b.getAttribute("data-app"); show("appinfo") }) });
+  /* Personal Home pins (owner order 2026-12-07): drag any tile into HOME; saved per person on this device */
+  function lpAll(){ var m={}; LP_GROUPS.forEach(function(g){ g[1].forEach(function(p){ m[p[1]]=p }) }); return m }
+  function lpPins(){ var a=store("homepins"); return Array.isArray(a)?a:[] }
+  function renderPins(){
+    var box=$("#lphomepins"); if(!box)return;
+    var m=lpAll(), homeKeys={}; LP_GROUPS[0][1].forEach(function(p){ homeKeys[p[1]]=1 });
+    var list=lpPins().filter(function(k){ return m[k]&&!homeKeys[k] });
+    box.innerHTML=list.map(function(k){ var p=m[k]; return '<button class="tile" draggable="true" data-key="'+k+'" data-go="'+k+'"><span class="tic" style="color:#ffd98a">\u2605</span><span><b>'+esc(p[0])+'</b><small>'+esc(p[2])+'</small></span><span data-unpin="'+k+'" title="Take off Home" style="margin-left:auto;font-weight:700;padding:0 4px">\u2715</span></button>' }).join("")+'<p class="small" style="grid-column:1/-1;margin:2px 0 0">'+(list.length?'Your picks \u2014 saved on this device. The \u2715 takes one off.':'Drag any tile up here to keep it in your Home \u2014 saved for you on this device.')+'</p>';
+  }
+  renderPins();
+  $$(".tile").forEach(function(t){ t.addEventListener("dragstart",function(e){ try{ e.dataTransfer.setData("text/plain",t.getAttribute("data-key")||t.getAttribute("data-go")||"") }catch(err){} }) });
+  var sec=$("#lphomesec");
+  if(sec){
+    sec.addEventListener("dragover",function(e){ e.preventDefault(); sec.style.outline="2px dashed #ffd98a" });
+    sec.addEventListener("dragleave",function(){ sec.style.outline="" });
+    sec.addEventListener("drop",function(e){ e.preventDefault(); sec.style.outline=""; var k=""; try{ k=e.dataTransfer.getData("text/plain") }catch(err){} if(!k)return; var a=lpPins(); if(a.indexOf(k)<0){ a.push(k); store("homepins",a) } renderPins() });
+    sec.addEventListener("click",function(e){ var u=e.target&&e.target.closest?e.target.closest("[data-unpin]"):null; if(u){ e.preventDefault(); e.stopPropagation(); store("homepins",lpPins().filter(function(k){ return k!==u.getAttribute("data-unpin") })); renderPins() } });
+  }
 }};
 
 SCREENS.appinfo={title:"App",html:function(){
@@ -5852,6 +5871,7 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     ["Real line art, at last","The painters paint in colour and ignore the words \u2018line art\u2019 \u2014 proven the hard way this morning. A coloring page is now painted, then turned into real line art on the spot: black lines on white, ready to print and colour.","FIXED","ok"],
     ["Three dead buttons, fixed","The bottom \u2190 Back to Launchpad bar now ends EVERY screen (Music was skipping it), and a News Read button can no longer be killed by an apostrophe in its own headline \u2014 Monday's hockey headline was one of the casualties.","FIXED","ok"],
     ["Guide: English only, no world soccer, more shelves","Non-English channels are out of the Guide (French included), soccer is out unless a North American team is in it, and the Guide gains two shelves: 🎵 Music and 🗣 Talk Shows. Game Shows got deeper too — Game Show Network, The Price Is Right and more, every one gate-proven before it lists.","NEW","ok"],
+    ["Your Home, your picks","Learn moved out of Home (it still lives in LIFE), and the Launchpad is personal now: drag any tile up into HOME and it stays pinned there for you \u2014 saved on this device, with a \u2715 to take it off.","NEW","ok"],
     ["Marvel heroes, one hunt each","Each of the six favourite heroes now gets his own hunt on the Marvel shelf \u2014 there are only four Silver Surfer comics in the whole Archive, and the shared pool kept missing him.","FIX","ok"],
     ["Author buttons fixed properly","The Your-authors buttons now search the Archive by creator, so Stephen King\u2019s own books lead his results \u2014 no more books about him on top.","FIX","ok"],
     ["Round L fixes","The TCG Desk\u2019s missing switch is in (the builders render now), author searches rank the author\u2019s own books first, the Marvel shelf seats all six favourite heroes, and the BOOM! shelf dropped its stray game book.","FIX","ok"],
