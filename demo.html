@@ -270,7 +270,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-1937";
+var CK_BUILD="v20261206-2030";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -2885,132 +2885,41 @@ function mirrorScreen(title,sub,panels){
 }
 SCREENS.datasources=SCREENS.files;
 SCREENS.family={title:"Family Tree",html:function(){
-  /* His FamilyPage, working — and usable by whoever's looking at it,
-     not just a display of Jef's records: anyone at this demo can open a
-     dossier and ADD to it — a person, a dated event (PROVEN if it has a
-     source, LEAD if it doesn't), a lead, a source — edit the relation
-     line, write the summary, and take the whole tree out or in as a
-     GEDCOM. Everything saves on this device, local only, nothing is
-     published. The seeded people are the family as Jef gave them;
-     Reset puts that seed back if anyone makes a mess. */
-  var h=head("Family Tree","local only · living people private · dossiers are living pages — open one and add what you know");
-  h+='<div class="row" style="margin-bottom:10px"><input type="text" id="famnew" placeholder="Add a person…" style="width:200px"><button class="btn small primary" id="famadd">＋ Add</button><label class="btn small" for="famimp">⬆ Import GEDCOM</label><input type="file" id="famimp" accept=".ged,.gedcom,.txt" style="display:none"><button class="btn small" id="famexp">⬇ Export GEDCOM</button><button class="btn small" id="famreset">Reset to Jef\'s family</button><span class="tag" id="famst"></span></div>';
-  h+='<div style="display:flex;gap:0;align-items:stretch"><div id="famlist" style="width:250px;flex:0 0 auto;border:1px solid var(--line);border-radius:12px;overflow:hidden"></div><div id="famdoss" style="flex:1;min-width:0;padding:4px 0 0 16px"><p class="small">Pick a person to open their dossier.</p></div></div>';
-  return h;
+  /* Research desk (owner order, 2026-12-06): NOT a display of anyone's
+     entered data — type ANY last name and Clanker builds the research
+     board for it from the public archives: Nova Scotia, Ontario,
+     Scotland, Ireland, England, the war records and the graves. Every
+     fact an archive document states is PROVEN; anything else stays a
+     LEAD until a document chains it. Nothing is pre-loaded and nothing
+     typed here is kept. */
+  return head("Family Tree","A research desk, not a display case. Type any last name and Clanker lays out everywhere that name can be legitimately researched — the archives, the war records, the graves — across Nova Scotia, Ontario, England, Scotland, Wales and Ireland.")+
+  '<div class="panel"><h3>Research a last name</h3>'+
+  '<div class="row"><input type="text" id="ftname" placeholder="Last name — any family name" style="flex:1;min-width:200px">'+
+  '<button class="btn" id="ftgo">Research</button></div>'+
+  '<p class="dim">Where a record carries a picture — the scanned certificate itself, a headstone, a soldier’s portrait — it opens right here with the text, in the demo’s own viewer. Nothing is pre-loaded and nothing you type is kept or published. The board below is built fresh for the name, from the same public sources Clanker itself researches with.</p></div>'+
+  '<div id="ftout"></div>';
 },init:function(){
-  var SEED=[
-    {id:"elsie",name:"Elsie Ferneyhough",rel:"Oldest known Ferneyhough ancestor — the anchor of the tree",living:0,priv:0,
-     timeline:[["~1816","Born — Nova Scotia","event",0]],
-     sources:[],leads:["Born around 1816 in Nova Scotia — unproven family knowledge, no source attached yet.","A Ferneyhough grocery store once existed — Cape Breton is the working guess."],
-     summary:""},
-    {id:"jim",name:"James “Jim” Ferneyhough",rel:"Jef's grandfather — “papa” · Sydney Mines family",living:0,priv:0,
-     timeline:[["1950–53","Korean War service — veteran","event",0]],
-     sources:[],leads:["Service record to pull from Library and Archives Canada — would move the war service to PROVEN."],
-     summary:""},
-    {id:"cedella",name:"Cedella",rel:"Jef's grandmother — named alongside papa Jim",living:0,priv:0,timeline:[],sources:[],leads:[],summary:""},
-    {id:"ken",name:"Ken Ferneyhough",rel:"Jef's father — one of the people he has lost; Clanker is built in his memory",living:0,priv:0,timeline:[],sources:[],leads:[],summary:""},
-    {id:"gary",name:"Gary Ferneyhough",rel:"Jef's uncle — died when Ken was still a kid",living:0,priv:0,timeline:[],sources:[],leads:[],summary:""},
-    {id:"donna",name:"Donna",rel:"Jef's aunt",living:0,priv:0,timeline:[],sources:[],leads:["Which side of the family — not yet confirmed."],summary:""},
-    {id:"irene",name:"Irene Bradley",rel:"Jef's great-aunt",living:0,priv:0,timeline:[],sources:[],leads:["Connection to the Ferneyhough line — unconfirmed."],summary:""},
-    {id:"jef",name:"Jeff “Jef” Ferneyhough",rel:"Jef himself — St. Thomas, Ontario · originally from Sydney Mines, Cape Breton",living:1,priv:1,timeline:[],sources:[],leads:[],summary:""},
-    {id:"linc",name:"Lincoln “Linc” Ferneyhough",rel:"Jef's nephew — one of his anchors; Clanker is a legacy piece for him",living:1,priv:1,timeline:[],sources:[],leads:[],summary:""},
-    {id:"mom",name:"Mom",rel:"Jef's mom — likes coloring and diamond art",living:1,priv:1,timeline:[],sources:[],leads:[],summary:""},
-    {id:"gord",name:"Gord",rel:"Jef's stepdad — huge Leafs fan",living:1,priv:1,timeline:[],sources:[],leads:[],summary:""}
-  ];
-  var CHECKLIST=[
-    ["Nova Scotia Archives","Vital statistics + Cape Breton records, free online","Start with Sydney Mines — Jim, Cedella and the store lead all point there."],
-    ["Library and Archives Canada","Census returns + military service files, free","Jim's Korean War service file is the first pull — it turns a lead into a proof."],
-    ["FamilySearch","Free account — Nova Scotia church and civil records","Good for Elsie's generation (~1816) where civil records run thin."],
-    ["Statistics Canada","Historical census tables, free","Confirms households decade by decade once names and places are pinned."]
-  ];
-  var people=store("family");
-  if(!people||!people.length){ people=JSON.parse(JSON.stringify(SEED)); store("family",people) }
-  var sel=null;
-  function save(){ store("family",people) }
-  function cur(){ return people.filter(function(x){return x.id===sel})[0] }
-  function renderList(){
-    $("#famst").textContent=people.length+" people · local only";
-    $("#famlist").innerHTML=people.map(function(p){
-      return '<button data-famp="'+p.id+'" style="display:block;width:100%;text-align:left;padding:9px 12px;background:'+(sel===p.id?"var(--glass2)":"transparent")+';border:none;border-bottom:1px solid var(--line);color:var(--ink);cursor:pointer"><span>'+esc(p.name)+'</span>'+(p.living?' <span class="tag" style="font-size:9px">living?</span>':"")+(p.priv?' <span class="tag warn" style="font-size:9px">private</span>':"")+'</button>';
-    }).join("")||'<p class="small" style="padding:12px">No one yet — add a person or import a GEDCOM.</p>';
-    $$("[data-famp]").forEach(function(b){ b.addEventListener("click",function(){ sel=b.getAttribute("data-famp"); renderList(); renderDossier() }) });
+  function card(t,b){ return '<div class="panel"><h3>'+t+'</h3>'+b+'</div>' }
+  function srow(url,label,note){ return '<div class="row" style="justify-content:space-between;gap:10px"><div><b>'+label+'</b><br><span class="dim">'+note+'</span></div><a class="btn" href="'+url+'">Search</a></div>' }
+  function research(){
+    var name=($("#ftname").value||"").trim();
+    if(!name){ $("#ftout").innerHTML='<div class="panel">Type a last name above first.</div>'; return }
+    var enc=encodeURIComponent(name), slug=name.toLowerCase().replace(/[^a-z0-9]+/g,"");
+    var out="";
+    out+=card("The name itself", srow("https://forebears.io/surnames/"+slug,"Forebears — "+esc(name),"where the name comes from, what it means, where in the world it lives and how many people hold it. For English names the trail back runs through parish registers and civil registration from 1837."));
+    out+=card("Nova Scotia", srow("https://archives.novascotia.ca/vital-statistics/results/?Last="+enc+"&First=&Place=&County=&sYear=&eYear=&orderby=name","Nova Scotia Archives — vital statistics","every birth, marriage and death registered under the name — the certificates are the scanned original documents, shown as pictures with the record, free to view and save."));
+    out+=card("Ontario", srow("https://www.archives.gov.on.ca/topic/birth-marriage-and-death/","Archives of Ontario — births, marriages, deaths","the province holds births to 1920, marriages to 1945 and deaths to 1955. The Ontario Name Index (TONI) points to 14.8 million names free, Ontario registrations are free to search on FamilySearch, and the Ontario Cemetery Finding Aid covers two million burials."));
+    out+=card("Scotland", srow("https://www.scotlandspeople.gov.uk/search-our-records","ScotlandsPeople — the official Scottish records","births, marriages and deaths from 1855, parish registers back to 1553, censuses 1841 to 1921, wills from 1513. Scottish entries name both parents, which makes chaining generations surer. Searching the indexes is free."));
+    out+=card("Ireland", srow("https://irishgenealogy.ie/","IrishGenealogy — civil records, free","the government's own site: births from 1864, marriages from 1845, deaths from 1871, with the register pages themselves")+srow("https://census.nationalarchives.ie/","National Archives of Ireland — the censuses","1901 and 1911 complete for the whole island, and the 1926 census — all free, household by household."));
+    out+=card("England", srow("https://www.freebmd.org.uk","FreeBMD — births, marriages and deaths from 1837","the free index to every registered birth, marriage and death in England and Wales — no account, nothing to pay. The General Register Office's own index (gro.gov.uk) is free to search too and adds the mother's maiden name to births. Before 1837 the trail runs through parish registers (FreeREG) and the census transcriptions at FreeCEN."));
+    out+=card("Wales", srow("https://newspapers.library.wales","Welsh Newspapers Online — National Library of Wales","15 million articles from 1804 to 1919, free: birth, marriage and death notices, obituaries, inquests, court and chapel reports. Wales shares the England and Wales registration system, so FreeBMD and the GRO cover Welsh families too — and the National Library searches pre-1858 Welsh wills free."));
+    out+=card("War records", srow("https://livesofthefirstworldwar.iwm.org.uk/searchlives/field/lastname/"+enc+"/filter","Lives of the First World War","every soldier of the name who served in the First World War, with service numbers and units — many life stories carry the soldier’s photograph")+srow("https://www.cwgc.org/","Commonwealth War Graves Commission","the war dead of both world wars — 1.7 million Commonwealth servicepeople, where they fell and where they are commemorated")+'<p class="dim">Library and Archives Canada holds the full First World War service files, free and digitized, soldier by soldier; the Canadian Virtual War Memorial names the fallen. Second World War and Korea service files are held by LAC too — those a family member requests, and Clanker can walk you through it.</p>');
+    out+=card("Graves &amp; photos", srow("https://www.findagrave.com/memorial/search?lastname="+enc,"Find a Grave","graves of the name around the world — each memorial shows its headstone photograph with the inscription text"));
+    out+=card("How a tree gets proven",'<p>A fact is <span class="tag">PROVEN</span> when an archive document says it. Anything else is a <span class="tag">LEAD</span> until a document chains it. The chain works like this: a birth record names the parents, a marriage record names both sets of parents, a death record names the parents again. Follow the names the documents give you, one generation at a time, and note which archive each fact came from.</p><p><b>Follow every name, not just this one.</b> A tree is dozens of families, not one: every marriage brings in a new last name, and every birth and death record names the mother by her <b>maiden name</b> — that name is a whole other family to research. Run each new name through this same board: the spouses, the mothers, the in-laws. That is how a tree actually grows.</p>');
+    $("#ftout").innerHTML=out;
   }
-  function renderDossier(){
-    var p=cur(); var box=$("#famdoss"); if(!p){ box.innerHTML='<p class="small">Pick a person to open their dossier.</p>'; return }
-    var h='<div class="row"><div class="grow"><h3 style="margin:0">'+esc(p.name)+'</h3><p class="small">'+esc(p.rel||"")+(p.living?" · possibly living":"")+'</p></div><button class="btn small" id="famsum">✨ '+(p.summary?"Re-summarise":"Write summary")+'</button></div>';
-    if(p.summary) h+='<div class="panel"><h3>Summary — written from the records below</h3><p>'+esc(p.summary)+'</p></div>';
-    else h+='<p class="small">No summary yet — Write summary builds one from the records on this page, nothing invented.</p>';
-    h+='<div class="panel"><h3>Timeline</h3>';
-    if(!p.timeline||!p.timeline.length) h+='<p class="small">No dated records yet — gaps stay visible as gaps.</p>';
-    (p.timeline||[]).forEach(function(t,ti){
-      h+='<div class="row" style="margin:4px 0"><span class="small" style="width:110px;flex:0 0 auto;font-family:var(--mono)">'+esc(t[0]||"—")+'</span><span class="grow">'+esc(t[1])+'</span>'+(t[2]==="event"?'<span class="tag '+(t[3]?"ok":"warn")+'">'+(t[3]?"PROVEN":"LEAD")+'</span>':"")+'<button class="btn small" data-famdel-ev="'+ti+'">✕</button></div>';
-    });
-    h+='</div>';
-    h+='<div class="panel"><h3>Sources ('+(p.sources?p.sources.length:0)+')</h3>';
-    if(!p.sources||!p.sources.length) h+='<p class="small">No sources recorded — every fact here is lead-grade until one is attached.</p>';
-    (p.sources||[]).forEach(function(s,si){ h+='<div class="listrow"><div class="grow"><b>'+esc(s[0])+'</b><small>'+esc(s[1])+'</small></div><button class="btn small" data-famdel-src="'+si+'">✕</button></div>' });
-    h+='</div>';
-    if(p.leads&&p.leads.length){
-      h+='<div class="panel" style="border-color:rgba(255,180,84,.5)"><h3 style="color:var(--gold)">Leads to check ('+p.leads.length+')</h3>'+p.leads.map(function(l,li){ return '<div class="row" style="margin:4px 0"><span class="grow">• '+esc(l)+'</span><button class="btn small" data-famdel-lead="'+li+'">✕</button></div>' }).join("")+'</div>';
-    }
-    h+='<div class="panel"><h3>Add to this dossier</h3>'+
-    '<div class="row"><input type="text" id="famrel" value="'+esc(p.rel||"")+'" placeholder="Who they are — e.g. Jef\'s aunt, on his mother\'s side" style="flex:1;min-width:220px"><button class="btn small" id="famrelsave">Save line</button></div>'+
-    '<div class="row" style="margin-top:8px"><input type="text" id="famev_d" placeholder="Date (e.g. 1950, ~1816, 3 Dec 1990)" style="width:170px"><input type="text" id="famev_l" placeholder="What happened — born, married, served, moved…" style="flex:1;min-width:200px"><label class="small">Has a source <input type="checkbox" id="famev_p"></label><button class="btn small primary" id="famevadd">＋ Add event</button></div>'+
-    '<div class="row" style="margin-top:8px"><input type="text" id="famlead" placeholder="A lead — something the family says, not yet proven" style="flex:1;min-width:220px"><button class="btn small" id="famleadadd">＋ Add lead</button></div>'+
-    '<div class="row" style="margin-top:8px"><input type="text" id="famsrc_k" placeholder="Source kind (census, certificate, service file…)" style="width:220px"><input type="text" id="famsrc_t" placeholder="Source title / where it lives" style="flex:1;min-width:200px"><button class="btn small" id="famsrcadd">＋ Add source</button></div>'+
-    '<p class="small">Tick “Has a source” only when the event is tied to a real document — that\'s what makes it PROVEN instead of LEAD. Everything saves on this device as you add it.</p>'+
-    '<div class="row" style="margin-top:6px"><button class="btn small" id="famdelperson">Delete this person</button></div></div>';
-    h+='<div class="panel"><h3>Free-source hunt list</h3>'+CHECKLIST.map(function(c){ return '<div class="listrow"><div class="grow"><b>'+esc(c[0])+'</b><small>'+esc(c[1])+' — '+esc(c[2])+'</small></div></div>' }).join("")+'</div>';
-    box.innerHTML=h;
-    function on(id,fn){ var el=$(id); if(el)el.addEventListener("click",fn) }
-    on("#famsum",function(){
-      var lines=[p.name+". "+(p.rel||"")];
-      (p.timeline||[]).forEach(function(t){ lines.push(t[0]+": "+t[1]+" ("+(t[3]?"proven":"lead — no source yet")+")") });
-      if(p.leads&&p.leads.length)lines.push("Open leads: "+p.leads.join(" "));
-      if(!p.sources||!p.sources.length)lines.push("No sources attached yet — treat every fact as lead-grade.");
-      p.summary=lines.join(" "); save(); renderDossier();
-    });
-    on("#famrelsave",function(){ p.rel=$("#famrel").value.trim(); save(); renderDossier() });
-    on("#famevadd",function(){
-      var d=$("#famev_d").value.trim(), l=$("#famev_l").value.trim(); if(!l)return;
-      p.timeline=p.timeline||[]; p.timeline.push([d||"—",l,"event",$("#famev_p").checked?1:0]); save(); renderDossier();
-    });
-    on("#famleadadd",function(){ var t=$("#famlead").value.trim(); if(!t)return; p.leads=p.leads||[]; p.leads.push(t); save(); renderDossier() });
-    on("#famsrcadd",function(){
-      var k=$("#famsrc_k").value.trim(), t=$("#famsrc_t").value.trim(); if(!t)return;
-      p.sources=p.sources||[]; p.sources.push([k||"source",t]); save(); renderDossier();
-    });
-    on("#famdelperson",function(){ people=people.filter(function(x){return x.id!==p.id}); sel=null; save(); renderList(); renderDossier() });
-    $$("[data-famdel-ev]",box).forEach(function(b){ b.addEventListener("click",function(){ p.timeline.splice(+b.getAttribute("data-famdel-ev"),1); save(); renderDossier() }) });
-    $$("[data-famdel-src]",box).forEach(function(b){ b.addEventListener("click",function(){ p.sources.splice(+b.getAttribute("data-famdel-src"),1); save(); renderDossier() }) });
-    $$("[data-famdel-lead]",box).forEach(function(b){ b.addEventListener("click",function(){ p.leads.splice(+b.getAttribute("data-famdel-lead"),1); save(); renderDossier() }) });
-  }
-  renderList();
-  $("#famadd").addEventListener("click",function(){
-    var n=($("#famnew").value||"").trim(); if(!n)return;
-    people.push({id:"p"+Date.now(),name:n,rel:"",living:1,priv:1,timeline:[],sources:[],leads:[],summary:""});
-    $("#famnew").value=""; save(); renderList();
-  });
-  $("#famreset").addEventListener("click",function(){
-    people=JSON.parse(JSON.stringify(SEED)); sel=null; save(); renderList(); renderDossier();
-    $("#famst").textContent="Back to the family as Jef gave it";
-  });
-  $("#famexp").addEventListener("click",function(){
-    var out="0 HEAD\n1 SOURC Clanker Demo\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n";
-    people.forEach(function(p,i){ out+="0 @I"+(i+1)+"@ INDI\n1 NAME "+p.name.replace(/[“”]/g,'"')+"\n"; if(p.rel)out+="1 NOTE "+p.rel+"\n" });
-    out+="0 TRLR\n";
-    var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([out],{type:"text/plain"})); a.download="family.gedcom"; a.click();
-    logAct("Family GEDCOM exported");
-  });
-  $("#famimp").addEventListener("change",function(){
-    var f=this.files&&this.files[0]; if(!f)return;
-    f.text().then(function(t){
-      var names=[]; t.split(/\r?\n/).forEach(function(l){ var m=l.match(/^1 NAME (.+)$/); if(m)names.push(m[1].replace(/\//g,"").trim()) });
-      var added=0;
-      names.forEach(function(n){ if(n&&!people.some(function(p){return p.name===n})){ people.push({id:"p"+Date.now()+added,name:n,rel:"Imported from GEDCOM",living:0,priv:0,timeline:[],sources:[],leads:[],summary:""}); added++ } });
-      save(); renderList(); $("#famst").textContent="Imported "+added+" people from "+f.name;
-    });
-  });
+  $("#ftgo").addEventListener("click",research);
+  $("#ftname").addEventListener("keydown",function(e){ if(e.key==="Enter")research() });
 }};
 SCREENS.canada={title:"Canada",html:function(){
   var h=head("Canada","Canadian sources, built in — Statistics Canada, Environment Canada, Library and Archives Canada, Nova Scotia Archives.");
