@@ -270,7 +270,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-2123";
+var CK_BUILD="v20261206-2128";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -3608,8 +3608,53 @@ SCREENS.apps={title:"Apps",html:function(){
 SCREENS.getstarted=mirrorScreen("Get Started","Private AI that runs on your hardware. Chat, tools, agents, and energy profiling — no cloud required.",[
  ["Desktop App","Your local AI is ready. Everything runs on your device — no data leaves your machine."],
  ["System Requirements","Install floor: 8 GB RAM · 4-core CPU · Vulkan-capable graphics. Below the LOW line (\u226416 GB RAM or \u22648 GB VRAM) only the 1.7B brain is offered. Platforms: macOS (Apple Silicon) · macOS (Intel) · Windows (64-bit) · Linux (DEB) · Linux (RPM)."]]);
-SCREENS.whatsnew=mirrorScreen("What's New","Recent OpenClanker changes, newest first.",[
- ["Changes","The newest changes land here as they ship — in the app, straight from the build."]]);
+SCREENS.whatsnew={title:"What's New",html:function(){
+  /* Owner order (2026-12-06): What's New carries everything — what
+     shipped, what shipped earlier, and what's planned. Newest first,
+     builds named, planned things labelled PLANNED so nobody mistakes
+     them for done. */
+  function rows(list){
+    return list.map(function(r){ return '<div class="listrow"><div class="grow"><b>'+r[0]+'</b><small>'+r[1]+'</small></div>'+(r[2]?'<span class="tag '+(r[3]||'')+'">'+r[2]+'</span>':"")+'</div>' }).join("");
+  }
+  var h=head("What's New","Everything that landed, newest first — and everything planned, labelled as planned. If it says LIVE it’s in the build you’re looking at.");
+  h+='<div class="panel"><h3>Tonight — build v20261206-2128</h3>'+rows([
+    ["The load gate pulls everything","News, weather and sports are pulled while the boot checks run — racing three proxies so one dead wire can’t hang a page — and screens render from the gate instead of spinning.", "LIVE","ok"],
+    ["VOD rebuilt","16 real public-domain films with posters, Continue Watching from your history, the Prime rail, a TVMaze series rail — and your local files and links kept.", "LIVE","ok"],
+    ["Admin is the code window now","Console, auto-run scripts, a live code runner, script tools, the lockpick bench with its pin trainer, the wake checks and the onion desk — one proper panel.", "LIVE","ok"],
+    ["Toolbox is gone — folded into Admin","Converter, timer, stopwatch, notepad, resizer, QR maker and the rest of the bench live in Admin now, with the old Browsers, Phones and Archives tools folded in too. Six thin screens left the Launchpad.", "LIVE","ok"],
+    ["Sports records for you","Pick your teams, mark your away days and your not-home-until time — games get a ● Record button, and with Auto on Clanker queues your teams’ games while you’re away. The queue lives on the PVR page.", "LIVE","ok"],
+    ["Games looks like a games library","Cover tiles for your library, and live shelves with real art — Free Right Now and Top Deals off the games wire.", "LIVE","ok"],
+    ["Librarian is a real library","Books and comics with their covers, public-domain books readable right inside Clanker, comics in the book reader, and suggestions built from what’s on your shelf. Grab is the books-and-comics fetcher that fills it.", "LIVE","ok"],
+    ["Documents is a file explorer","Clanker’s own map of your PC — drives, the project, the locked assets with their sizes and hashes — plus a real folder browser for the device you’re on.", "LIVE","ok"],
+    ["Family Tree: search presents the tree","No tree is pre-loaded — not anyone’s. Type a last name and the searched family’s tree is presented from the archives: root, Canada, the old country, war records, graves.", "LIVE","ok"],
+    ["Records is the register","Settled bills, live cases, the subscription register and the date watch — where money answers come from. Finance got its board too: due next, safe-to-spend, your bills, a savings goal.", "LIVE","ok"],
+    ["Learn and Travel filled out","Learn: starter sets, flashcards, study plans, a progress board. Travel: anywhere-to-anywhere drive times, destination weather, a packing list built from it, keepable trips.", "LIVE","ok"],
+    ["Crypto cards + Streams logos","Crypto is big readable coin cards now. Streams’ provider tiles carry their logos. And sites that refuse to be framed — Bluesky, YouTube — open in the browser instead of dying in the viewer.", "LIVE","ok"]
+  ])+'</div>';
+  h+='<div class="panel"><h3>Earlier today</h3>'+rows([
+    ["Shopping rebuilt","Your real store groups — big retailers, marketplaces, deals — as colour tiles, with your watch list kept.", "Dec 6",""],
+    ["News overhauled","The local papers readable in the demo, the police reports panel, your-area-on-TV stories, and the weather-alert duplication fixed at the root — one alert, once.", "Dec 6",""],
+    ["The full forecast","Hour by hour for the next day and the whole week, on the Canada page — built from the weather wire.", "Dec 6",""],
+    ["Sports team logos","Every team in the rows, the details and Clanker’s Picks carries its real logo off the feed.", "Dec 6",""],
+    ["Streams: your 42 providers","The full services list from your own app, with its brand colours — plus the films and series rails.", "Dec 6",""],
+    ["AI Clips went click-and-go","One tap paints the picture and brings back a real video, presented in Clanker — the engine stays behind the scenes.", "Dec 6",""],
+    ["The guide proved its channels","Every wire channel is play-tested in the browser before it lists; the 24/7 sweep finished — 1,079 channels proven playing out of 3,180 tested.", "Dec 6",""],
+    ["FoxTrend cut to the truth","229 embed addresses rechecked the slow way: 33 answer, 196 are dead — the guide carries the 33.", "Dec 6",""]
+  ])+'</div>';
+  h+='<div class="panel"><h3>Planned — not in yet</h3>'+rows([
+    ["The guide batch","Dead channels out (Duck Dynasty, Survivor), the verified-33 Fox embeds in, guide speed work, and the 1,079 proven 24/7 channels added as test-gated candidates with their logos.", "PLANNED","warn"],
+    ["Creators feed","Joe Rogan, The Why Files and Ninjas Are Butterflies — new episodes in one feed, played inside Clanker, plus add-your-own.", "PLANNED","warn"],
+    ["Device-side keys panel","Your API keys pasted once per device and kept on the device only — never in the page — so the AI features can use them.", "PLANNED","warn"],
+    ["The full Launchpad sweep","Every item on the Launchpad, every control on every screen, click-tested — one verified works / doesn’t report.", "PLANNED","warn"],
+    ["The drive move","The whole project moves from the failing F: drive to E: — copy, verify counts and hashes, repoint everything, F: kept as fallback until you say otherwise. Freebuff hands the orders to Devin when the model restore finishes.", "PLANNED","warn"],
+    ["The brain gates","The abliterated 9B brain is installed and waiting on its full gate run against dan-qwen — the default flips only if every gate passes.", "PLANNED","warn"],
+    ["Local video on the Dead Drive","ComfyUI + LTX moves to D: and proves itself with one real clip — wall time, memory and settings reported.", "PLANNED","warn"],
+    ["Clanker OS on the laptop","The six-point proof gate: base install, boots to Clanker, the brain answers, George’s voice hash-checked, snapshots roll back. Not passed yet — nothing reaches the laptop until it is.", "PLANNED","warn"],
+    ["Background Bucks test","The support app’s TEST build on the laptop — its own product, its own name — before any launch steps.", "PLANNED","warn"]
+  ])+'</div>';
+  h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+  return h;
+},init:function(){}};
 
 
 SCREENS.learn={title:"Learn",html:function(){
