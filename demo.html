@@ -923,9 +923,11 @@ SCREENS.launchpad={title:"Launchpad",html:function(){
   function renderPins(){
     var box=$("#lphomepins"); if(!box)return;
     var m=lpAll(), homeKeys={}; LP_GROUPS[0][1].forEach(function(p){ homeKeys[p[1]]=1 });
+    var cnt=$("#lphomesec .lp-count"); if(cnt){ var ex=lpPins().filter(function(k){ return !homeKeys[k] }).length; cnt.textContent=LP_GROUPS[0][1].length+ex }
     var list=lpPins().filter(function(k){ return m[k]&&!homeKeys[k] });
     box.innerHTML=list.map(function(k){ var p=m[k]; return '<button class="tile" draggable="true" data-key="'+k+'" data-go="'+k+'"><span class="tic" style="color:#ffd98a">\u2605</span><span><b>'+esc(p[0])+'</b><small>'+esc(p[2])+'</small></span><span data-unpin="'+k+'" title="Take off Home" style="margin-left:auto;font-weight:700;padding:0 4px">\u2715</span></button>' }).join("")+'<p class="small" style="grid-column:1/-1;margin:2px 0 0">'+(list.length?'Your picks \u2014 saved on this device. The \u2715 takes one off.':'Drag any tile up here to keep it in your Home \u2014 saved for you on this device.')+'</p>';
   }
+  if(!window.__lpScroll){ window.__lpScroll=1; document.addEventListener("dragover",function(e){ var y=e.clientY, hh=window.innerHeight; if(y<70)window.scrollBy(0,-18); else if(y>hh-70)window.scrollBy(0,18) }) }
   renderPins();
   $$(".tile").forEach(function(t){ t.addEventListener("dragstart",function(e){ try{ e.dataTransfer.setData("text/plain",t.getAttribute("data-key")||t.getAttribute("data-go")||"") }catch(err){} }) });
   var sec=$("#lphomesec");
@@ -1574,6 +1576,26 @@ SCREENS.sports={title:"Sports",html:function(){
   '<div class="panel"><h3>Live sports channels</h3><div id="spchan"><p class="small">Pulling from the TV wire…</p></div></div>';
 },init:function(){
   var cur="nhl";
+  function fetchJ(u,ms){ return new Promise(function(res,rej){ var c=new AbortController(); var t=setTimeout(function(){ c.abort(); rej(new Error("slow")) },ms||9000); fetch(u,{signal:c.signal}).then(function(r){ clearTimeout(t); if(!r.ok)throw new Error("http"); return r.json() }).then(res).catch(function(e){ clearTimeout(t); rej(e) }) }) }
+  function loadStandings(lg){
+    var box=$("#spstand"); if(!box)return;
+    fetchJ("https://site.api.espn.com/apis/v2/sports/"+SPORTPATH[lg]+"/standings",9000).then(function(d){
+      var ch=d.children||[];
+      if(!ch.length&&(d.standings||{}).entries)ch=[{name:"Standings",standings:d.standings}];
+      box.innerHTML=ch.map(function(c){
+        var ent=((c.standings||{}).entries)||[];
+        if(!ent.length)return "";
+        function st(e,n){ var f=(e.stats||[]).find(function(x){ return x.name===n }); return f?f.displayValue:"\u2013" }
+        var lgk=lg==="nhl"?"nhl":lg==="nba"?"nba":"mlb";
+        return '<b style="display:block;margin:6px 0 4px">'+esc(c.name||"")+'</b><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="text-align:left;padding:3px 4px">Team</th><th>GP</th><th>W</th><th>L</th><th>OTL</th><th>PTS</th></tr>'+ent.map(function(e){ var t=e.team||{}; var ab=(t.abbreviation||"").toLowerCase(); return '<tr'+(/Toronto/.test(t.displayName||"")?' style="background:rgba(255,217,138,.08)"':'')+'><td style="padding:3px 4px">'+(ab?'<img src="https://a.espncdn.com/i/teamlogos/'+lgk+'/500/'+ab+'.png" alt="" style="width:18px;height:18px;vertical-align:-4px;margin-right:6px" onerror="this.style.display=\'none\'">':'')+esc(t.displayName||"")+'</td><td style="text-align:center">'+st(e,"gamesPlayed")+'</td><td style="text-align:center">'+st(e,"wins")+'</td><td style="text-align:center">'+st(e,"losses")+'</td><td style="text-align:center">'+st(e,"otLosses")+'</td><td style="text-align:center"><b>'+st(e,"points")+'</b></td></tr>' }).join("")+'</table>';
+      }).join("")||'<p class="small">No table on the wire right now.</p>';
+    }).catch(function(){ box.innerHTML='<p class="small">The standings wire didn\u2019t answer just now.</p>' });
+  }
+  function fillSportsChan(){
+    var box=$("#spchan"); if(!box||box.getAttribute("data-done"))return; box.setAttribute("data-done","1");
+    box.innerHTML='<p class="small">Every sports channel the guide has proven to play lives on its Sports shelf \u2014 Fox Sports, ESPN and the rest, all playing inside Clanker.</p><p class="row"><button class="btn primary" data-go="guide">Open the Live Guide</button><button class="btn" data-go="streams">All the providers</button></p>';
+  }
+
   function tlogo(t,sz){ var u=t&&(t.logo||(t.logos&&t.logos[0]&&t.logos[0].href)); return u?'<img src="'+esc(u)+'" alt="" style="width:'+sz+'px;height:'+sz+'px;object-fit:contain;vertical-align:middle;margin-right:4px" onerror="this.style.display=\'none\'">':'' }
   (function(){
     var STARTER=["Toronto Maple Leafs","Toronto Blue Jays","Toronto Raptors","Toronto FC","Buffalo Bills","Montreal Canadiens","Ottawa Senators"];
@@ -1595,9 +1617,9 @@ SCREENS.sports={title:"Sports",html:function(){
     var base="https://site.api.espn.com/apis/site/v2/sports/"+SPORTPATH[lg];
     box.innerHTML='<p class="small">Pulling the wire…</p>';
     Promise.allSettled([
-      fetch(base+"/transactions").then(function(r){ return r.json() }),
-      fetch(base+"/injuries").then(function(r){ return r.json() })
-    ]).then(function(rs){
+      fetchJ(base+"/transactions",9000),
+      fetchJ(base+"/injuries",9000)
+    ]).then(function(rs){ try{
       var tx=rs[0].status==="fulfilled"?(rs[0].value.transactions||[]):[];
       var inj=rs[1].status==="fulfilled"?(rs[1].value.injuries||[]):[];
       var h='<b style="display:block;margin-bottom:4px">Latest moves</b>';
@@ -1612,13 +1634,15 @@ SCREENS.sports={title:"Sports",html:function(){
       inj.forEach(function(tm){ (tm.injuries||[]).forEach(function(x){ flat.push({team:tm.displayName, x:x}) }) });
       h+='<b style="display:block;margin:10px 0 4px">Injury report — '+flat.length+' players league-wide</b>';
       if(flat.length){ h+=flat.slice(0,24).map(function(f){ var x=f.x, det=x.details||{}; return '<div class="listrow"><div class="grow"><b>'+esc(x.athlete?x.athlete.displayName:"")+' <span class="small">· '+esc(f.team)+'</span></b><small>'+esc(det.type||"")+(det.detail?" — "+esc(det.detail):"")+(x.longComment?" — "+esc(String(x.longComment).slice(0,140)):"")+'</small></div><span class="tag warn">'+esc(x.status||"")+'</span></div>' }).join("") } else h+='<p class="small">Nobody on the list — a clean bill league-wide.</p>';
-      box.innerHTML=h;
+      box.innerHTML=h; }catch(e){ box.innerHTML='<p class="small">The moves wire answered in a shape Clanker didn\u2019t expect.</p>' }
     });
   }
-  function load(lg){ loadMoves(lg);
-    cur=lg; $("#spwhen").textContent="loading "+lg.toUpperCase()+"…";
-    (WIRES.sports&&WIRES.sports[lg]?Promise.resolve(WIRES.sports[lg]):fetch("https://site.api.espn.com/apis/site/v2/sports/"+SPORTPATH[lg]+"/scoreboard?dates="+new Date().toLocaleDateString("en-CA",{timeZone:"America/Toronto"}).replace(/-/g,"")).then(function(r){return r.json()})).then(function(d){
-      var evs=d.events||[];
+  function load(lg){ loadMoves(lg); loadStandings(lg); fillSportsChan();
+    cur=lg; $("#spwhen").textContent="loading "+lg.toUpperCase()+"\u2026";
+    var SPQ=fetchJ("https://site.api.espn.com/apis/site/v2/sports/"+SPORTPATH[lg]+"/scoreboard?dates="+new Date().toLocaleDateString("en-CA",{timeZone:"America/Toronto"}).replace(/-/g,""),9000).catch(function(){ if(WIRES.sports&&WIRES.sports[lg])return WIRES.sports[lg]; throw new Error("wire") });
+    SPQ.catch(function(){ $("#spwhen").textContent="the wire didn\u2019t answer"; $("#splist").innerHTML='<p class="small">The sports wire didn\u2019t answer just now \u2014 yesterday\u2019s finals are below, and the guide\u2019s sports channels still play.</p>'; var pk=$("#sp-picks"); if(pk)pk.innerHTML='<p class="small">No board while the wire is quiet \u2014 the picks build off today\u2019s games.</p>' });
+    SPQ.then(function(d){
+      var evs=(d.events||[]).filter(function(ev){ return ev.competitions&&ev.competitions[0]&&ev.competitions[0].competitors });
       $("#spwhen").textContent=evs.length+" games · "+(d.leagues&&d.leagues[0]?d.leagues[0].name:"");
       evs.sort(function(a,b){ var at=/TOR|Toronto/.test(a.name)?0:1, bt=/TOR|Toronto/.test(b.name)?0:1; return at-bt });
       $("#splist").innerHTML=evs.map(function(ev,i){
@@ -2241,6 +2265,8 @@ SCREENS.news={title:"News",html:function(){
   window._nRead=function(url,title){ try{ title=decodeURIComponent(title) }catch(e){}
     var box=$("#nreader"); box.style.display=""; box.innerHTML='<h3>'+esc(title)+'</h3><p class="small">Pulling the article in…</p>';
     box.scrollIntoView({block:"start"});
+    var bx=null; try{ if(WIRES.news){ Object.keys(WIRES.news).forEach(function(k){ var arr=WIRES.news[k]; if(Array.isArray(arr))arr.forEach(function(o){ if(o&&o.l===url&&o.x)bx=o.x }) }) } }catch(e){}
+    if(bx){ box.innerHTML='<h3>'+esc(title)+'</h3>'+bx.split("\n\n").map(function(t){ return '<p style="margin:8px 0;line-height:1.55">'+esc(t)+'</p>' }).join("")+'<p class="row" style="margin-top:10px"><a class="btn small" href="'+esc(url)+'" target="_blank" rel="noopener">Open on the paper\u2019s site</a><button class="btn small" onclick="document.getElementById(\'nreader\').style.display=\'none\'">Close</button></p>'; return }
     px(url).then(function(t){
       var doc=new DOMParser().parseFromString(t,"text/html"), ps=[], seenP={};
       doc.querySelectorAll("p").forEach(function(p){ var s=(p.textContent||"").replace(/\s+/g," ").trim(); if(s.length>60&&!seenP[s]){ seenP[s]=1; ps.push(s) } });
@@ -4648,7 +4674,7 @@ SCREENS.gamerecord={title:"Record \u2014 Games",html:function(){
   var ss=store("grsessions")||[];
   var mins=ss.reduce(function(a,x){ return a+(x.mins||0) },0);
   var h=head("Record \u2014 Games","Your sessions and clips, kept on this device. Log a session when you sit down to play; clips grabbed from the guide land here too \u2014 playable, saveable, yours.");
-  h+='<div class="grid g4"><div class="panel stat"><b>'+RECORDINGS.length+'</b><span>clips in the library</span></div><div class="panel stat"><b>'+ss.length+'</b><span>sessions logged</span></div><div class="panel stat"><b>'+Math.floor(mins/60)+'h '+(mins%60)+'m</b><span>played, all sessions</span></div><div class="panel stat"><b class="ok">Local only</b><span>nothing uploads, ever</span></div></div>';
+  h+='<div class="grid g4"><div class="panel stat"><b>'+RECORDINGS.length+'</b><span>clips in the library</span></div><div class="panel stat"><b id="grst-sess">'+ss.length+'</b><span>sessions logged</span></div><div class="panel stat"><b id="grst-time">'+Math.floor(mins/60)+'h '+(mins%60)+'m</b><span>played, all sessions</span></div><div class="panel stat"><b class="ok">Local only</b><span>nothing uploads, ever</span></div></div>';
   h+='<div class="panel" style="margin-top:14px"><h3>\u23F1 Session logger</h3><div class="row"><input type="text" id="grgame" placeholder="Game \u2014 Minecraft, Skyrim\u2026" style="flex:1;min-width:200px"><button class="btn primary" id="grstart">\u25B6 Start session</button><button class="btn" id="grstop" style="display:none">\u25A0 Stop &amp; save</button><span class="tag" id="grclock" style="display:none">0:00</span></div><div id="grsess" style="margin-top:10px"></div></div>';
   h+='<div class="panel"><h3>\U0001F3AC Clip library \u2014 this demo\u2019s recordings</h3><div id="grlist">';
   h+=RECORDINGS.length?RECORDINGS.map(function(r,i){ return '<div class="listrow"><div style="width:52px;height:38px;border-radius:8px;background:linear-gradient(135deg,#17547a,#0d1b29);display:flex;align-items:center;justify-content:center;font-size:17px;flex:none">\u25B6</div><div class="grow"><b>'+esc(r.title)+'</b><small>recorded in this demo</small></div><button class="btn small primary" data-gr="'+i+'">\u25B6 Play</button><a class="btn small" href="'+r.url+'" download="recording.webm">Save</a></div>' }).join(""):'<p class="small">Nothing recorded yet \u2014 open the Live Guide, play a channel, and press \u25CF Record 30s in the player; the clip lands here and in PVR.</p>';
@@ -4661,6 +4687,9 @@ SCREENS.gamerecord={title:"Record \u2014 Games",html:function(){
   var t0=0, timer=null;
   function renderSess(){
     var ss=store("grsessions")||[];
+    var m2=ss.reduce(function(x,y){ return x+(y.mins||0) },0);
+    var e1=$("#grst-sess"); if(e1)e1.textContent=ss.length;
+    var e2=$("#grst-time"); if(e2)e2.textContent=Math.floor(m2/60)+"h "+(m2%60)+"m";
     $("#grsess").innerHTML=ss.length?ss.slice(0,8).map(function(x,i){ return '<div class="listrow"><div class="grow"><b>'+esc(x.game)+'</b><small>'+new Date(x.ts).toLocaleString("en-CA",{timeZone:"America/Toronto",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+' \u00B7 '+x.mins+' min</small></div><button class="btn small" data-gsx="'+i+'">\u2715</button></div>' }).join(""):'<p class="small">No sessions logged yet \u2014 start one above when you sit down to play.</p>';
     $$("[data-gsx]").forEach(function(b){ b.addEventListener("click",function(){ var a=store("grsessions")||[]; a.splice(+b.getAttribute("data-gsx"),1); store("grsessions",a); renderSess() }) });
   }
@@ -4782,7 +4811,7 @@ SCREENS.social={title:"Social",html:function(){
     h+=posts.length?posts.map(function(it){ var post=it.post||{}, rec=post.record||{}; return '<div class="soccard"><div style="font-size:14px;line-height:1.5">'+esc(rec.text||"")+'</div><p class="row" style="margin:7px 0 0"><span class="tag">'+ago(Date.parse(post.indexedAt||rec.createdAt||""))+'</span><span class="tag">\u2665 '+(post.likeCount||0)+'</span><span class="tag">reposts '+(post.repostCount||0)+'</span></p></div>' }).join(""):'<p class="small">The Bluesky wire didn\u2019t answer just now.</p>';
     b.innerHTML=h;
   }
-  if(WIRES.bskyProfile||WIRES.bskyFeed)renderBsky(WIRES.bskyProfile,WIRES.bskyFeed);
+  if(WIRES.bskyProfile&&WIRES.bskyProfile.avatar)renderBsky(WIRES.bskyProfile,WIRES.bskyFeed);
   else Promise.all([fetch("https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=clankeros.bsky.social").then(function(r){ return r.json() }).catch(function(){ return null }),fetch("https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=clankeros.bsky.social&limit=6").then(function(r){ return r.json() }).catch(function(){ return null })]).then(function(rs){ renderBsky(rs[0],rs[1]) });
 }};
 SCREENS.desktop={title:"Desktop",html:function(){
@@ -6005,6 +6034,7 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     ["Real line art, at last","The painters paint in colour and ignore the words \u2018line art\u2019 \u2014 proven the hard way this morning. A coloring page is now painted, then turned into real line art on the spot: black lines on white, ready to print and colour.","FIXED","ok"],
     ["Three dead buttons, fixed","The bottom \u2190 Back to Launchpad bar now ends EVERY screen (Music was skipping it), and a News Read button can no longer be killed by an apostrophe in its own headline \u2014 Monday's hockey headline was one of the casualties.","FIXED","ok"],
     ["Guide: English only, no world soccer, more shelves","Non-English channels are out of the Guide (French included), soccer is out unless a North American team is in it, and the Guide gains two shelves: 🎵 Music and 🗣 Talk Shows. Game Shows got deeper too — Game Show Network, The Price Is Right and more, every one gate-proven before it lists.","NEW","ok"],
+    ["Sports rebuilt for Gord, Read fixed","Sports never sits on \u201cPulling\u2026\u201d again: today\u2019s games fetch live with a time limit and an honest answer if the wire is quiet, the standings table is really there (Leafs row lit), trades and injuries are guarded, and the sports channels panel points at the guide\u2019s proven shelf. News Read now carries the article text in the morning bundle itself \u2014 no middleman proxies — and the classifieds are filtered out of the Times-Journal wire. Run all on the Lockpick bench now runs all eight scans into their own sections, fixes on the findings.","FIX","ok"],
     ["Six screens, worked over","Maps gains satellite view and Street View at the mark. Record \u2014 Games gains a session logger and real stats. Mods gains a load-order builder with starter lists. Rooms becomes proper chat — room cards and bubbles. Social’s feeds and conversations are cards with faces now. And Lockpick’s Run buttons scan right on the Security page and bring up results with fixes — Run all does all eight in a row, nothing takes you away.","NEW","ok"],
     ["Family Tree shows its results","No more Search & display buttons: type a surname and every archive branch in the tree shows its own results for the name right there on the page \u2014 the books and documents are pulled in below as before. Ontario\u2019s archive is the one that refuses to sit inside another page, so it is marked, with its own site as the door.","FIX","ok"],
     ["Creators & Librarian, decluttered","Every creator and every book section is a labelled dropdown now \u2014 real logos on the headers (channel pictures for creators, publisher logos on the book shelves), tap a name to open it, everything loads inside. Panels got depth and headings a cleaner edge throughout.","NEW","ok"],
@@ -6696,21 +6726,28 @@ SCREENS.security={title:"Security & Lockpick",html:function(){
   $$("[data-lp]").forEach(function(b){ b.addEventListener("click",function(){ LPTOOLS[+b.getAttribute("data-lp")].run() }) });
   var lpall=$("#lpall");
   if(lpall)lpall.addEventListener("click",function(){
-    lpOut('<h3 style="margin-top:0">Run all \u2014 Lockpick tools</h3><p class="small">Running every check in a row \u2014 results land here as they finish, each with its fix.</p><div id="lpallout"></div>');
-    var host=$("#lpallout"), chain=Promise.resolve();
+    lpOut('<h3 style="margin-top:0">Run all \u2014 Lockpick tools</h3><p class="small">Running every check in a row \u2014 each result lands in its own section below, with its fix.</p><div id="lpallout"></div>');
+    var host=$("#lpallout"); if(!host)return;
+    var LP_TARGET=null, lpReal=lpOut;
+    lpOut=function(html){ if(LP_TARGET){ LP_TARGET.innerHTML=html } else lpReal(html) };
+    var chain=Promise.resolve();
     LPTOOLS.forEach(function(tool){
       chain=chain.then(function(){
-        var sec=document.createElement("div"); sec.innerHTML='<h4 style="margin:14px 0 6px;color:#38bdf8">'+esc(tool.t)+'</h4><p class="small">Running\u2026</p>'; host.appendChild(sec);
-        var saved=$("#lpresults");
+        var sec=document.createElement("div");
+        sec.innerHTML='<h4 style="margin:16px 0 6px;color:#38bdf8">'+esc(tool.t)+'</h4><p class="small">Running\u2026</p>';
+        host.appendChild(sec); LP_TARGET=sec;
+        try{ tool.run() }catch(e){ sec.innerHTML='<h4 style="margin:16px 0 6px;color:#38bdf8">'+esc(tool.t)+'</h4><p class="small">That check didn\u2019t run just now.</p>' }
         return new Promise(function(done){
-          var realOut=lpOut;
-          lpOut=function(html){ sec.innerHTML='<h4 style="margin:14px 0 6px;color:#38bdf8">'+esc(tool.t)+'</h4>'+html.replace(/<h3[^>]*>[\s\S]*?<\/h3>/,""); lpOut=realOut; done() };
-          try{ tool.run() }catch(e){ lpOut=realOut; sec.innerHTML='<h4 style="margin:14px 0 6px;color:#38bdf8">'+esc(tool.t)+'</h4><p class="small">That check didn\u2019t run just now.</p>'; done() }
-          setTimeout(function(){ if(lpOut!==realOut){ lpOut=realOut; done() } },12000);
+          var n=0;
+          var iv=setInterval(function(){
+            n++;
+            var settled=sec.innerHTML.indexOf("Running\u2026")===-1&&sec.innerHTML.indexOf("Checking")===-1&&sec.innerHTML.indexOf("Scanning")===-1;
+            if(settled||n>22){ clearInterval(iv); done() }
+          },400);
         });
       });
     });
-    chain.then(function(){ var d=document.createElement("p"); d.className="small"; d.textContent="All eight done \u2014 the fixes are on the findings above."; host.appendChild(d) });
+    chain.then(function(){ LP_TARGET=null; lpOut=lpReal; var d=document.createElement("p"); d.className="small"; d.textContent="All eight done \u2014 the fixes are on the findings above."; host.appendChild(d) });
   });
 }};
 </script>
