@@ -654,6 +654,11 @@ function show(id){
     bk.style.cssText="margin-bottom:10px";
     c.insertBefore(bk,c.firstChild);
   }
+  if(id!=="launchpad"&&!c.querySelector('[data-go="launchpad"]')){
+    var bb=document.createElement("div");
+    bb.innerHTML='<p style="margin-top:14px"><button class="btn" data-go="launchpad">\u2190 Back to Launchpad</button></p>';
+    c.appendChild(bb);
+  }
   if(id==="launchpad"){
     var lp=0; try{ lp=+sessionStorage.getItem("ck_lp_scroll")||0 }catch(e){}
     window.scrollTo(0,lp);
@@ -1861,14 +1866,16 @@ SCREENS.radio={title:"Radio",html:function(){
   '<audio id="radioaudio" controls style="margin-top:10px"></audio></div>';
   h+='<div class="panel"><h3>🌍 Most-loved stations worldwide</h3><div data-autoload="p1TopStations"><p class="small">Tuning the world dial…</p></div></div>';
   h+='<div class="panel"><h3>📡 The bands</h3>'+
-  '<div class="listrow"><div class="grow"><b>🎧 Scanners — police · fire · EMS</b><small>Most police radio is encrypted now and can\'t be heard by anyone — what\'s still public streams free on Broadcastify. Pick Ontario there and press play.</small></div><a class="btn small" href="https://www.broadcastify.com/listen/" target="_blank" rel="noopener">Open the feeds</a></div>'+
+  '<div class="listrow"><div class="grow"><b>🎧 Scanners — police · fire · EMS</b><small>Most police radio is encrypted now and can\'t be heard by anyone — what\'s still public streams free on Broadcastify \u2014 the feeds are on this screen, just below; pick Ontario there and press play.</small></div><a class="btn small" href="https://www.broadcastify.com/listen/" target="_blank" rel="noopener">Open the feeds</a></div>'+
   '<div class="listrow"><div class="grow"><b>✈️ Airband — planes talking to the tower</b><small>LiveATC carries Toronto Pearson and airports everywhere. Their site won\'t sit inside another app, so it opens in its own tab.</small></div><a class="btn small" href="https://www.liveatc.net/search/?icao=CYYZ" target="_blank" rel="noopener" data-ext>Toronto Pearson</a></div>'+
-  '<div class="listrow"><div class="grow"><b>🗺 Live plane map</b><small>Every transponder in the sky, live — the map the airband voices belong to.</small></div><a class="btn small" href="https://globe.adsbexchange.com" target="_blank" rel="noopener">Open the map</a></div>'+
+  '<div class="listrow"><div class="grow"><b>🗺 Live plane map</b><small>Every transponder in the sky, live \u2014 the map itself is on this screen, just below.</small></div><a class="btn small" href="https://globe.adsbexchange.com" target="_blank" rel="noopener">Open the map</a></div>'+
   '<div class="listrow"><div class="grow"><b>⚓ Marine — ships and harbour radio</b><small>MarineTraffic shows the ships live; marine VHF voice rides the same public feeds as the scanners.</small></div><a class="btn small" href="https://www.marinetraffic.com" target="_blank" rel="noopener" data-ext>Open MarineTraffic</a></div>'+
   '<div class="listrow"><div class="grow"><b>📻 Ham &amp; shortwave — real receivers around the world</b><small>WebSDR and the KiwiSDR network are real radios other people run — they play right in the browser. Tune the ham bands, shortwave stations from other continents, even CB on 27 MHz on a KiwiSDR.</small></div><a class="btn small" href="https://websdr.org" target="_blank" rel="noopener">WebSDR</a><a class="btn small" href="http://kiwisdr.com/public/" target="_blank" rel="noopener">KiwiSDR list</a></div>'+
   '<div class="listrow"><div class="grow"><b>🚂 Rail</b><small>Railroad radio rides the public scanner feeds too — search Broadcastify for rail in Ontario.</small></div><a class="btn small" href="https://www.broadcastify.com/listen/" target="_blank" rel="noopener">Open the feeds</a></div>'+
   '<div class="listrow"><div class="grow"><b>📟 CB</b><small>Honest word: almost nobody streams CB. The way in online is a KiwiSDR receiver tuned to 27 MHz — or the radio stick on the PC.</small></div></div>'+
   '</div>';
+  h+='<div class="panel"><h3>🗺 The plane map \u2014 live, right here</h3><p class="small">Every transponder in the sky, on the map \u2014 pan, zoom, tap a plane for its flight. This is the map the airband voices belong to, on this screen, not on another site.</p><iframe src="https://globe.adsbexchange.com/" style="width:100%;height:440px;border:1px solid var(--line);border-radius:10px;background:#0a141f" loading="lazy" title="Live plane map"></iframe></div>';
+  h+='<div class="panel"><h3>🎧 Scanner feeds \u2014 live, right here</h3><p class="small">Broadcastify\u2019s public feeds, on this screen \u2014 pick Ontario in the list inside the frame and press play on a feed. Police, fire, EMS, rail and marine all ride these same feeds.</p><iframe src="https://www.broadcastify.com/listen/" style="width:100%;height:460px;border:1px solid var(--line);border-radius:10px;background:#fff" loading="lazy" title="Scanner feeds"></iframe></div>';
   h+='<div class="panel"><h3>Broadcast — checked &amp; working</h3>';
   RADIO_FEATURED.forEach(function(s,i){ h+='<div class="listrow"><div class="grow"><b>'+esc(s[0])+'</b><small>'+esc(s[2])+'</small></div><button class="btn small primary" data-rf="'+i+'">▶ Play</button></div>' });
   h+='</div><div class="panel"><h3>More Canadian stations</h3><div id="radiolist"><p class="small">Pulling the station wire…</p></div></div>';
@@ -4264,7 +4271,7 @@ SCREENS.family={title:"Family Tree",html:function(){
 },init:function(){
   function fav(url){ var m=String(url).match(/^https?:\/\/([^\/]+)/); return m?('<img src="https://www.google.com/s2/favicons?domain='+m[1]+'&sz=32" alt="" loading="lazy" style="width:16px;height:16px;vertical-align:-3px;margin-right:6px;border-radius:3px">'):"" }
   function node(label,note,url,live){
-    return '<div style="margin:7px 0"><b>'+(url?fav(url):"")+label+'</b><br><span class="small">'+note+'</span> '+(live?'<button class="btn small" data-ftlive="1">Show the results</button>':'<a class="btn small" href="'+url+'" target="_blank" rel="noopener">Open the search</a>')+'</div>';
+    return '<div style="margin:7px 0"><b>'+(url?fav(url):"")+label+'</b><br><span class="small">'+note+'</span> '+(live?'<button class="btn small" data-ftlive="1">Show the results</button>':'<button class="btn small" data-ftopen="'+esc(url)+'">Search &amp; display</button>')+'</div>';
   }
   function branch(title,rows){
     return '<h4 style="margin:16px 0 4px;color:#38bdf8">'+title+'</h4><div style="border-left:2px solid var(--line);padding-left:14px;margin-left:6px">'+rows.join("")+'</div>';
@@ -4276,7 +4283,7 @@ SCREENS.family={title:"Family Tree",html:function(){
     var cap=name.charAt(0).toUpperCase()+name.slice(1);
     var host=$("#ftres"); if(!host)return;
     host.innerHTML='<h4 style="margin:18px 0 4px;color:#38bdf8">Results Clanker pulled for '+esc(cap)+'</h4>'+
-    '<p class="small">Pulled live just now — the books, documents and records the open libraries will hand to a web page, shown right here. The archives in the tree above guard their own results (they block other pages from pulling them), so for those the button opens their own search with the name ready to run.</p>'+
+    '<p class="small">Pulled live just now — the books, documents and records the open libraries will hand to a web page, shown right here. The archives in the tree above guard their own results (they block other pages from pulling them), so for those, the Search &amp; display button runs the archive\u2019s own search with the name already in it, right here in Clanker\u2019s viewer \u2014 and if an archive won\u2019t sit inside another page, the viewer says so and offers its own site instead.</p>'+
     '<h4 style="margin:14px 0 6px">📚 Family histories &amp; documents — Internet Archive</h4><div id="ftr-ia"><p class="small">Pulling…</p></div>'+
     '<h4 style="margin:14px 0 6px">📖 More books — Google Books &amp; Open Library</h4><div id="ftr-gb"><p class="small">Pulling…</p></div>'+
     '<h4 style="margin:14px 0 6px">🗞 America’s library — the Library of Congress</h4><div id="ftr-loc"><p class="small">Pulling…</p></div>';
@@ -4364,6 +4371,7 @@ function research(){
     $("#ftout").innerHTML=out;
     ftResults(name, enc);
     $$("[data-ftlive]").forEach(function(b){ b.addEventListener("click",function(){ var t=$("#ftres"); if(t)t.scrollIntoView({behavior:"smooth"}) }) });
+    $$("[data-ftopen]").forEach(function(b){ b.addEventListener("click",function(){ var row=b.parentNode; var lab=row?row.querySelector("b"):null; openWeb(lab?lab.textContent:"Archive search", b.getAttribute("data-ftopen")) }) });
   }
   $("#ftgo").addEventListener("click",research);
   $("#ftname").addEventListener("keydown",function(e){ if(e.key==="Enter")research() });
@@ -4980,6 +4988,9 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     ["Series posters open a real detail","On the VOD screen a series poster used to dump you on the TVMaze website, which bot-walls the viewer. Now it opens the show's own detail inside Clanker \u2014 write-up, network, schedule and the episode list.","FIXED","ok"],
     ["AI Code lives in Admin too","The code generator from Create is folded into Admin's code window, with the console and the script tools.","NEW","ok"],
     ["News stories that wouldn't open","Some Read buttons did nothing: when a paper wouldn't hand its text to the reader, the fallback tried to pop the story open and the browser ate it as a popup. Now the reader box gives you a real button to the story on the paper's own site \u2014 that always opens.","FIXED","ok"],
+    ["The bands, on the screen","Radio's plane map and the scanner feeds are on the Radio screen itself now \u2014 live map, live feeds, no trip to another site. The ship map and the tower voices still open on their own sites; those two won't sit inside another page.","NEW","ok"],
+    ["Family Tree searches stay inside","The archive branches used to open a new tab. Now Search & display runs the archive's own search \u2014 with the name already in it \u2014 inside Clanker's viewer, and the results show here.","FIXED","ok"],
+    ["A back button at the bottom too","Every screen ends with a \u2190 Back to Launchpad button, on top of the one at the top \u2014 and the Launchpad still remembers your scroll spot.","NEW","ok"],
     ["And a dozen smaller repairs","The bill board's dates read right, the Bank rate reads from a wire that answers, Radio's Stop stops everything, Shopping search filters, Sports channels don't repeat, standings show the whole table, book reading hunts a fuller edition when a copy is a stub, and the map finds attractions through a second door when the first is slow.","FIXED","ok"]
   ])+'</div>';
   h+='<div class="panel"><h3>Overnight — the three passes</h3>'+rows([
