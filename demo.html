@@ -158,7 +158,21 @@ canvas.game{background:#06101d;border:1px solid var(--line);border-radius:10px;w
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
 .kv b{color:var(--dim);font-weight:600}
 .poster{width:64px;height:88px;object-fit:cover;border-radius:7px;background:#0a1420;flex:none}
-@media (max-width:760px){ #sidebar{display:none} #content{padding:14px 12px 50px} }
+@media (max-width:760px){
+  #sidebar{display:flex;position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;height:58px;flex-direction:row;align-items:center;overflow-x:auto;overflow-y:hidden;padding:6px 8px;gap:6px;z-index:300;border-right:none;border-top:1px solid var(--line);background:rgba(9,15,23,.97)}
+  #sidebar .grp{display:none}
+  #sidebar .navbtn{flex:none;white-space:nowrap;padding:9px 12px;font-size:13px;min-height:42px}
+  .layout{display:block}
+  #content{padding:12px 10px 84px;max-width:none}
+  .grid.g2,.grid.g3,.grid.g4{grid-template-columns:1fr!important}
+  .lp-tiles{grid-template-columns:repeat(2,1fr);gap:8px;padding:10px}
+  .topbar{flex-wrap:wrap;gap:8px;padding:8px 10px}
+  input,select,textarea{font-size:16px!important}
+  .btn,.chip{min-height:40px}
+  img,video,iframe{max-width:100%}
+  #pstage{width:100%!important}
+  .listrow{flex-wrap:wrap}
+}
 
 /* Night polish — 2026-12-06, pass 3 */
 .panel{transition:border-color .18s ease}
@@ -284,6 +298,19 @@ function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){retur
 function rows(list){
 return list.map(function(r){ return '<div class="listrow"><div class="grow"><b>'+r[0]+'</b><small>'+r[1]+'</small></div>'+(r[2]?'<span class="tag '+(r[3]||'')+'">'+r[2]+'</span>':"")+'</div>' }).join("");
 }
+window.__REG=[];
+function dreg(o){ window.__REG.push(o); return ' data-reg="'+(window.__REG.length-1)+'"' }
+document.addEventListener("click",function(e){
+  var b=e.target&&e.target.closest?e.target.closest("[data-reg]"):null; if(!b)return;
+  var o=window.__REG[+b.getAttribute("data-reg")]; if(!o)return;
+  var old=$("#regsheet"); if(old)old.remove();
+  var d=document.createElement("div"); d.id="regsheet";
+  d.style.cssText="position:fixed;inset:0;background:rgba(3,8,14,.72);z-index:400;display:flex;align-items:center;justify-content:center;padding:18px";
+  d.innerHTML='<div class="panel" style="max-width:560px;width:100%;max-height:84vh;overflow:auto"><h3 style="margin-top:0">'+esc(o.title)+'</h3>'+(o.sub?'<p class="small">'+esc(o.sub)+'</p>':"")+'<p>'+esc(o.body||"")+'</p>'+(o.actions&&o.actions.length?'<p class="row">'+o.actions.map(function(a){ return '<button class="btn'+(a.primary?" primary":"")+'" data-go="'+a.go+'">'+esc(a.label)+'</button>' }).join("")+'</p>':"")+'<p><button class="btn" id="regclose">Close</button></p></div>';
+  document.body.appendChild(d);
+  d.addEventListener("click",function(ev){ if(ev.target===d||ev.target.getAttribute&&ev.target.getAttribute("data-go"))d.remove() });
+  $("#regclose").addEventListener("click",function(){ d.remove() });
+});
 function seedOf(str){var h=2166136261;str=String(str||"clanker");for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0)}
 function rng(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem("ck_"+k)||"null");localStorage.setItem("ck_"+k,JSON.stringify(v))}catch(e){return null}}
@@ -291,7 +318,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261207-0713";
+var CK_BUILD="v20261207-0736";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -1451,11 +1478,24 @@ SCREENS.sports={title:"Sports",html:function(){
           var leaders=[];
           (s.leaders||[]).slice(0,3).forEach(function(L){ if(L.leaders&&L.leaders[0])leaders.push(esc(L.displayName)+": "+esc(L.leaders[0].displayValue)+" ("+esc(L.leaders[0].athlete.displayName)+")") });
           if(leaders.length)lines.push(leaders.join("<br>"));
-          box.innerHTML='<p>'+lines.join("<br>")+'</p>'+watchBlock(); b.textContent="Details";
+          (function(){
+            function recStr(x){ var r=(x.records||[]).filter(function(y){ return y.type==="total" })[0]; return r?r.summary:"" }
+            var hc=(comp.competitors||[]).filter(function(x){ return x.homeAway==="home" })[0], ac=(comp.competitors||[]).filter(function(x){ return x.homeAway==="away" })[0];
+            if(!hc||!ac)return;
+            var hp2=recPct(recStr(hc)), ap2=recPct(recStr(ac)); if(hp2==null||ap2==null)return;
+            var est=0.5+(hp2-ap2)*0.85+0.035; est=Math.max(0.06,Math.min(0.94,est));
+            var pk=est>=0.5?hc:ac, conf=Math.round((est>=0.5?est:1-est)*100);
+            var injC={}; (s.injuries||[]).forEach(function(t){ injC[t.team.displayName]=(t.injuries||[]).length });
+            var ip=injC[pk.team.displayName]||0, io=injC[(pk===hc?ac:hc).team.displayName]||0;
+            var L=pickLearn(), note="";
+            if(L.adj.injW&&(ip-io)!==0){ conf=Math.max(51,Math.min(97,Math.round(conf-L.adj.injW*100*(ip-io)))); if(ip>io)note=" — the hurt list costs them here ("+ip+" out or doubtful against "+io+"); learned that one the hard way" }
+            lines.push("Clanker’s pick: <b>"+esc(pk.team.displayName)+"</b> ("+conf+"%)"+note);
+          })();
+          box.innerHTML='<p>'+lines.join("<br>")+'</p>'+watchBlock()+buildDeep(s, ev, comp); b.textContent="Details";
           if(gst==="pre"){ var el2=box.querySelector("[data-wdcount]"); if(el2){ var tick2=function(){ var ms=startMs-Date.now(); if(ms<=0){ el2.textContent="now — feeds should be open"; return } var h=Math.floor(ms/3600000), m=Math.floor(ms%3600000/60000), s=Math.floor(ms%60000/1000); el2.textContent=(h>0?h+"h ":"")+m+"m "+s+"s" }; tick2(); if(window._wdT)clearInterval(window._wdT); window._wdT=setInterval(tick2,1000) } }
         }).catch(function(){ clearTimeout(detTimer); detFallback() });
       }) });
-      buildPicks(lg,evs);
+      buildPicks(lg,evs); gradePicks();
     }).catch(function(){ $("#splist").innerHTML='<p class="bad">The sports wire didn\'t answer — reload to try again.</p>' });
   }
   function recPct(rec){
@@ -1465,6 +1505,99 @@ SCREENS.sports={title:"Sports",html:function(){
     if(p.length>=3)return (2*p[0]+p[2])/(2*(p[0]+p[1]+p[2]));
     if(p.length===2)return p[0]/Math.max(1,(p[0]+p[1]));
     return null;
+  }
+  function pickLearn(){ var d=store("picklessons"); if(!d||!d.counts)d={counts:{},graded:0,wins:0}; d.adj={shrink:Math.min(0.15,0.03*(d.counts.overconfident||0)),bookPull:(d.counts.book||0)>=2?0.04:0,injW:(d.counts.injuries||0)>=1?0.02:0}; return d }
+  function saveLearn(d){ store("picklessons",{counts:d.counts,graded:d.graded,wins:d.wins}) }
+  function logPick(P,lg){
+    if(!P.pick)return;
+    var log=store("picklog")||[];
+    if(log.some(function(e){ return e.id===P.ev.id }))return;
+    var bf=null;
+    if(P.od){ if(P.od.homeTeamOdds&&P.od.homeTeamOdds.favorite)bf=P.home.team.displayName; else if(P.od.awayTeamOdds&&P.od.awayTeamOdds.favorite)bf=P.away.team.displayName }
+    log.push({id:P.ev.id,lg:lg,date:P.ev.date,home:P.home.team.displayName,away:P.away.team.displayName,pick:P.pick.team.displayName,chance:P.chance,bookFav:bf,graded:null});
+    if(log.length>300)log=log.slice(-300);
+    store("picklog",log);
+  }
+  function renderLearn(){
+    var host=$("#sp-picks"); if(!host)return;
+    var log=store("picklog")||[];
+    var lp=$("#sp-learn");
+    if(!lp){ lp=document.createElement("div"); lp.id="sp-learn"; lp.className="panel"; lp.style.marginTop="12px"; host.parentNode.insertBefore(lp,host.nextSibling) }
+    var L=pickLearn();
+    var graded=log.filter(function(e){ return e.graded });
+    var recent=graded.slice(-5).reverse();
+    var NAMES={overconfident:"Too sure of a favourite",book:"Went against the book’s favourite",injuries:"Didn’t weigh the injury list",tight:"Tight ones that could’ve gone either way",other:"No single clear reason"};
+    var top=Object.keys(L.counts).sort(function(a,b){ return L.counts[b]-L.counts[a] }).slice(0,3);
+    var adj=[]; if(L.adj.shrink)adj.push("pulls big favourites back toward even by "+Math.round(L.adj.shrink*100)+"%"); if(L.adj.bookPull)adj.push("thinks twice before going against the book"); if(L.adj.injW)adj.push("knocks a pick down when its team is carrying the hurt list");
+    lp.innerHTML='<h3 style="margin-top:0">Clanker’s Picks — the record, and what he’s learned</h3>'
+      +(L.graded?'<p>Graded so far: <b>'+L.wins+' right, '+(L.graded-L.wins)+' wrong</b> ('+Math.round(L.wins/Math.max(1,L.graded)*100)+'% in). Every pick is written down when it’s made. When a game ends he checks it — and a miss gets a reason hunt: the injury list, the book’s favourite, his own confidence. Find the reason, adjust, don’t make the same miss twice.</p>':'<p class="small">No graded picks yet — picks are written down as the games are listed and graded once they end. The record and the lessons land here.</p>')
+      +(top.length?'<b>Lessons so far</b>'+top.map(function(k){ return '<div class="listrow"><div class="grow"><b>'+NAMES[k]+'</b></div><span class="tag warn">'+L.counts[k]+' miss'+(L.counts[k]>1?"es":"")+'</span></div>' }).join(""):"")
+      +(adj.length?'<p class="small">In the picks now: '+adj.join(" · ")+'.</p>':"")
+      +(recent.length?'<b>Latest graded</b>'+recent.map(function(e){ return '<div class="listrow"><div class="grow"><b>'+esc(e.away)+' at '+esc(e.home)+'</b><small>Picked '+esc(e.pick)+' at '+e.chance+'% — '+(e.graded.right?"landed ✓":"missed — "+esc(e.graded.winner)+" won")+'</small></div></div>' }).join(""):"");
+  }
+  function gradePicks(){
+    var log=store("picklog")||[]; var now=Date.now();
+    var due=log.filter(function(e){ return !e.graded && (now-new Date(e.date).getTime())>3*3600*1000 });
+    if(!due.length){ renderLearn(); return }
+    var byDay={};
+    due.forEach(function(e){ var k=e.lg+"|"+String(e.date).slice(0,10).replace(/-/g,""); (byDay[k]=byDay[k]||[]).push(e) });
+    var chains=Object.keys(byDay).map(function(k){
+      var lg=k.split("|")[0], ds=k.split("|")[1];
+      return fetch("https://site.api.espn.com/apis/site/v2/sports/"+SPORTPATH[lg]+"/scoreboard?dates="+ds).then(function(r){ return r.json() }).then(function(j){
+        (j.events||[]).forEach(function(ev){
+          var st=ev.status&&ev.status.type; if(!st||st.state!=="post")return;
+          var comp=ev.competitions[0]; var win=null; var scores=[];
+          comp.competitors.forEach(function(x){ scores.push(+x.score||0); if(x.winner)win=x.team.displayName });
+          if(!win)return;
+          var margin=Math.abs((scores[0]||0)-(scores[1]||0));
+          byDay[k].forEach(function(e){
+            if(e.id!==ev.id||e.graded)return;
+            var right=(e.pick===win);
+            e.graded={winner:win,right:right,margin:margin};
+            var L=pickLearn(); L.graded++; if(right)L.wins++; saveLearn(L); store("picklog",log);
+            if(!right){
+              fetch("https://site.api.espn.com/apis/site/v2/sports/"+SPORTPATH[lg]+"/summary?event="+ev.id).then(function(r){ return r.json() }).then(function(s){
+                var inj={}; (s.injuries||[]).forEach(function(t){ inj[t.team.displayName]=(t.injuries||[]).length });
+                var reason="other";
+                if(e.chance>=70)reason="overconfident";
+                else if(e.bookFav&&e.bookFav===win)reason="book";
+                else if((inj[e.pick]||0)-(inj[win]||0)>=2)reason="injuries";
+                else if(margin<=(lg==="nba"?5:1))reason="tight";
+                var L2=pickLearn(); L2.counts[reason]=(L2.counts[reason]||0)+1; saveLearn(L2); renderLearn();
+              }).catch(function(){});
+            }
+          });
+        });
+      }).catch(function(){});
+    });
+    Promise.allSettled(chains).then(function(){ renderLearn() });
+  }
+  function buildDeep(s, ev, comp){
+    var h="";
+    var inj=(s.injuries||[]).filter(function(t){ return (t.injuries||[]).length });
+    h+='<h4 style="margin:12px 0 4px">Injuries</h4>';
+    if(inj.length){ h+=inj.map(function(t){ return '<div style="margin-bottom:6px"><b>'+esc(t.team.displayName)+'</b>'+t.injuries.map(function(x){ var d=x.details||{}; return '<div class="listrow"><div class="grow"><b>'+esc(x.athlete?x.athlete.displayName:"")+'</b><small>'+esc(d.type||"")+(d.detail?" — "+esc(d.detail):"")+'</small></div><span class="tag warn">'+esc(x.status||"")+'</span></div>' }).join("")+'</div>' }).join("") }
+    else h+='<p class="small">No injuries on the wire for either team.</p>';
+    var pl=(s.boxscore&&s.boxscore.players)||[];
+    var anyStats=pl.some(function(t){ return (t.statistics||[]).some(function(g){ return (g.athletes||[]).length }) });
+    if(anyStats){
+      h+='<h4 style="margin:12px 0 4px">Player stats — this game</h4>'+pl.map(function(t){ return (t.statistics||[]).filter(function(g){ return (g.athletes||[]).length }).map(function(g){ var labs=g.labels||g.names||[]; return '<div style="margin-bottom:8px"><b>'+esc(t.team.displayName)+' — '+esc(g.name||"")+'</b><div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:12.5px;min-width:480px"><tr><th style="text-align:left;padding:2px 6px">Player</th>'+labs.map(function(l){ return '<th style="padding:2px 6px">'+esc(l)+'</th>' }).join("")+'</tr>'+g.athletes.slice(0,20).map(function(a){ return '<tr><td style="padding:2px 6px;white-space:nowrap">'+esc(a.athlete.displayName)+(a.starter?' <span class="small">(starter)</span>':"")+'</td>'+(a.stats||[]).map(function(v){ return '<td style="padding:2px 6px;text-align:center">'+esc(String(v))+'</td>' }).join("")+'</tr>' }).join("")+'</table></div></div>' }).join("") }).join("");
+    } else {
+      h+='<h4 style="margin:12px 0 4px">Rosters</h4><div id="sprosters"><p class="small">Pulling the full rosters…</p></div>';
+      var teams=(comp.competitors||[]).map(function(x){ return x.team });
+      Promise.all(teams.map(function(t){ return fetch("https://site.api.espn.com/apis/site/v2/sports/"+SPORTPATH[cur]+"/teams/"+t.id+"/roster").then(function(r){ return r.json() }).catch(function(){ return null }) })).then(function(rs){
+        var el=$("#sprosters"); if(!el)return;
+        el.innerHTML=rs.map(function(r,i){
+          if(!r)return '<p class="small">'+esc(teams[i].displayName)+' — the roster didn’t answer.</p>';
+          var groups=(Array.isArray(r.athletes)&&r.athletes.length&&r.athletes[0]&&r.athletes[0].items)?r.athletes:[{items:r.athletes||[]}];
+          var body=groups.map(function(g){ return (g.items||[]).map(function(a){ return '<div class="listrow"><div class="grow"><b>'+esc(a.displayName)+'</b><small>'+esc((a.position&&a.position.displayName)||"")+(a.jersey?" · #"+esc(a.jersey):"")+'</small></div>'+((a.injuries&&a.injuries.length)?'<span class="tag warn">'+esc(a.injuries[0].status||"injured")+'</span>':"")+'</div>' }).join("") }).join("");
+          return '<div style="margin-bottom:8px"><b>'+esc(teams[i].displayName)+'</b>'+(body||'<p class="small">No roster names on the wire.</p>')+'</div>';
+        }).join("");
+      });
+    }
+    if(s.seasonseries&&s.seasonseries[0]&&s.seasonseries[0].summary)h+='<p class="small">Season series: '+esc(s.seasonseries[0].summary)+'</p>';
+    var gi=s.gameInfo||{}; if(gi.officials&&gi.officials.length)h+='<p class="small">Officials: '+gi.officials.map(function(o){ return esc(o.displayName||o.fullName||"") }).filter(Boolean).join(", ")+'</p>';
+    return h;
   }
   function buildPicks(lg,evs){
     var box=$("#sp-picks"); if(!box)return;
@@ -1478,6 +1611,18 @@ SCREENS.sports={title:"Sports",html:function(){
       if(hp!=null&&ap!=null){ var est=0.5+(hp-ap)*0.85+0.035; est=Math.max(0.06,Math.min(0.94,est)); pick=est>=0.5?home:away; chance=Math.round((est>=0.5?est:1-est)*100) }
       var od=c.odds&&c.odds[0];
       return {ev:ev,home:home,away:away,homeRec:recOf(home),awayRec:recOf(away),hp:hp,ap:ap,pick:pick,chance:chance,od:od,mlH:null,mlA:null,prov:od&&od.provider?od.provider.name:"",leaders:"",venue:""};
+    });
+    var LN=pickLearn();
+    picks.forEach(function(P){
+      if(!P.pick)return;
+      var conf=P.chance/100;
+      if(LN.adj.shrink)conf=0.5+(conf-0.5)*(1-LN.adj.shrink);
+      var bf=null;
+      if(P.od){ if(P.od.homeTeamOdds&&P.od.homeTeamOdds.favorite)bf=P.home; else if(P.od.awayTeamOdds&&P.od.awayTeamOdds.favorite)bf=P.away }
+      P.bookFav=bf;
+      if(bf&&bf!==P.pick&&LN.adj.bookPull)conf=Math.max(0.51,conf-LN.adj.bookPull);
+      P.chance=Math.round(conf*100);
+      logPick(P,lg);
     });
     function renderBoard(){
       box.innerHTML=picks.map(function(P){
@@ -2092,18 +2237,25 @@ SCREENS.genpics={title:"Pictures",html:function(){
       for(var i=0;i<n;i++)book.pages.push({url:null});
       renderBook();
       function drawPage(idx, prompt){
-        var u="https://image.pollinations.ai/prompt/"+encodeURIComponent(prompt)+"?width=768&height=1024&seed="+(7000+idx*131)+"&nologo=true";
-        return fetch(u).then(function(r){ return r.blob() }).then(function(b){
-          if(!b||b.type.indexOf("image")!==0) throw new Error("rest card");
-          var ou=URL.createObjectURL(b);
-          return loadImg(ou).then(function(im){
-            /* The free painter answers a rate limit with a square
-               placeholder card — a portrait page it is not. */
-            var ratio=im.naturalWidth/Math.max(1,im.naturalHeight);
-            if(ratio<0.6||ratio>0.92) throw new Error("placeholder");
-            return ou;
+        function attempt(seed){
+          var u="https://image.pollinations.ai/prompt/"+encodeURIComponent(prompt)+"?width=768&height=1024&seed="+seed+"&nologo=true";
+          return fetch(u).then(function(r){ return r.blob() }).then(function(b){
+            if(!b||b.type.indexOf("image")!==0) throw new Error("rest card");
+            var ou=URL.createObjectURL(b);
+            return loadImg(ou).then(function(im){
+              /* The free painter answers a rate limit with a square
+                 placeholder card — a portrait page it is not. */
+              var ratio=im.naturalWidth/Math.max(1,im.naturalHeight);
+              if(ratio<0.6||ratio>0.92) throw new Error("placeholder");
+              return ou;
+            });
           });
-        }).catch(function(){ return engineHorde(prompt) }).then(function(url){ book.pages[idx].url=url; renderBook() }).catch(function(){ book.pages[idx].url=null; book.pages[idx].failed=1; renderBook() });
+        }
+        return attempt(7000+idx*131)
+          .catch(function(){ return new Promise(function(res){ setTimeout(res,50000) }).then(function(){ return attempt(9000+idx*77) }) })
+          .catch(function(){ return engineHorde(prompt) })
+          .then(function(url){ book.pages[idx].url=url; renderBook() })
+          .catch(function(){ book.pages[idx].url=null; book.pages[idx].failed=1; renderBook() });
       }
       var queue=[];
       if(firstPageUrl){
@@ -3016,19 +3168,6 @@ SCREENS.models={title:"Models",html:function(){
       $("#tcolrow").innerHTML=[0.25,0.5,0.75,1,1.25].map(function(f){ var rr=Math.min(255,Math.round(r*f)), gg=Math.min(255,Math.round(g*f)), bb=Math.min(255,Math.round(b*f)); return '<span style="width:44px;height:32px;border-radius:8px;border:1px solid var(--line);background:rgb('+rr+','+gg+','+bb+')" title="rgb('+rr+', '+gg+', '+bb+')"></span>' }).join(""); }
     $("#tcol").addEventListener("input",col); col();
     function clk(){ var zones=[["Toronto","America/Toronto"],["Vancouver","America/Vancouver"],["London","Europe/London"],["Sydney Mines","America/Glace_Bay"],["Tokyo","Asia/Tokyo"]]; var el=$("#twclk"); if(el)el.innerHTML=zones.map(function(z){ return '<div class="listrow"><div class="grow"><b>'+z[0]+'</b></div><b>'+new Date().toLocaleTimeString("en-CA",{timeZone:z[1],hour:"numeric",minute:"2-digit"})+'</b></div>' }).join("") }
-window.__REG=[];
-function dreg(o){ window.__REG.push(o); return ' data-reg="'+(window.__REG.length-1)+'"' }
-document.addEventListener("click",function(e){
-  var b=e.target&&e.target.closest?e.target.closest("[data-reg]"):null; if(!b)return;
-  var o=window.__REG[+b.getAttribute("data-reg")]; if(!o)return;
-  var old=$("#regsheet"); if(old)old.remove();
-  var d=document.createElement("div"); d.id="regsheet";
-  d.style.cssText="position:fixed;inset:0;background:rgba(3,8,14,.72);z-index:400;display:flex;align-items:center;justify-content:center;padding:18px";
-  d.innerHTML='<div class="panel" style="max-width:560px;width:100%;max-height:84vh;overflow:auto"><h3 style="margin-top:0">'+esc(o.title)+'</h3>'+(o.sub?'<p class="small">'+esc(o.sub)+'</p>':"")+'<p>'+esc(o.body||"")+'</p>'+(o.actions&&o.actions.length?'<p class="row">'+o.actions.map(function(a){ return '<button class="btn'+(a.primary?" primary":"")+'" data-go="'+a.go+'">'+esc(a.label)+'</button>' }).join("")+'</p>':"")+'<p><button class="btn" id="regclose">Close</button></p></div>';
-  document.body.appendChild(d);
-  d.addEventListener("click",function(ev){ if(ev.target===d||ev.target.getAttribute&&ev.target.getAttribute("data-go"))d.remove() });
-  $("#regclose").addEventListener("click",function(){ d.remove() });
-});
     clk(); setInterval(clk,30000);
   })();
 
@@ -3175,15 +3314,14 @@ SCREENS.travel={title:"Travel",html:function(){
     fetchT("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(q),12000).then(function(t){
       var d=JSON.parse(t); if(!d||!d[0])throw 0;
       var lat=+d[0].lat, lon=+d[0].lon;
-      var query="[out:json][timeout:25];(nwr[\"tourism\"~\"attraction|theme_park|zoo|aquarium|museum\"](around:30000,"+lat+","+lon+");nwr[\"leisure\"~\"theme_park|water_park\"](around:30000,"+lat+","+lon+"););out center 24;";
-      return (function(){
-        var doors=["https://overpass-api.de/api/interpreter?data=","https://overpass.kumi.systems/api/interpreter?data=","https://overpass.private.coffee/api/interpreter?data="];
-        return Promise.any(doors.map(function(u){ return fetchT(u+encodeURIComponent(query),25000).then(function(t){ return JSON.parse(t) }) }));
-      })().then(function(j){
-        var seen={}, rows=[];
-        (j.elements||[]).forEach(function(e){ var nm=e.tags&&e.tags.name; if(!nm||seen[nm])return; seen[nm]=1; var la=e.lat||(e.center&&e.center.lat), lo=e.lon||(e.center&&e.center.lon); if(!la)return; rows.push({n:nm,k:(e.tags.tourism||e.tags.leisure||"attraction").replace(/_/g," "),d:hav(lat,lon,la,lo)}) });
-        rows.sort(function(a,b){ return a.d-b.d });
-        box.innerHTML=rows.length?('<p class="small">Around <b>'+esc(d[0].display_name.split(",").slice(0,2).join(","))+'</b>:</p>'+rows.map(function(r){ return '<div class="listrow"><div class="grow"><b>'+esc(r.n)+'</b><small>'+esc(r.k)+'</small></div><span class="tag">'+r.d.toFixed(0)+' km</span></div>' }).join("")):'<p class="small">The map wire found nothing named around there — try the nearest town.</p>';
+      var wiki="https://en.wikipedia.org/w/api.php?action=query&generator=geosearch&ggscoord="+lat+"%7C"+lon+"&ggsradius=30000&ggslimit=40&prop=pageimages%7Cextracts%7Ccoordinates&exintro=1&explaintext=1&exchars=200&pithumbsize=220&format=json&origin=*";
+      return fetchT(wiki,15000).then(function(t){ return JSON.parse(t) }).then(function(j){
+        var pages=(j.query&&j.query.pages)?Object.values(j.query.pages):[];
+        var rows=[];
+        pages.forEach(function(p){ if(!p.title||/^(List of|Index of)/.test(p.title))return; var co=p.coordinates&&p.coordinates[0]; rows.push({n:p.title,k:(p.extract||"").slice(0,180),d:co?hav(lat,lon,co.lat,co.lon):null,img:(p.thumbnail&&p.thumbnail.source)||"",u:"https://en.wikipedia.org/wiki/"+encodeURIComponent(p.title.replace(/ /g,"_"))}) });
+        rows.sort(function(a,b){ return (a.d==null?9999:a.d)-(b.d==null?9999:b.d) });
+        if(!rows.length)throw 0;
+        box.innerHTML='<p class="small">Around <b>'+esc(d[0].display_name.split(",").slice(0,2).join(","))+'</b> — the notable places, nearest first:</p>'+rows.slice(0,16).map(function(r){ return '<div class="listrow">'+(r.img?'<img src="'+r.img+'" alt="" loading="lazy" style="width:56px;height:56px;object-fit:cover;border-radius:8px">':"")+'<div class="grow"><b>'+esc(r.n)+'</b><small>'+esc(r.k)+'</small></div>'+(r.d!=null?'<span class="tag">'+r.d.toFixed(0)+' km</span>':"")+'<a class="btn small" href="'+r.u+'" target="_blank" rel="noopener">Look</a></div>' }).join("");
       });
     }).catch(function(){ box.innerHTML='<p class="small">The map wire didn’t answer — give it a moment and try again.</p>' });
   }
@@ -4281,7 +4419,7 @@ SCREENS.grab={title:"Grab",html:function(){
     if(!books.length){ box.innerHTML='<p class="small">Planet eBook answered with nothing — try other words.</p>'; return }
     box.innerHTML='<div class="grid g3">'+books.map(function(p){
       var cov=""; try{ cov=p._embedded["wp:featuredmedia"][0].source_url }catch(e){}
-      return '<div class="panel" style="padding:10px">'+(cov?'<img referrerpolicy=\"no-referrer\" onerror=\"this.style.display=\'none\'\" src="'+cov+'" alt="" loading="lazy" style="width:100%;height:170px;object-fit:cover;object-position:top;border-radius:8px">':'')+'<b style="display:block;margin-top:6px;font-size:13.5px">'+esc(ggDecode(p.title.rendered))+'</b><p style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" data-peread="'+esc(p.slug)+'">Open the book</button><a class="btn small" href="https://www.planetebook.com/free-ebooks/'+esc(p.slug)+'.pdf" target="_blank" rel="noopener">PDF</a><a class="btn small" href="https://www.planetebook.com/free-ebooks/'+esc(p.slug)+'.epub" target="_blank" rel="noopener">ePub</a></p></div>';
+      return '<div class="panel" style="padding:10px">'+(cov?'<img referrerpolicy=\"no-referrer\" onerror=\"this.style.display=\'none\'\" src="'+cov+'" alt="" loading="lazy" style="width:100%;height:170px;object-fit:cover;object-position:top;border-radius:8px">':'')+'<b style="display:block;margin-top:6px;font-size:13.5px">'+esc(ggDecode(p.title.rendered))+'</b><p style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" data-peread="'+esc(p.slug)+'">Open the book</button> <button class="btn small" data-pelib="'+esc(ggDecode(p.title.rendered))+'">Read in the Librarian</button><a class="btn small" href="https://www.planetebook.com/free-ebooks/'+esc(p.slug)+'.pdf" target="_blank" rel="noopener">PDF</a><a class="btn small" href="https://www.planetebook.com/free-ebooks/'+esc(p.slug)+'.epub" target="_blank" rel="noopener">ePub</a></p></div>';
     }).join("")+'</div>';
     $$("[data-peread]",box).forEach(function(b){ b.addEventListener("click",function(){
       var slug=b.getAttribute("data-peread"), rb=$("#pebread");
@@ -4289,6 +4427,7 @@ SCREENS.grab={title:"Grab",html:function(){
       rb.innerHTML='<p class="small">The book opened in your browser — Planet eBook won’t hand its files to read inside the demo (every route was checked), so it opens where it can actually be read.</p>';
       rb.scrollIntoView({behavior:"smooth"});
     }) });
+    $$("[data-pelib]",box).forEach(function(b){ b.addEventListener("click",function(){ var t=b.getAttribute("data-pelib"); show("librarian"); setTimeout(function(){ var q=$("#lbq"); if(q){ q.value=t; var g=$("#lbgo"); if(g)g.click() } },90) }) });
   }
   function peLoad(url){ if(url.indexOf("search=")<0&&window.WIRES&&WIRES.grabPE){ try{ peRender(JSON.parse(WIRES.grabPE)); return }catch(e){} } var box=$("#pelist"); if(box)box.innerHTML='<p class="small">Asking Planet eBook…</p>'; fetchT(url,15000).then(function(t){ peRender(JSON.parse(t)) }).catch(function(){ if(box)box.innerHTML='<p class="small">Planet eBook didn’t answer — try again in a moment.</p>' }) }
   if($("#pego"))$("#pego").addEventListener("click",function(){ var q=($("#peq").value||"").trim(); if(q)peLoad("https://www.planetebook.com/wp-json/wp/v2/posts?per_page=12&_embed=1&search="+encodeURIComponent(q)) });
@@ -4754,7 +4893,7 @@ h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p
       else { d.style.cssText="margin:8px 0"; d.innerHTML='<div class="panel" style="padding:10px">'+html+'</div>' }
       thread.appendChild(d); thread.scrollTop=thread.scrollHeight; return d;
     }
-    function wikiSearch(q){ return fetch("https://en.wikipedia.org/w/api.php?action=opensearch&limit=5&namespace=0&format=json&origin=*&search="+encodeURIComponent(q)).then(function(r){ return r.json() }) }
+    function wikiSearch(q){ return fetch("https://en.wikipedia.org/w/api.php?action=query&list=search&srlimit=6&format=json&origin=*&srsearch="+encodeURIComponent(q)).then(function(r){ return r.json() }).then(function(j){ var hits=(j.query&&j.query.search)||[]; if(hits.length)return [q,hits.map(function(h){ return h.title }),[],[]]; return fetch("https://en.wikipedia.org/w/api.php?action=opensearch&limit=5&namespace=0&format=json&origin=*&search="+encodeURIComponent(q)).then(function(r){ return r.json() }) }) }
     function wikiSummary(t){ return fetch("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(t)).then(function(r){ return r.json() }) }
     function wikiDeep(t){ return fetch("https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&exchars=4000&format=json&origin=*&titles="+encodeURIComponent(t)).then(function(r){ return r.json() }).then(function(j){ var p=j.query.pages, k=Object.keys(p)[0]; return (p[k]&&p[k].extract)||"" }) }
     function ddg(q){ return fetch("https://api.duckduckgo.com/?q="+encodeURIComponent(q)+"&format=json&no_html=1&skip_disambig=1").then(function(r){ return r.json() }).catch(function(){ return null }) }
