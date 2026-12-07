@@ -1602,7 +1602,7 @@ SCREENS.sports={title:"Sports",html:function(){
     var favs=store("favteams")||["Toronto Maple Leafs"];
     var box=$("#spfavs");
     if(box){ var TEAMINFO={"Toronto Maple Leafs":["#00205B","https://a.espncdn.com/i/teamlogos/nhl/500/tor.png"],"Toronto Blue Jays":["#134A8E","https://a.espncdn.com/i/teamlogos/mlb/500/tor.png"],"Toronto Raptors":["#CE1141","https://a.espncdn.com/i/teamlogos/nba/500/tor.png"],"Toronto FC":["#B81137","https://a.espncdn.com/i/teamlogos/mls/500/tor.png"],"Buffalo Bills":["#00338D","https://a.espncdn.com/i/teamlogos/nfl/500/buf.png"],"Montreal Canadiens":["#AF1E2D","https://a.espncdn.com/i/teamlogos/nhl/500/mtl.png"],"Ottawa Senators":["#DA291C","https://a.espncdn.com/i/teamlogos/nhl/500/ott.png"]};
-    box.innerHTML=STARTER.map(function(t){ var on=favs.indexOf(t)>=0, ti=TEAMINFO[t]||["#6fd3ff",""]; return '<button class="chip" data-fav="'+esc(t)+'" style="border:2px solid '+ti[0]+';'+(on?"background:"+ti[0]+"59":"")+'">'+(ti[1]?'<img src="'+ti[1]+'" alt="" style="width:18px;height:18px;object-fit:contain;vertical-align:-4px;margin-right:5px" onerror="this.style.display=\'none\'">':"")+(on?"\u2b50 ":"")+esc(t)+'</button>' }).join("");join("");
+    box.innerHTML=STARTER.map(function(t){ var on=favs.indexOf(t)>=0, ti=TEAMINFO[t]||["#6fd3ff",""]; return '<button class="chip" data-fav="'+esc(t)+'" style="border:2px solid '+ti[0]+';'+(on?"background:"+ti[0]+"59":"")+'">'+(ti[1]?'<img src="'+ti[1]+'" alt="" style="width:18px;height:18px;object-fit:contain;vertical-align:-4px;margin-right:5px" onerror="this.style.display=\'none\'">':"")+(on?"\u2b50 ":"")+esc(t)+'</button>' }).join("");
       $$("[data-fav]").forEach(function(b){ b.addEventListener("click",function(){ var t=b.getAttribute("data-fav"), f=store("favteams")||["Toronto Maple Leafs"]; f=f.indexOf(t)>=0?f.filter(function(x){ return x!==t }):f.concat([t]); store("favteams",f); var s=SCREENS[currentId]; $("#content").innerHTML=s.html(); s.init() }) });
     }
     var days=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"], away=store("awaydays")||[], dbox=$("#spdays");
@@ -1971,25 +1971,7 @@ SCREENS.sports={title:"Sports",html:function(){
       }).catch(function(){});
     })).then(function(){ if(document.body.contains(box))renderBoard() });
   }
-  function loadStandings(lg){
-    var box=$("#spstand"); if(!box)return;
-    box.innerHTML='<p class="small">Pulling the table…</p>';
-    fetch("https://site.api.espn.com/apis/v2/sports/"+SPORTPATH[lg]+"/standings").then(function(r){return r.json()}).then(function(d){
-      var groups=d.children||[];
-      var order=["wins","losses","otLosses","points","winPercent","gamesBehind"];
-      var html=groups.map(function(g){
-        var entries=(g.standings&&g.standings.entries)||[];
-        if(!entries.length)return "";
-        var rows=entries.slice(0,20).map(function(e){
-          var stats=(e.stats||[]).filter(function(s){return order.indexOf(s.name)>=0&&!(lg==="nhl"&&s.name==="gamesBehind")}).sort(function(a,b){return order.indexOf(a.name)-order.indexOf(b.name)}).map(function(s){return esc(s.abbreviation||s.name)+" "+esc(s.displayValue||"")}).join(" · ");
-          return '<div class="listrow"><div class="grow">'+tlogo(e.team,24)+'<b>'+esc(e.team.displayName)+'</b><small>'+stats+'</small></div></div>';
-        }).join("");
-        return '<h4 style="margin:12px 0 6px">'+esc(g.name||"")+'</h4>'+rows;
-      }).join("");
-      box.innerHTML=html||'<p class="small">No table on the wire for this league right now (off-season shows up like this).</p>';
-    }).catch(function(){ box.innerHTML='<p class="small">The standings wire didn\'t answer.</p>' });
-  }
-  $$("[data-lg]").forEach(function(b){ b.addEventListener("click",function(){ load(b.getAttribute("data-lg")); loadStandings(b.getAttribute("data-lg")) }) });
+    $$("[data-lg]").forEach(function(b){ b.addEventListener("click",function(){ load(b.getAttribute("data-lg")); loadStandings(b.getAttribute("data-lg")) }) });
   load("nhl"); loadStandings("nhl");
   function chans(){
     startGuideTest();
@@ -2273,6 +2255,13 @@ SCREENS.news={title:"News",html:function(){
       ps=ps.filter(function(s){ return !/cookie|subscribe|newsletter|sign up|advertisement/i.test(s) }).slice(0,30);
       if(ps.length<2)throw new Error("thin");
       box.innerHTML='<h3>'+esc(title)+'</h3>'+ps.map(function(s){ return '<p style="margin:8px 0;line-height:1.55">'+esc(s)+'</p>' }).join("")+'<p class="row" style="margin-top:10px"><a class="btn small" href="'+esc(url)+'" target="_blank" rel="noopener">Open on the paper\'s site</a><button class="btn small" onclick="document.getElementById(\'nreader\').style.display=\'none\'">Close</button></p>';
+    }).catch(function(){
+      return fetch("https://r.jina.ai/"+url).then(function(r){ return r.text() }).then(function(t){
+        var ps=t.split(/\n\s*\n/).map(function(x){ return x.replace(/\s+/g," ").trim() }).filter(function(x){ return x.length>60&&/[.!?]/.test(x)&&!/skip to content|sections|subscribe|newsletter|sign up|advertisement|cookies|all rights reserved/i.test(x)&&x.indexOf("](")<0 });
+        ps=ps.slice(0,12);
+        if(ps.length<1)throw new Error("thin");
+        box.innerHTML='<h3>'+esc(title)+'</h3>'+ps.map(function(x){ return '<p style="margin:8px 0;line-height:1.55">'+esc(x)+'</p>' }).join("")+'<p class="row" style="margin-top:10px"><a class="btn small" href="'+esc(url)+'" target="_blank" rel="noopener">Open on the paper\'s site</a><button class="btn small" onclick="document.getElementById(\'nreader\').style.display=\'none\'">Close</button></p>';
+      });
     }).catch(function(){
       box.innerHTML='<h3>'+esc(title)+'</h3><p>The paper wouldn\'t hand the article text to the reader this time.</p><p class="row" style="margin-top:10px"><a class="btn primary" href="'+esc(url)+'" target="_blank" rel="noopener">Open it on the paper\'s site</a><button class="btn" onclick="document.getElementById(\'nreader\').style.display=\'none\'">Close</button></p>';
     });
