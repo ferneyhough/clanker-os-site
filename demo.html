@@ -318,7 +318,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261207-0814";
+var CK_BUILD="v20261207-0818";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -3361,7 +3361,7 @@ SCREENS.travel={title:"Travel",html:function(){
     geo(q).then(function(g){
       if(!g){ box.innerHTML='<p class="small">Couldn’t place “'+esc(q)+'” — try it as “Town, Province”, like “London, Ontario”.</p>'; return }
       var lat=+g.latitude, lon=+g.longitude;
-      var wiki="https://en.wikipedia.org/w/api.php?action=query&generator=geosearch&ggscoord="+lat+"%7C"+lon+"&ggsradius=10000&ggslimit=40&prop=pageimages%7Cextracts%7Ccoordinates&exintro=1&explaintext=1&exchars=200&pithumbsize=220&format=json&origin=*";
+      var wiki="https://en.wikipedia.org/w/api.php?action=query&generator=geosearch&ggscoord="+lat+"%7C"+lon+"&ggsradius=10000&ggslimit=40&colimit=50&prop=pageimages%7Cextracts%7Ccoordinates&exintro=1&explaintext=1&exchars=200&pithumbsize=220&format=json&origin=*";
       return fetchT(wiki,15000).then(function(t){ return JSON.parse(t) }).then(function(j){
         var pages=(j.query&&j.query.pages)?Object.values(j.query.pages):[];
         var rows=[];
