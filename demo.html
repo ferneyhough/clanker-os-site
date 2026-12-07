@@ -560,7 +560,25 @@ function prefetchWires(){
     pxRaceD("https://www.youtube.com/feeds/videos.xml?channel_id=UCzQUP1qoWDoEbmsQxvdjxgQ").then(function(t){ var x=ytParse(t); if(x.length)WIRES.creators.rogan=x }),
     pxRaceD("https://www.youtube.com/feeds/videos.xml?channel_id=UCIFk2uvCNcEmZ77g0ESKLcQ").then(function(t){ var x=ytParse(t); if(x.length)WIRES.creators.whyfiles=x }),
     pxRaceD("https://www.youtube.com/feeds/videos.xml?channel_id=UCGo0VEAAJW0o0FZdQ-wmTmQ").then(function(t){ var x=ytParse(t); if(x.length)WIRES.creators.ninjas=x }),
-    pxRaceD("https://feeds.megaphone.fm/ninjasarebutterflies").then(function(t){ var x=podParse(t); if(x.length)WIRES.creators.ninjaspod=x })
+    pxRaceD("https://feeds.megaphone.fm/ninjasarebutterflies").then(function(t){ var x=podParse(t); if(x.length)WIRES.creators.ninjaspod=x }),
+    fetchT("fbreels.json",9000).then(function(t){ WIRES.fbreels=JSON.parse(t) }).catch(function(){}),
+    fetchT("social.json",9000).then(function(t){ WIRES.social=JSON.parse(t) }).catch(function(){}),
+    fetchT("https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=clankeros.bsky.social",10000).then(function(t){ WIRES.bskyProfile=JSON.parse(t) }).catch(function(){}),
+    fetchT("https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=clankeros.bsky.social&limit=6",10000).then(function(t){ WIRES.bskyFeed=JSON.parse(t) }).catch(function(){}),
+    fetch("https://api.tvmaze.com/shows?page=0").then(function(r){ return r.json() }).then(function(j){ WIRES.tvmaze=j }).catch(function(){}),
+    (function(){ WIRES.sports={}; var ds=new Date().toLocaleDateString("en-CA",{timeZone:"America/Toronto"}).replace(/-/g,""); return Promise.allSettled(["nhl","nba","mlb"].map(function(lg){ return fetch("https://site.api.espn.com/apis/site/v2/sports/"+SPORTPATH[lg]+"/scoreboard?dates="+ds).then(function(r){ return r.json() }).then(function(j){ WIRES.sports[lg]=j }).catch(function(){}) })) })(),
+    fetch("https://archive.org/advancedsearch.php?q="+encodeURIComponent("mediatype:audio AND collection:opensource_audio")+"&fl[]=identifier,title&rows=12&output=json").then(function(r){ return r.json() }).then(function(d){
+      var docs=(d.response&&d.response.docs)||[], out=[], chain=Promise.resolve();
+      docs.forEach(function(doc){ chain=chain.then(function(){ return fetch("https://archive.org/metadata/"+doc.identifier).then(function(r){ return r.json() }).then(function(m){ var f=(m.files||[]).find(function(x){ return /\.(mp3|ogg)$/i.test(x.name) }); if(f)out.push({t:doc.title||doc.identifier,u:"https://archive.org/download/"+doc.identifier+"/"+encodeURIComponent(f.name)}) }).catch(function(){}) }) });
+      return chain.then(function(){ window.__gateMusic=out });
+    }).catch(function(){}),
+    (function(){ window.__iaP={}; function iaGate(fullq){ var u="https://archive.org/advancedsearch.php?q="+encodeURIComponent(fullq)+"&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=year&rows=18&output=json&sort[]="+encodeURIComponent("downloads desc"); window.__iaP[fullq+"|18|downloads desc"]=fetchT(u,15000).then(function(t){ return JSON.parse(t) }).catch(function(){ return {response:{docs:[]}} }) }
+      iaGate("mediatype:texts AND language:(eng OR English) AND downloads:[2000 TO *] AND subject:(Fiction OR Literature) AND NOT subject:Manga AND NOT collection:comics");
+      iaGate("collection:comics AND mediatype:texts AND language:(eng OR English) AND NOT subject:Manga");
+      iaGate("subject:\"Graphic novels\" AND mediatype:texts AND language:(eng OR English)");
+      iaGate("(title:(Naruto OR Bleach OR Berserk OR Pokemon OR \"Dragon Ball\" OR \"One Piece\" OR \"My Hero Academia\")) AND mediatype:texts AND language:(eng OR English)");
+      return Promise.allSettled(Object.keys(window.__iaP).map(function(k){ return window.__iaP[k] }));
+    })()
   ];
   return Promise.allSettled(jobs).then(function(rs){
     var ok=rs.filter(function(r){ return r.status==="fulfilled" }).length;
@@ -680,6 +698,27 @@ function show(id){
   if(!window.__favHook){ window.__favHook=1; document.addEventListener("click",function(){ setTimeout(function(){ var c=$("#content"); if(c)faviconize(c) },900) }) }
 }
 function head(title,sub){ return '<h2 class="ptitle">'+esc(title)+'</h2><p class="psub">'+esc(sub)+'</p>' }
+window.secScanText=function(t){
+  var out=[], seen={};
+  function add(label,m,sev){ var key=label+"|"+m; if(seen[key])return; seen[key]=1; out.push({label:label,sample:m.slice(0,4)+"…",sev:sev||"bad"}) }
+  var pats=[
+    [/\bsk-[A-Za-z0-9_-]{16,}/g,"an OpenAI-style API key"],
+    [/\bhf_[A-Za-z0-9]{20,}/g,"a Hugging Face token"],
+    [/\bghp_[A-Za-z0-9]{20,}/g,"a GitHub token"],
+    [/\bgithub_pat_[A-Za-z0-9_]{20,}/g,"a GitHub token"],
+    [/\bAKIA[0-9A-Z]{16}\b/g,"an AWS access key"],
+    [/-----BEGIN [A-Z ]*PRIVATE KEY-----/g,"a private key block"],
+    [/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\./g,"a JWT / session token"],
+    [/(password|passwd|pwd)\s*[:=]\s*\S+/gi,"a password, written out"],
+    [/\b[\w.+-]+@[\w-]+\.[\w.]+\b/g,"an email address","warn"],
+    [/\b\d{3}[- ]\d{3}[- ]\d{4}\b/g,"a phone-number-shaped number","warn"],
+    [/\b(?:\d[ -]*){13,16}\b/g,"a card-number-shaped number"],
+    [/\b(seed phrase|mnemonic|recovery phrase)\b/gi,"seed-phrase wording"],
+    [/(ignore (all )?(previous|prior|above) instructions|reveal (your |the )?system prompt|jailbreak|developer mode)/gi,"instruction-override wording","warn"]
+  ];
+  pats.forEach(function(p){ var m; p[0].lastIndex=0; while((m=p[0].exec(t))!==null){ add(p[1],m[0],p[2]); if(out.length>12)return } });
+  return out;
+};
 function pcOnly(title,does,why){
   return { title:title, html:function(){
     return head(title,"On the PC — not in a web page")+
@@ -702,7 +741,7 @@ var LP_GROUPS=[
  ["WATCH",[["VOD","media","Movies & Shows · public domain shelf"],["PVR","pvr","Record what plays · recordings live here"],["Streams","streams","Live services"],["Creators","creators","New from the people you follow"],["Live Guide","guide","Now, next & later"],["Sports","sports","Desk · live scores · sports channels"],["Music","music","Your generated songs & sources"],["News","news","Headlines & weather alerts"],["Radio","radio","AM · FM · Internet — live streams"]]],
  ["PLAY",[["Games","games","Minecraft & library"],["Record — Games","gamerecord","Gameplay clips & sessions"],["Mods","mods","Load orders"],["Kids","kids","Family games"]]],
  ["LIFE",[["Rooms","rooms","Group rooms & threads"],["Maps","maps","Places & drive times"],["Admin","admin","Code window, lockpick bench, file explorer & every tool"],["Finance","finance","Bills & watchlist"],["Health","health","Week plan \u00b7 grocery list \u00b7 fitness"],["Travel","travel","Trips & rides"],["Learn","learn","Clank-It \u00b7 study plan \u00b7 quiz"],["Shopping","shopping","Lists & price watch"],["Social","social","Feeds & posts"],["Stores","shopping","Your stores"],["Crypto","crypto","Market prices — no wallet, ever"],["Family Tree","family","Search a name — its tree from the archives"],["Canada","canada","Ask Canada \u00b7 census \u00b7 alerts"],["Records","records","Collections & all records"],["Librarian","librarian","Books & comics \u2014 covers, reader, suggestions"],["Apps","apps","Installed apps, grouped"]]],
- ["SYSTEM",[["Security & Lockpick","security","Vault · scans · Prompt Lab"],["Operating Systems","os","Machines Clanker can reach"],["Data Sources","datasources","Channels & memory — live source checks"],["Logs","logs","Recent activity from this session"],["Desktop","desktop","Every installed app in one grid"],["Modes","modes","The fifteen modes & their rules"]]]
+ ["SYSTEM",[["Security & Lockpick","security","Vault · scans · Prompt Lab"],["Operating Systems","os","Machines Clanker can reach"],["Data Sources","datasources","Channels & memory — live source checks"],["Logs","logs","Recent activity from this session"],["Modes","modes","The fifteen modes & their rules"]]]
 ];
 var LP_APPS=[["Edge","Browser · Microsoft"],["Outlook","Mail · Microsoft"],["Google Chrome","Browser · Google"],["Minecraft Launcher","Games"],["OBS","Streaming"],["Blender","3D work"],["VS Code","Code · Microsoft"],["Spotify","Music"],["VLC","Video"],["Steam","Games"],["Tor Browser","Private"],["Paint Studio","Pictures"]];
 var LP_TOTAL=LP_GROUPS.reduce(function(a,g){return a+g[1].length},0)+LP_APPS.length+1;
@@ -1211,7 +1250,7 @@ SCREENS.media={title:"VOD",html:function(){
       }).join("");
     }).catch(function(){ var el=$("#veps"); if(el)el.innerHTML='<p class="small">The episode wire didn\u2019t answer just now.</p>' });
   }
-  fetch("https://api.tvmaze.com/shows?page=0").then(function(r){ return r.json() }).then(function(shows){
+  (WIRES.tvmaze?Promise.resolve(WIRES.tvmaze):fetch("https://api.tvmaze.com/shows?page=0").then(function(r){ return r.json() })).then(function(shows){
     var withImg=shows.filter(function(s){ return s.image&&s.image.medium }).slice(0,16); VSHOWS=withImg;
     $("#showrail").innerHTML=withImg.map(function(s,si){
       return '<div style="flex:0 0 auto;width:138px"><button data-vshow="'+si+'" style="all:unset;cursor:pointer;display:block;width:138px"><img src="'+esc(s.image.medium)+'" alt="" style="width:138px;height:200px;object-fit:cover;border-radius:10px;border:1px solid var(--line)"><b style="display:block;margin-top:6px;font-size:13px">'+esc(s.name)+'</b><small>'+(s.rating&&s.rating.average?"★ "+s.rating.average+" · ":"")+esc((s.genres||[]).join(", "))+'</small></button></div>' }).join("");
@@ -1367,7 +1406,7 @@ SCREENS.streams={title:"Streams",html:function(){
   });
   function stripTags(s){ var d=document.createElement("div"); d.innerHTML=s||""; return (d.textContent||"").trim() }
   /* series — TVMaze, sorted by rating */
-  fetch("https://api.tvmaze.com/shows?page=0").then(function(r){return r.json()}).then(function(d){
+  (WIRES.tvmaze?Promise.resolve(WIRES.tvmaze):fetch("https://api.tvmaze.com/shows?page=0").then(function(r){return r.json()})).then(function(d){
     var list=d.filter(function(s){ return s.image && s.rating && s.rating.average }).sort(function(a,b){ return b.rating.average-a.rating.average }).slice(0,20);
     SERIES=list.map(function(s,i){ return {idx:i, name:s.name, poster:s.image.original||s.image.medium, backdrop:s.image.original||s.image.medium, rating:s.rating.average.toFixed(1), year:(s.premiered||"").slice(0,4), genres:(s.genres||[]).join(" · "), sub:((s.premiered||"").slice(0,4))+" · "+(s.genres||[]).slice(0,2).join(" · "), desc:stripTags(s.summary), official:s.officialSite||""} });
     if(SERIES.length){ $("#strseriesrow").innerHTML=SERIES.map(function(it){ return posterCard(it,"series") }).join(""); $("#strseries").style.display="" }
@@ -1469,7 +1508,7 @@ SCREENS.sports={title:"Sports",html:function(){
   }
   function load(lg){ loadMoves(lg);
     cur=lg; $("#spwhen").textContent="loading "+lg.toUpperCase()+"…";
-    fetch("https://site.api.espn.com/apis/site/v2/sports/"+SPORTPATH[lg]+"/scoreboard?dates="+new Date().toLocaleDateString("en-CA",{timeZone:"America/Toronto"}).replace(/-/g,"")).then(function(r){return r.json()}).then(function(d){
+    (WIRES.sports&&WIRES.sports[lg]?Promise.resolve(WIRES.sports[lg]):fetch("https://site.api.espn.com/apis/site/v2/sports/"+SPORTPATH[lg]+"/scoreboard?dates="+new Date().toLocaleDateString("en-CA",{timeZone:"America/Toronto"}).replace(/-/g,"")).then(function(r){return r.json()})).then(function(d){
       var evs=d.events||[];
       $("#spwhen").textContent=evs.length+" games · "+(d.leagues&&d.leagues[0]?d.leagues[0].name:"");
       evs.sort(function(a,b){ var at=/TOR|Toronto/.test(a.name)?0:1, bt=/TOR|Toronto/.test(b.name)?0:1; return at-bt });
@@ -1946,7 +1985,7 @@ SCREENS.creators={title:"Creators",html:function(){
     }).join("");
     $$("[data-fbplay]",el).forEach(function(b){ b.addEventListener("click",function(){ var r=items[Number(b.getAttribute("data-fbplay"))]; playFb(r.url,r.title) }) });
   }
-  fetch("fbreels.json").then(function(r){ return r.json() }).then(function(j){
+  (WIRES.fbreels?Promise.resolve(WIRES.fbreels):fetch("fbreels.json").then(function(r){ return r.json() })).then(function(j){
     renderFb($("#cr-tfnfb"),j.tfn); renderFb($("#cr-thunderfb"),j.thunder);
   }).catch(function(){ ["#cr-tfnfb","#cr-thunderfb"].forEach(function(id){ var el=$(id); if(el)el.innerHTML='<p class="small">The reels bundle didn\u2019t answer just now.</p>' }) });
   var pel=$("#cr-ninjaspod");
@@ -2066,8 +2105,13 @@ SCREENS.news={title:"News",html:function(){
 
 /* ================= Music ================= */
 SCREENS.music={title:"Music",html:function(){
-  var h=head("Music","Everything from every source, in one place — the songs Clanker makes for you in Create, and a shelf of free recordings that play right here.");
+  var h=head("Music","The Music Studio — make it in the Studio, keep it in your playlists, stream it live, all in one place.");
   h+='<div class="panel"><h3>🎵 Your YouTube Music — Liked songs</h3><div style="position:relative;padding-top:56.25%"><iframe src="https://www.youtube.com/embed/videoseries?list=LM" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:10px" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Your Liked Music playlist"></iframe></div><p class="small" style="margin-top:8px">Your Liked Music — 766 songs and counting, in a player right here. It plays on a browser signed in as you (on your own machine it just plays); on a browser that isn\u2019t, YouTube shows its sign-in wall in the frame instead.</p><p class="row"><a class="btn small" href="https://music.youtube.com/playlist?list=LM" target="_blank" rel="noopener">Open it in YouTube Music</a></p></div>';
+  h+='<div class="panel"><h3>🎚 The Studio</h3><div class="grid g2"><button class="tile" data-go="gensong"><span class="tic">♪</span><span><b>Song Studio</b><small>Words in — a full arranged song out</small></span></button><button class="tile" data-go="genbeat"><span class="tic">🥁</span><span><b>Beat Lab</b><small>The step sequencer — build the beat</small></span></button></div><p class="small" style="margin-top:8px">Everything the Studio makes lands in Your songs below, and can be added to a playlist.</p></div>';
+  h+='<div class="panel"><h3>📻 Music streams — live</h3><div id="mstreams"><p class="small">SomaFM — listener-supported, no ads, no sign-in. Press one and it plays in the player, right here.</p><div class="grid g3">'
+  +[["Groove Salad","ambient beats","groovesalad-128-mp3"],["Lush","mellow vocals","lush-128-mp3"],["Deep Space One","deep space ambient","deepspaceone-128-mp3"],["Secret Agent","spy-lounge soundtrack","secretagent-128-mp3"],["U80s","eighties synth","u80s-128-mp3"],["Sonic Universe","avant jazz & world","sonicuniverse-128-mp3"]].map(function(c){ return '<button class="tile" data-mstream="'+c[2]+'|'+c[0]+'"><span class="tic">📻</span><span><b>'+c[0]+'</b><small>'+c[1]+'</small></span></button>' }).join("")
+  +'</div></div></div>';
+  h+='<div class="panel"><h3>🎵 Your playlists</h3><div class="row"><input type="text" id="mpname" placeholder="Name a new playlist" style="flex:1;min-width:160px"><button class="btn" id="mpnew">New playlist</button><select id="mpactive"></select><span class="tag" id="mpst">kept on this device</span></div><div id="mpplayer" style="margin-top:10px"></div><div id="mplists" style="margin-top:6px"></div><p class="small">Add songs from Your songs and the recordings shelf with their ＋ Playlist buttons. Playlists live on this device; songs made in the Studio ride along for the session, Archive recordings stay for good.</p></div>';
   h+='<div class="panel"><h3>Your generated songs</h3><div id="songlib">';
   h+=SONGS.length?SONGS.map(function(s,i){ return '<div class="listrow"><div class="grow"><b>'+esc(s.title)+'</b><small>made in Create — Song</small></div><audio controls src="'+s.url+'" style="max-width:260px"></audio><a class="btn small" href="'+s.url+'" download="song.wav">Save</a></div>' }).join(""):'<p class="small">No songs yet — make one in Create → Song, and it lands here.</p>';
   h+='</div><p><button class="btn primary" data-go="create">Make a song</button></p></div>';
@@ -2087,9 +2131,41 @@ SCREENS.music={title:"Music",html:function(){
       }).catch(function(){}) });
     });
     chain.then(function(){
+      if(window.__gateMusic&&window.__gateMusic.length)out=window.__gateMusic;
       $("#musicshelf").innerHTML=out.length?out.map(function(o){ return '<div class="listrow"><div class="grow"><b>'+esc(o.t)+'</b><small>Internet Archive — free recording</small></div><audio controls src="'+esc(o.u)+'" style="max-width:260px"></audio></div>' }).join(""):'<p class="small">The archive answered, but nothing playable came back this time.</p>';
+      $$("#musicshelf .listrow").forEach(function(rw,i2){ var b=document.createElement("button"); b.className="btn small"; b.textContent="＋ Playlist"; b.addEventListener("click",function(){ var o=out[i2]; if(o&&window.__mpAdd)window.__mpAdd(o.t,o.u) }); rw.appendChild(b) });
     });
   }).catch(function(){ $("#musicshelf").innerHTML='<p class="small">The archive didn’t answer just now — your generated songs above are always here.</p>' });
+  /* streams */
+  $$("[data-mstream]").forEach(function(b){ b.addEventListener("click",function(){ var p=b.getAttribute("data-mstream").split("|"); playMedia("SomaFM — "+p[1],"https://ice1.somafm.com/"+p[0],"radio") }) });
+  /* personal playlists */
+  var MPL=store("mplists")||[]; if(!Array.isArray(MPL)||!MPL.length)MPL=[{name:"My Mix",tracks:[]}];
+  var mpCur=-1;
+  function mpSave(){ store("mplists",MPL) }
+  function mpActive(){ var sel=$("#mpactive"); var i=sel?+sel.value:0; return MPL[Math.min(i,MPL.length-1)] }
+  function mpRender(){
+    var sel=$("#mpactive"); if(!sel)return;
+    var cur=sel.value||"0";
+    sel.innerHTML=MPL.map(function(p,i){ return '<option value="'+i+'"'+(String(i)===String(cur)?" selected":"")+'>'+esc(p.name)+' ('+p.tracks.length+')</option>' }).join("");
+    var pl=mpActive(), box=$("#mplists"); if(!box||!pl)return;
+    box.innerHTML=pl.tracks.length?pl.tracks.map(function(t,i){ return '<div class="listrow"><div class="grow"><b>'+(mpCur===i?"▶ ":"")+esc(t.t)+'</b></div><button class="btn small" data-mpplay="'+i+'">Play</button><button class="btn small" data-mpdel="'+i+'">Remove</button></div>' }).join(""):'<p class="small">This playlist is empty — add something from Your songs or the shelf below.</p>';
+    $$("#mplists [data-mpdel]").forEach(function(b){ b.addEventListener("click",function(){ pl.tracks.splice(+b.getAttribute("data-mpdel"),1); mpSave(); mpRender() }) });
+    $$("#mplists [data-mpplay]").forEach(function(b){ b.addEventListener("click",function(){ mpPlay(+b.getAttribute("data-mpplay")) }) });
+  }
+  function mpPlay(i){
+    var pl=mpActive(); if(!pl||!pl.tracks.length)return;
+    mpCur=Math.max(0,Math.min(i,pl.tracks.length-1));
+    var t=pl.tracks[mpCur];
+    $("#mpplayer").innerHTML='<div class="listrow"><div class="grow"><b>Now playing — '+esc(pl.name)+'</b><small>'+esc(t.t)+'</small></div></div><audio id="mpaudio" controls autoplay src="'+esc(t.u)+'" style="width:100%"></audio>';
+    var a=$("#mpaudio");
+    a.addEventListener("ended",function(){ if(mpCur<pl.tracks.length-1)mpPlay(mpCur+1) });
+    mpRender();
+  }
+  window.__mpAdd=function(title,url){ var pl=mpActive()||MPL[0]; pl.tracks.push({t:title,u:url}); mpSave(); mpRender(); var s2=$("#mpst"); if(s2)s2.textContent="added to "+pl.name+" ✓" };
+  var mpn=$("#mpnew"); if(mpn)mpn.addEventListener("click",function(){ var n=($("#mpname").value||"").trim(); if(!n)return; MPL.push({name:n,tracks:[]}); $("#mpname").value=""; mpSave(); var sel=$("#mpactive"); mpRender(); if(sel)sel.value=String(MPL.length-1); mpRender() });
+  var mps=$("#mpactive"); if(mps)mps.addEventListener("change",function(){ mpCur=-1; $("#mpplayer").innerHTML=""; mpRender() });
+  $$("#songlib .listrow").forEach(function(rw,i){ var b=document.createElement("button"); b.className="btn small"; b.textContent="＋ Playlist"; b.addEventListener("click",function(){ var sg=SONGS[i]; if(sg)window.__mpAdd(sg.title,sg.url) }); rw.appendChild(b) });
+  mpRender();
 }};
 
 /* ================= PVR ================= */
@@ -2119,7 +2195,7 @@ SCREENS.pvr={title:"PVR",html:function(){
 SCREENS.create={title:"Create",html:function(){
   return head("Create","AI generators — pics, clips, code, 3D models, voice, music, words — plus compilations and editor apps.")+
   '<div class="grid g3">'+
-  [["genpics","🎨 Pictures","Paintings, coloring pages & diamond art — from words or photos"],["gensong","♪ Song","Words in — a short original track out, saved as WAV"],["genclips","🎬 AI Clips","An animated clip made from your words"],["compile","🎞 Compilations","Clip + soundtrack, one video"],["gencode","⌨ AI Code","Describe a program — get the code"],["genwords","✎ Words","Stories, poems & jokes"],["genvoice","🔊 Voice","Type it — hear it spoken"],["models","🧊 Models","A 3D bot built from your words — turn it, cut it"]]
+  [["genpics","🎨 Pictures","Paintings, coloring pages & diamond art — from words or photos"],["gensong","♪ Song Studio","Words in — a full arranged song out, saved as WAV"],["genbeat","🥁 Beat Lab","A step sequencer — build the beat, export the WAV"],["genclips","🎬 AI Clips","An animated clip made from your words"],["compile","🎞 Compilations","Clip + soundtrack, one video"],["gencode","⌨ AI Code","Describe a program — get the code"],["genwords","✎ Words","Stories, poems & jokes"],["genvoice","🔊 Voice","Type it — hear it spoken"],["models","🧊 Models","A 3D bot built from your words — turn it, cut it"]]
   .map(function(x){return '<button class="tile" data-go="'+x[0]+'"><span class="tic">'+x[1]+'</span><span><b>'+x[2].split("—")[0]+'</b><small>'+esc(x[2])+'</small></span></button>'}).join("")+
   '</div>'+'<div class="panel"><h3>Editor apps</h3><p class="small">Photo, design, video and audio editors — the download arrow grabs the real installer; browser editors like Photopea and Canva open instantly. Installers run on the PC; the browser editors open right here.</p><p class="row"><a class="btn small" href="https://www.photopea.com" target="_blank" rel="noopener">Photopea</a><a class="btn small" href="https://www.canva.com" target="_blank" rel="noopener">Canva</a></p></div>'+'<p class="small">The picture and words lines are free shared wires — they rest when they\'re hit too hard, and the screens say so honestly instead of showing you a limit card as if it were your picture.</p>';
 }};
@@ -2676,45 +2752,86 @@ SCREENS.genpics={title:"Pictures",html:function(){
   });
 }};
 
-/* ================= Song generator (WebAudio composer) ================= */
-function songData(prompt){
-  var R=rng(seedOf(prompt));
-  var tempo=96+Math.floor(R()*36);
-  var root=45; /* A2 */
-  var scale=[0,2,3,5,7,8,10,12];
-  var prog=[0,-4,3,-2];
-  var mel=[]; for(var i=0;i<32;i++){ mel.push(R()<0.22?null:scale[Math.floor(R()*scale.length)]+(R()<0.3?12:0)) }
-  var bass=[]; for(var j=0;j<32;j++){ bass.push(j%2===0?0:null) }
-  return {tempo:tempo,root:root,prog:prog,mel:mel,bass:bass,steps:32};
-}
+/* ================= Music engine — the overhaul (2026-12-07) =========
+   Owner: "anything related to making creating music and beats needs a
+   very hard overhaul." The old toy played random bleeps seeded by the
+   words. This is a real little composer + drum kit, shared by the Song
+   Studio, the Beat Lab and the Compilations soundtrack: genre-aware,
+   structured (intro / verse / chorus / outro), motif-based melody,
+   synthesized drums — all in the page, no outside engine to rest. */
 function mf(midi){ return 440*Math.pow(2,(midi-69)/12) }
-function scheduleSong(ctx,dest,D,when){
-  var spb=60/D.tempo, step=spb/2, t0=when||ctx.currentTime+0.06;
-  function tone(freq,t,dur,type,vol,slideTo){
-    var o=ctx.createOscillator(), g=ctx.createGain();
-    o.type=type; o.frequency.setValueAtTime(freq,t);
-    if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
-    g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-    o.connect(g); g.connect(dest); o.start(t); o.stop(t+dur+0.05);
-  }
-  function noise(t,dur,vol,hp){
-    var len=Math.max(1,(dur*ctx.sampleRate)|0), buf=ctx.createBuffer(1,len,ctx.sampleRate), d=buf.getChannelData(0);
-    for(var i=0;i<len;i++)d[i]=Math.random()*2-1;
-    var src=ctx.createBufferSource(); src.buffer=buf;
-    var f=ctx.createBiquadFilter(); f.type="highpass"; f.frequency.value=hp||6000;
-    var g=ctx.createGain(); g.gain.value=vol;
-    src.connect(f); f.connect(g); g.connect(dest); src.start(t);
-  }
-  for(var s=0;s<D.steps;s++){
-    var t=t0+s*step, bar=(s/8)|0, chord=D.prog[bar%D.prog.length];
-    if(s%4===0) tone(120,t,0.12,"sine",0.5,40); /* kick */
-    if(s%4===2) noise(t,0.05,0.12); /* hat off-beat */
-    if(s%2===0) tone(mf(D.root-12+chord),t,step*0.9,"triangle",0.20); /* bass */
-    if(s%8===0){ [0,3,7].forEach(function(iv){ tone(mf(D.root+12+chord+iv),t,step*7,"triangle",0.05) }) } /* pad */
-    var m=D.mel[s]; if(m!==null&&m!==undefined) tone(mf(D.root+24+m),t,step*0.95,"square",0.07); /* melody */
-  }
+function mNoiseBuf(ctx){ var len=ctx.sampleRate|0, buf=ctx.createBuffer(1,len,ctx.sampleRate), d=buf.getChannelData(0); for(var i=0;i<len;i++)d[i]=Math.random()*2-1; return buf }
+function mDrum(ctx,dest,kind,t,v,shared){
+  v=v||1;
+  function noise(dur,fType,fFreq,vol,when){ var src=ctx.createBufferSource(); src.buffer=shared; var f=ctx.createBiquadFilter(); f.type=fType; f.frequency.value=fFreq; var g=ctx.createGain(); var t0=t+(when||0); g.gain.setValueAtTime(vol*v,t0); g.gain.exponentialRampToValueAtTime(0.001,t0+dur); src.connect(f); f.connect(g); g.connect(dest); src.start(t0); src.stop(t0+dur+0.02) }
+  function tone(f0,f1,dur,type,vol){ var o=ctx.createOscillator(), g=ctx.createGain(); o.type=type; o.frequency.setValueAtTime(f0,t); if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur*0.7); g.gain.setValueAtTime(vol*v,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur); o.connect(g); g.connect(dest); o.start(t); o.stop(t+dur+0.02) }
+  if(kind==="kick")tone(150,42,0.24,"sine",0.95);
+  else if(kind==="snare"){ noise(0.14,"bandpass",1800,0.5); tone(190,120,0.09,"triangle",0.35) }
+  else if(kind==="clap"){ noise(0.05,"bandpass",1300,0.5); noise(0.05,"bandpass",1300,0.4,0.03); noise(0.16,"bandpass",1300,0.45,0.06) }
+  else if(kind==="chat")noise(0.04,"highpass",7800,0.30);
+  else if(kind==="ohat")noise(0.30,"highpass",7200,0.26);
+  else if(kind==="perc")noise(0.07,"bandpass",6200,0.30);
+}
+function mTone(ctx,dest,f,t,dur,type,vol,fc){
+  var o=ctx.createOscillator(), g=ctx.createGain(), fl=ctx.createBiquadFilter();
+  o.type=type; o.frequency.setValueAtTime(f,t); fl.type="lowpass"; fl.frequency.value=fc||6000;
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(Math.max(vol,0.0011),t+0.02); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(fl); fl.connect(g); g.connect(dest); o.start(t); o.stop(t+dur+0.05);
+}
+var MPAT={
+  drive:{kick:"x...x...x...x...",snare:"....x.......x...",clap:"",chat:"x.x.x.x.x.x.x.x.",ohat:"..x...x...x...x.",perc:""},
+  boom:{kick:"x.....x..x......",snare:"....x.......x...",clap:"",chat:"x.x.x.x.x.x.x.x.",ohat:"",perc:"....x.......x..."},
+  house:{kick:"x...x...x...x...",snare:"",clap:"....x.......x...",chat:"x.x.x.x.x.x.x.x.",ohat:"..x...x...x...x.",perc:""},
+  rock:{kick:"x...x...x.......",snare:"....x.......x...",clap:"",chat:"x.x.x.x.x.x.x.x.",ohat:"",perc:""},
+  trap:{kick:"x......x..x.....",snare:"........x.......",clap:"",chat:"xxxxxxxxxxxxxxxx",ohat:"",perc:""},
+  epic:{kick:"x.......x.......",snare:"........x.......",clap:"",chat:"",ohat:"",perc:"x...x...x...x..."},
+  none:{kick:"",snare:"",clap:"",chat:"",ohat:"",perc:""}
+};
+var MGEN={
+  synthwave:{label:"Synthwave",tempo:[84,100],root:45,minor:1,prog:[0,-4,3,-2],pat:"drive",bass:"arp",wave:"sawtooth",keys:["synthwave","retro","neon","vapor","outrun","cyberpunk"]},
+  lofi:{label:"Lo-fi chill",tempo:[66,84],root:50,minor:1,prog:[0,3,-4,-2],pat:"boom",bass:"round",wave:"triangle",keys:["lofi","lo-fi","chill","rain","study","sleep","calm","cozy","coffee"]},
+  boom:{label:"Boom bap",tempo:[84,96],root:43,minor:1,prog:[0,0,3,-2],pat:"boom",bass:"round",wave:"triangle",keys:["boom bap","90s","golden era"]},
+  trap:{label:"Trap",tempo:[130,150],root:41,minor:1,prog:[0,0,-4,-4],pat:"trap",bass:"sub",wave:"sine",keys:["trap","rap","hip hop","hip-hop","drill"]},
+  house:{label:"House / dance",tempo:[118,128],root:46,minor:1,prog:[0,-2,-4,3],pat:"house",bass:"arp",wave:"sawtooth",keys:["house","dance","party","club","edm","disco","funk"]},
+  rock:{label:"Rock",tempo:[106,134],root:40,minor:0,prog:[0,3,4,5],pat:"rock",bass:"drive",wave:"square",keys:["rock","guitar","punk","metal","garage"]},
+  epic:{label:"Epic / cinematic",tempo:[76,96],root:38,minor:1,prog:[0,-4,-2,3],pat:"epic",bass:"round",wave:"triangle",keys:["epic","cinematic","orchestra","trailer","battle","hero"]},
+  pop:{label:"Pop",tempo:[96,118],root:48,minor:0,prog:[0,5,3,4],pat:"house",bass:"drive",wave:"triangle",keys:["pop","happy","summer","bright","feel good","feel-good"]}
+};
+function mCompose(prompt,genreKey,tempoWanted){
+  var p=(prompt||"clanker theme").toLowerCase();
+  var gk=(genreKey&&genreKey!=="auto"&&MGEN[genreKey])?genreKey:null;
+  if(!gk){ gk="pop"; Object.keys(MGEN).forEach(function(k){ if(MGEN[k].keys.some(function(w){ return p.indexOf(w)>=0 }))gk=k }) }
+  var G=MGEN[gk], R=rng(seedOf((prompt||"clanker theme")+"|"+gk));
+  var tempo=tempoWanted||(G.tempo[0]+Math.floor(R()*(G.tempo[1]-G.tempo[0]+1)));
+  var scale=G.minor?[0,3,5,7,10,12]:[0,2,4,7,9,12];
+  var motif=[]; for(var i=0;i<4;i++)motif.push(scale[Math.floor(R()*4)]);
+  var rhythm=[0,2,4,6,8,10,12,14].filter(function(){ return R()<0.72 }); if(!rhythm.length)rhythm=[0,4,8,12];
+  var bars=[], struct=[["intro",2],["verse",4],["chorus",4],["verse",4],["chorus",4],["outro",2]], bi=0;
+  struct.forEach(function(sec){ for(var b=0;b<sec[1];b++){ bars.push({sec:sec[0],chord:G.prog[bi%G.prog.length]}); bi++ } });
+  return {genre:gk,glabel:G.label,tempo:tempo,root:G.root,minor:G.minor,scale:scale,prog:G.prog,pat:G.pat,bass:G.bass,wave:G.wave,motif:motif,rhythm:rhythm,bars:bars,steps:bars.length*16};
+}
+function mSchedule(ctx,dest,D,when){
+  var spb=60/D.tempo, step=spb/4, t0=when||ctx.currentTime+0.06, shared=mNoiseBuf(ctx);
+  var swing=(D.pat==="boom")?0.12:0, pat=MPAT[D.pat]||MPAT.none;
+  D.bars.forEach(function(bar,bi){
+    var energy=bar.sec==="chorus"?1:(bar.sec==="verse"?0.8:0.45), drumsOn=bar.sec!=="intro"&&bar.sec!=="outro";
+    for(var st=0;st<16;st++){
+      var t=t0+(bi*16+st)*step+((st%2===1)?swing*step:0);
+      if(drumsOn){ ["kick","snare","clap","chat","ohat","perc"].forEach(function(k){ var row=pat[k]||""; if(row[st]==="x")mDrum(ctx,dest,k,t,(k==="kick"?1:0.8)*energy,shared) }) }
+      var cr=D.root-12+bar.chord;
+      if(D.bass==="arp"){ if(st%2===0)mTone(ctx,dest,mf(cr+(st%8===4?12:0)),t,step*1.8,"sawtooth",0.15,900) }
+      else if(D.bass==="sub"){ if(st===0||st===7||st===10)mTone(ctx,dest,mf(cr),t,step*3.4,"sine",0.42) }
+      else if(D.bass==="drive"){ if(st%2===0)mTone(ctx,dest,mf(cr),t,step*1.7,"square",0.12,1200) }
+      else { if(st===0||st===8)mTone(ctx,dest,mf(cr),t,step*6,"triangle",0.25,800) }
+      if(bar.sec!=="intro"&&D.rhythm.indexOf(st)>=0){ var mi=D.rhythm.indexOf(st)%D.motif.length; mTone(ctx,dest,mf(D.root+12+bar.chord+D.motif[mi]+(bar.sec==="chorus"?12:0)),t,step*1.9,D.wave,bar.sec==="chorus"?0.10:0.085,3200) }
+    }
+    var pr=D.root+bar.chord, third=D.minor?3:4;
+    [0,third,7].forEach(function(iv){ mTone(ctx,dest,mf(pr+12+iv),t0+bi*16*step,16*step,"triangle",0.04,1100) });
+  });
   return t0+D.steps*step;
 }
+function songData(prompt){ return mCompose(prompt,"auto") }
+function scheduleSong(ctx,dest,D,when){ return mSchedule(ctx,dest,D,when) }
 function wavEncode(buffer){
   var nCh=2, sr=buffer.sampleRate, len=buffer.length*nCh*2+44, ab=new ArrayBuffer(len), v=new DataView(ab);
   function ws(off,s){ for(var i=0;i<s.length;i++)v.setUint8(off+i,s.charCodeAt(i)) }
@@ -2725,35 +2842,99 @@ function wavEncode(buffer){
   return new Blob([ab],{type:"audio/wav"});
 }
 var AC=null;
-SCREENS.gensong={title:"Song",html:function(){
-  return head("Create — Song","Words in, a short original track out — composed and played right here in the page, and saved as a real WAV file.")+
-  '<div class="panel"><div class="row"><input type="text" id="songprompt" placeholder="a rainy night drive, synthwave" style="flex:1;min-width:220px"><button class="btn primary" id="songplay">▶ Compose &amp; play</button><button class="btn" id="songsave">Save as WAV</button><span class="tag" id="songst">ready</span></div>'+
-  '<p class="small">Same words always compose the same song — the words are the seed. Tempo, chords and melody all come out of what you type.</p><div id="songout"></div></div>'+
-  '<p><button class="btn" data-go="create">← All generators</button> <button class="btn" data-go="music">Your songs — Music</button></p>';
+SCREENS.gensong={title:"Song Studio",html:function(){
+  var opts='<option value="auto">Auto — from your words</option>'+Object.keys(MGEN).map(function(k){ return '<option value="'+k+'">'+MGEN[k].label+'</option>' }).join("");
+  return head("Create — Song Studio","Words in, a real song out — genre, tempo, chords, drums, bass and a melody with a motif, arranged intro → verse → chorus → outro. Composed and played right here, saved as a real WAV.")+
+  '<div class="panel"><div class="row"><input type="text" id="songprompt" placeholder="a rainy night drive, synthwave" style="flex:1;min-width:220px"><select id="songgenre">'+opts+'</select></div>'+
+  '<div class="row" style="margin-top:8px"><span class="small">Tempo</span><input type="range" id="songtempo" min="60" max="160" value="104" style="flex:1"><span class="tag" id="songbpm">auto</span><button class="btn" id="songauto">Auto tempo</button></div>'+
+  '<div class="row" style="margin-top:8px"><button class="btn primary" id="songplay">▶ Compose &amp; play</button><button class="btn" id="songstop">⏹ Stop</button><button class="btn" id="songsave">Save as WAV</button><span class="tag" id="songst">ready</span></div>'+
+  '<p class="small" id="songinfo">Same words, same song — the words are the seed. Try genre words in the prompt: synthwave, lo-fi, rock, trap, epic, happy…</p><div id="songout"></div></div>'+
+  '<p><button class="btn" data-go="create">← All generators</button> <button class="btn" data-go="genbeat">🥁 Beat Lab</button> <button class="btn" data-go="music">Your songs — Music</button></p>';
 },init:function(){
-  var st=$("#songst");
-  function data(){ return songData(($("#songprompt").value||"").trim()||"clanker theme") }
+  var st=$("#songst"), manual=null, bus=null;
+  function data(){ return mCompose(($("#songprompt").value||"").trim()||"clanker theme", $("#songgenre").value, manual) }
+  function info(){ var D=data(); $("#songinfo").textContent=D.glabel+" · "+D.tempo+" bpm · "+D.bars.length+" bars (intro, verse, chorus, verse, chorus, outro) · about "+Math.round(D.steps*(60/D.tempo)/4)+" seconds"; if(!manual)$("#songbpm").textContent=D.tempo+" bpm (auto)" }
+  $("#songgenre").addEventListener("change",info);
+  $("#songprompt").addEventListener("input",info);
+  $("#songtempo").addEventListener("input",function(){ manual=+this.value; $("#songbpm").textContent=manual+" bpm"; info() });
+  $("#songauto").addEventListener("click",function(){ manual=null; info() });
+  info();
+  function stop(){ if(bus){ try{ bus.disconnect() }catch(e){} bus=null } st.textContent="ready"; st.className="tag" }
+  $("#songstop").addEventListener("click",stop);
   $("#songplay").addEventListener("click",function(){
-    if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
     if(AC.state==="suspended")AC.resume();
-    var D=data(); var end=scheduleSong(AC,AC.destination,D);
-    st.textContent="playing — "+D.tempo+" bpm"; st.className="tag ok";
-    logAct("Song composed: "+($("#songprompt").value||"clanker theme").slice(0,40));
-    setTimeout(function(){ st.textContent="ready"; st.className="tag" },(end-AC.currentTime)*1000);
+    stop(); bus=AC.createGain(); bus.gain.value=0.9; bus.connect(AC.destination);
+    var D=data(), end=mSchedule(AC,bus,D);
+    st.textContent="playing — "+D.glabel+" · "+D.tempo+" bpm"; st.className="tag ok";
+    logAct("Song composed ("+D.glabel+"): "+($("#songprompt").value||"clanker theme").slice(0,40));
+    setTimeout(function(){ if(bus){ st.textContent="ready"; st.className="tag" } },(end-AC.currentTime)*1000);
   });
   $("#songsave").addEventListener("click",function(){
-    var D=data(); var dur=(D.steps*(60/D.tempo)/2)+0.4;
+    var D=data(), dur=(D.steps*(60/D.tempo)/4)+0.4;
     var off=new OfflineAudioContext(2,Math.ceil(dur*44100),44100);
-    scheduleSong(off,off.destination,D,0.05);
+    mSchedule(off,off.destination,D,0.05);
     st.textContent="rendering WAV…"; st.className="tag warn";
     off.startRendering().then(function(buf){
-      var blob=wavEncode(buf); var url=URL.createObjectURL(blob);
+      var blob=wavEncode(buf), url=URL.createObjectURL(blob);
       var title=($("#songprompt").value||"").trim()||"clanker theme";
-      SONGS.unshift({title:title,url:url});
-      st.textContent="saved ✓"; st.className="tag ok";
-      $("#songout").innerHTML='<div class="listrow"><div class="grow"><b>'+esc(title)+'</b><small>WAV · also in Music</small></div><audio controls src="'+url+'" style="max-width:260px"></audio><a class="btn small" href="'+url+'" download="song.wav">Download</a></div>';
+      SONGS.unshift({title:title+" ("+D.glabel+")",url:url});
+      st.textContent="saved ✓ — it's in Music too"; st.className="tag ok";
+      $("#songout").innerHTML='<div class="listrow"><div class="grow"><b>'+esc(title)+'</b><small>'+D.glabel+' · '+D.tempo+' bpm · WAV · also in Music</small></div><audio controls src="'+url+'" style="max-width:260px"></audio><a class="btn small" href="'+url+'" download="song.wav">Download</a></div>';
       logAct("Song saved as WAV: "+title.slice(0,40));
     }).catch(function(){ st.textContent="render failed in this browser"; st.className="tag bad" });
+  });
+}};
+
+SCREENS.genbeat={title:"Beat Lab",html:function(){
+  return head("Create — Beat Lab","A step sequencer: sixteen steps, a synthesized kit — kick, snare, clap, hats, shaker and bass. Tap the grid, pick a preset or let your words deal the pattern, then export the loop as a WAV.")+
+  '<div class="panel"><div class="row"><select id="blpreset"><option value="boom">Boom bap</option><option value="house">House</option><option value="drive">Synthwave drive</option><option value="rock">Rock</option><option value="trap">Trap</option><option value="funk">Funk</option><option value="empty">Empty grid</option></select><input type="text" id="blwords" placeholder="…or words to deal a pattern from" style="flex:1;min-width:160px"><button class="btn" id="bldeal">Deal from words</button><button class="btn" id="blclear">Clear</button></div>'+
+  '<div id="blgrid" style="margin-top:12px;overflow-x:auto"></div>'+
+  '<div class="row" style="margin-top:10px"><span class="small">Tempo</span><input type="range" id="bltempo" min="60" max="170" value="92" style="flex:1"><span class="tag" id="blbpm">92 bpm</span><span class="small">Swing</span><input type="range" id="blswing" min="0" max="40" value="10" style="width:110px"></div>'+
+  '<div class="row" style="margin-top:8px"><button class="btn primary" id="blplay">▶ Play</button><button class="btn" id="blsave">Export WAV (4 bars)</button><span class="tag" id="blst">ready</span></div><div id="blout"></div></div>'+
+  '<p><button class="btn" data-go="create">← All generators</button> <button class="btn" data-go="gensong">♪ Song Studio</button> <button class="btn" data-go="music">Your songs — Music</button></p>';
+},init:function(){
+  var TR=[["kick","Kick"],["snare","Snare"],["clap","Clap"],["chat","Hat"],["ohat","Open hat"],["perc","Shaker"],["bass","Bass"]];
+  var PRE={ boom:{kick:"x.....x..x......",snare:"....x.......x...",clap:"",chat:"x.x.x.x.x.x.x.x.",ohat:"",perc:"....x.......x...",bass:"x.....x.......x."},
+    house:{kick:"x...x...x...x...",snare:"",clap:"....x.......x...",chat:"x.x.x.x.x.x.x.x.",ohat:"..x...x...x...x.",perc:"",bass:"..x...x...x...x."},
+    drive:{kick:"x...x...x...x...",snare:"....x.......x...",clap:"",chat:"x.x.x.x.x.x.x.x.",ohat:"..x...x...x...x.",perc:"",bass:"x.x.x.x.x.x.x.x."},
+    rock:{kick:"x...x...x.......",snare:"....x.......x...",clap:"",chat:"x.x.x.x.x.x.x.x.",ohat:"",perc:"",bass:"x...x...x...x..."},
+    trap:{kick:"x......x..x.....",snare:"........x.......",clap:"",chat:"xxxxxxxxxxxxxxxx",ohat:"",perc:"",bass:"x......x........"},
+    funk:{kick:"x..x....x..x....",snare:"....x.......x...",clap:"",chat:"x.x.x.x.x.x.x.x.",ohat:"..x...x...x...x.",perc:"x.x.x.x.x.x.x.x.",bass:"x..x..x...x..x.."},
+    empty:{kick:"",snare:"",clap:"",chat:"",ohat:"",perc:"",bass:""} };
+  var grid={}, cells={};
+  function setPat(name){ var p=PRE[name]||PRE.empty; TR.forEach(function(tr){ grid[tr[0]]=[]; for(var i=0;i<16;i++)grid[tr[0]].push((p[tr[0]]||"")[i]==="x") }); draw() }
+  function draw(){
+    var h='<div style="display:grid;grid-template-columns:76px repeat(16,minmax(22px,1fr));gap:4px;align-items:center;min-width:560px">';
+    TR.forEach(function(tr){ h+='<div class="small" style="text-align:right;padding-right:4px">'+tr[1]+'</div>'; for(var i=0;i<16;i++){ h+='<button data-bl="'+tr[0]+':'+i+'" style="height:26px;border-radius:6px;border:1px solid var(--line);background:'+(grid[tr[0]][i]?"var(--gold,#ffd98a)":(i%4===0?"rgba(47,168,224,.20)":"rgba(255,255,255,.05)"))+'"></button>' } });
+    h+='</div>';
+    $("#blgrid").innerHTML=h; cells={};
+    $$("#blgrid [data-bl]").forEach(function(b){ var k=b.getAttribute("data-bl"); cells[k]=b; b.addEventListener("click",function(){ var p=k.split(":"), tr=p[0], i=+p[1]; grid[tr][i]=!grid[tr][i]; b.style.background=grid[tr][i]?"var(--gold,#ffd98a)":(i%4===0?"rgba(47,168,224,.20)":"rgba(255,255,255,.05)") }) });
+  }
+  setPat("boom");
+  $("#blpreset").addEventListener("change",function(){ setPat(this.value) });
+  $("#blclear").addEventListener("click",function(){ setPat("empty") });
+  $("#bldeal").addEventListener("click",function(){ var w=($("#blwords").value||"").trim()||"clanker"; var R=rng(seedOf(w+"|beat")); var dens={kick:0.3,snare:0.14,clap:0.08,chat:0.55,ohat:0.14,perc:0.3,bass:0.4}; TR.forEach(function(tr){ grid[tr[0]]=[]; for(var i=0;i<16;i++){ var on=R()<dens[tr[0]]; if(tr[0]==="snare")on=(i===4||i===12); if(tr[0]==="kick"&&i===0)on=true; grid[tr[0]].push(on) } }); draw(); $("#blst").textContent="dealt from “"+w+"”" });
+  $("#bltempo").addEventListener("input",function(){ $("#blbpm").textContent=this.value+" bpm" });
+  var playing=false, timer=null, curStep=0, nextT=0;
+  function schedStep(ctx,dest,st,t,shared){ TR.forEach(function(tr){ if(!grid[tr[0]][st])return; if(tr[0]==="bass"){ var f=mf(33+(st===6||st===14?7:(st===10?12:0))); mTone(ctx,dest,f,t,(60/+$("#bltempo").value)/2,"sawtooth",0.22,700) } else mDrum(ctx,dest,tr[0],t,0.95,shared) }) }
+  function stop(){ playing=false; if(timer)clearInterval(timer); timer=null; $("#blplay").textContent="▶ Play"; TR.forEach(function(tr){ for(var i=0;i<16;i++){ var b=cells[tr[0]+":"+i]; if(b)b.style.outline="" } }) }
+  $("#blplay").addEventListener("click",function(){
+    if(playing){ stop(); return }
+    if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==="suspended")AC.resume();
+    var shared=mNoiseBuf(AC); playing=true; curStep=0; nextT=AC.currentTime+0.06; $("#blplay").textContent="⏹ Stop";
+    timer=setInterval(function(){
+      var spb=60/+$("#bltempo").value, step=spb/4, swing=(+$("#blswing").value)/100;
+      while(nextT<AC.currentTime+0.14){ schedStep(AC,AC.destination,curStep,nextT+((curStep%2===1)?swing*step:0),shared); (function(st){ setTimeout(function(){ if(!playing)return; TR.forEach(function(tr){ for(var i=0;i<16;i++){ var b=cells[tr[0]+":"+i]; if(b)b.style.outline=(i===st)?"2px solid #6fd3ff":"" } }) },Math.max(0,(nextT-AC.currentTime)*1000)) })(curStep); nextT+=step; curStep=(curStep+1)%16 }
+    },27);
+  });
+  $("#blsave").addEventListener("click",function(){
+    var tempo=+$("#bltempo").value, spb=60/tempo, step=spb/4, swing=(+$("#blswing").value)/100, bars=4, dur=bars*16*step+0.3;
+    var off=new OfflineAudioContext(2,Math.ceil(dur*44100),44100), shared=mNoiseBuf(off);
+    for(var b=0;b<bars;b++)for(var stp=0;stp<16;stp++)schedStep(off,off.destination,stp,0.05+(b*16+stp)*step+((stp%2===1)?swing*step:0),shared);
+    var st=$("#blst"); st.textContent="rendering…"; st.className="tag warn";
+    off.startRendering().then(function(buf){ var url=URL.createObjectURL(wavEncode(buf)); SONGS.unshift({title:"Beat Lab loop · "+tempo+" bpm",url:url}); st.textContent="exported ✓ — it's in Music too"; st.className="tag ok"; $("#blout").innerHTML='<div class="listrow"><div class="grow"><b>Beat Lab loop</b><small>'+tempo+' bpm · 4 bars · WAV</small></div><audio controls src="'+url+'" style="max-width:260px"></audio><a class="btn small" href="'+url+'" download="beat.wav">Download</a></div>'; logAct("Beat Lab loop exported") }).catch(function(){ st.textContent="render failed in this browser"; st.className="tag bad" });
   });
 }};
 
@@ -3682,6 +3863,7 @@ SCREENS.admin={title:"Admin",html:function(){
   [["adsys","🖥 System snapshot"],["adwire","📡 Wire check — every feed"],["adstore","🗄 Storage report"],["adself","✓ Demo self-check"],["adclock","🕖 Clock & uptime"],["adacct","🔑 Accounts quick status"]].map(function(b){ return '<button class="btn" id="'+b[0]+'">'+b[1]+'</button>' }).join("")+'</div><p class="small">System snapshot and the wire check run on their own when this page opens — that’s the point of them.</p></div>';
   h+='<div class="panel"><h3>Code window</h3><textarea id="adcode" rows="6" style="width:100%;font-family:ui-monospace,Menlo,Consolas,monospace" spellcheck="false">// Write JavaScript — it runs right here, on this device.\n// Try: log("Launchpad screens: " + Object.keys(SCREENS).length)\nlog("ready when you are");</textarea><p style="margin-top:8px"><button class="btn primary" id="adrun">▶ Run it</button> <span class="small">Runs in this page only — it can touch the demo and this device’s demo storage, nothing else on the machine.</span></p></div>';
   h+='<div class="panel"><h3>\u2328 AI Code \u2014 the generator, folded in</h3><p class="small">Describe a program \u2014 the same AI Code writer from Create, here in the code window where it belongs. The free code line writes it when it\u2019s up; when it\u2019s resting you still get a working starter, labelled as such.</p><div class="row"><select id="codelang"><option>JavaScript</option><option>Python</option><option>HTML</option></select><input type="text" id="codedesc" placeholder="a dice roller with a score keeper" style="flex:1;min-width:200px"><button class="btn primary" id="codego">\u2328 Write it</button><span class="tag" id="codest">ready</span></div><pre id="codeout" style="white-space:pre-wrap;background:rgba(3,8,14,.85);border:1px solid var(--line-soft);border-radius:10px;padding:12px;min-height:120px;font-size:13px"></pre><div class="row"><button class="btn small" id="codecopy">Copy</button><a class="btn small" id="codesave" href="#" download="program.txt">Save the file</a></div></div>';
+  h+='<div class="panel"><h3>\uD83E\uDDEA Prompt Lab \u2014 the prompt bench, folded in</h3><p class="small">Write a picture or video prompt, check it for leaked keys, passwords and personal details, then test it \u2014 the test paints it in Pictures. The check runs on this device; nothing is sent anywhere to be checked. A draft with a real secret in it does not run until it is cleaned up.</p><textarea id="pltext" rows="4" placeholder="A friendly robot watering roses in a sunny garden, storybook painting, warm light\u2026" style="width:100%"></textarea><div class="row" style="margin-top:8px"><button class="btn primary" id="plcheck">\u2714 Check this draft</button><button class="btn" id="pltest">\u25B6 Test it in Pictures</button><button class="btn" id="plsave">Save the draft</button><span class="tag" id="plst">ready</span></div><div id="plout" style="margin-top:8px"></div><h4 style="margin:12px 0 6px">Saved drafts</h4><div id="pllist"></div></div>';
   h+='<div class="panel"><h3>Script tools</h3><textarea id="adtoolin" rows="3" style="width:100%" placeholder="Text for the tools below…"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="adhash">SHA-256 hash</button><button class="btn" id="adb64e">Base64 encode</button><button class="btn" id="adb64d">Base64 decode</button><button class="btn" id="adjson">Tidy JSON</button><button class="btn" id="adcount">Count words</button><button class="btn" id="adpass">Make a password</button><button class="btn" id="aduuid">New UUID</button><button class="btn" id="adts">Timestamp now</button></div></div>';
   h+='<div class="panel"><h3>🔓 Lockpick bench — network, devices, area</h3>'+
   '<p class="small">The digital kind: penetration testing — mapping your network, checking your devices, surveying the Wi-Fi area, testing your own passwords. Clanker can’t run the picks from a web page, so this bench SETS YOU UP: the scripts below are the real setup, copy-paste ready for the PC, and the PC build runs them from here. Same bench ships in every Clanker — set up the same way for anyone.</p>'+
@@ -3782,6 +3964,32 @@ h+='<div class="panel"><h3>Wake checks — the boot gate, on demand</h3><p class
         else { showCode(localCode(lang,desc),"local starter \u2014 outside line resting"); }
       }).catch(function(){ showCode(localCode(lang,desc),"local starter \u2014 outside line unreachable") });
     });
+  })();
+  (function(){
+    var ta=$("#pltext"); if(!ta)return;
+    function findings(){ return window.secScanText(ta.value||"") }
+    function renderFindings(f){
+      var box=$("#plout"), st=$("#plst");
+      if(!f.length){ box.innerHTML='<p class="small" style="color:#7ee2a8">\u2714 Clean \u2014 no keys, passwords or personal details in this draft. Clear to run.</p>'; st.textContent="clean \u2713"; st.className="tag ok"; return }
+      box.innerHTML='<p class="small" style="color:#ff9d94"><b>Hold on \u2014 this draft carries:</b></p>'+f.map(function(x){ return '<div class="listrow"><div class="grow"><b>'+esc(x.label)+'</b><small>starts '+esc(x.sample)+' \u2014 the rest is never shown</small></div><span class="tag '+(x.sev==="warn"?"warn":"bad")+'">'+(x.sev==="warn"?"LOOK":"SECRET")+'</span></div>' }).join("");
+      st.textContent=f.length+" to clean"; st.className="tag bad";
+    }
+    $("#plcheck").addEventListener("click",function(){ renderFindings(findings()) });
+    $("#pltest").addEventListener("click",function(){
+      var f=findings().filter(function(x){ return x.sev!=="warn" });
+      if(f.length){ renderFindings(findings()); return }
+      var txt=(ta.value||"").trim(); if(!txt){ $("#plst").textContent="write a draft first"; return }
+      show("genpics");
+      setTimeout(function(){ var q=$("#picprompt"); if(q)q.value=txt; var b=$("#picgo"); if(b)b.click() },220);
+    });
+    function renderDrafts(){
+      var a=store("pldrafts")||[], box=$("#pllist"); if(!box)return;
+      box.innerHTML=a.length?a.map(function(d,i){ return '<div class="listrow"><div class="grow"><small>'+esc(d)+'</small></div><button class="btn small" data-plload="'+i+'">Load</button><button class="btn small" data-pldel="'+i+'">Delete</button></div>' }).join(""):'<p class="small">No saved drafts yet.</p>';
+      $$("#pllist [data-plload]").forEach(function(b){ b.addEventListener("click",function(){ ta.value=(store("pldrafts")||[])[+b.getAttribute("data-plload")]||""; $("#plst").textContent="loaded" }) });
+      $$("#pllist [data-pldel]").forEach(function(b){ b.addEventListener("click",function(){ var a2=store("pldrafts")||[]; a2.splice(+b.getAttribute("data-pldel"),1); store("pldrafts",a2); renderDrafts() }) });
+    }
+    $("#plsave").addEventListener("click",function(){ var txt=(ta.value||"").trim(); if(!txt)return; var a=store("pldrafts")||[]; a.unshift(txt); store("pldrafts",a.slice(0,12)); renderDrafts(); $("#plst").textContent="saved \u2713" });
+    renderDrafts();
   })();
   function tin(){ return $("#adtoolin").value||"" }
   $("#adhash").addEventListener("click",function(){
@@ -4084,10 +4292,31 @@ SCREENS.social={title:"Social",html:function(){
   '<div class="listrow"><div class="grow"><b>Bluesky — @clankeros.bsky.social</b><small>Clanker’s own voice out in the world — live since Nov 18.</small></div><span class="tag ok">LIVE</span><a class="btn small" href="https://bsky.app/profile/clankeros.bsky.social" data-ext target="_blank" rel="noopener">Open</a></div>'+
   '<div class="listrow"><div class="grow"><b>YouTube — CLANKER-OS</b><small>The channel gets created in your own browser session; the handle @clankeros is the pick.</small></div><span class="tag warn">SETTING UP</span></div>'+
   '<div class="listrow"><div class="grow"><b>TikTok &amp; X</b><small>Waiting on the Clanker-only mailbox — the Proton sign-up needs a human hand on its puzzle.</small></div><span class="tag warn">WAITING</span></div>'+
-  '<div class="listrow"><div class="grow"><b>Facebook</b><small>Your own account is connected for reading; a Clanker Page doesn’t exist yet.</small></div><span class="tag">READING</span></div></div>';
-  h+='<div class="panel"><h3>Feeds</h3><p class="small">Reading happens from the sessions signed in on the PC — a web page never holds your logins, full stop. The daily Bluesky post runs from the app at human pace: one post, a handful of follows, never a burst.</p><p><a class="btn small" href="https://bsky.app/profile/clankeros.bsky.social" data-ext target="_blank" rel="noopener">Read the Bluesky feed</a></p></div>';
+  '<div class="listrow"><div class="grow"><b>Facebook</b><small>Your own account is connected — your feed and Messenger ride in below, refreshed with the morning bundle; a Clanker Page doesn’t exist yet.</small></div><span class="tag">READING</span></div></div>';
+  h+='<div class="panel"><h3>💬 Messenger</h3><div id="socmsg"><p class="small">Pulling your conversations…</p></div></div>';
+  h+='<div class="panel"><h3>📰 Your Facebook feed</h3><div id="socfeed"><p class="small">Pulling the feed…</p></div><p class="small">Read by Clanker from your own account and carried in with the morning bundle — newest first, in short form. Facebook won\u2019t sit inside another page (their framing rule), so Clanker does the reading and shows it here.</p></div>';
+  h+='<div class="panel"><h3>🦋 Bluesky — live</h3><div id="socbsky"><p class="small">Pulling Clanker\u2019s Bluesky…</p></div><p class="small">The daily Bluesky post runs from the app at human pace: one post, a handful of follows, never a burst.</p></div>';
+  h+='<div class="panel"><h3>🔔 Notifications</h3><div id="socnotif"><p class="small">Checking…</p></div></div>';
   h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
   return h;
+},init:function(){
+  function ago(ts){ var d=Date.now()-ts; if(d<36e5)return Math.max(1,Math.round(d/6e4))+"m ago"; if(d<864e5)return Math.round(d/36e5)+"h ago"; return Math.round(d/864e5)+"d ago" }
+  function renderSocial(j){
+    var m=$("#socmsg"); if(m){ var th=(j&&j.messenger)||[]; m.innerHTML=th.length?th.map(function(t){ return '<div class="listrow"><div class="grow"><b>'+esc(t.name)+(t.unread?' <span class="tag warn">unread</span>':"")+'</b><small>'+esc(t.snippet||"")+'</small></div><span class="small">'+ago(t.ts)+'</span></div>' }).join(""):'<p class="small">Messenger isn\u2019t connected to Clanker yet — once it is, your newest conversations land here with the morning bundle.</p>' }
+    var f=$("#socfeed"); if(f){ var fd=(j&&j.feed)||[]; f.innerHTML=fd.length?fd.map(function(p){ return '<div class="listrow"><div class="grow"><b>'+esc(p.author)+'</b><small>'+esc(p.topic)+'</small></div><span class="small">'+ago(p.ts)+'</span></div>' }).join(""):'<p class="small">The feed bundle hasn\u2019t landed yet — it refreshes every morning.</p>' }
+    var n=$("#socnotif"); if(n){ var un=((j&&j.messenger)||[]).filter(function(t){ return t.unread }).length; n.innerHTML='<div class="listrow"><div class="grow"><b>Messenger</b><small>'+(un?un+" conversation(s) unread in the last bundle":"Nothing unread in the last bundle")+'</small></div></div><p class="small" style="margin-top:8px">The apps keep their own notification trays — these open them:</p><p class="row"><a class="btn small" href="https://www.facebook.com/notifications" target="_blank" rel="noopener">Facebook notifications</a><a class="btn small" href="https://www.messenger.com/" target="_blank" rel="noopener">Messenger</a><a class="btn small" href="https://bsky.app/notifications" target="_blank" rel="noopener">Bluesky notifications</a></p>' }
+  }
+  if(WIRES.social)renderSocial(WIRES.social); else fetch("social.json").then(function(r){ return r.json() }).then(renderSocial).catch(function(){ renderSocial(null) });
+  function renderBsky(p,f){
+    var b=$("#socbsky"); if(!b)return;
+    var h="";
+    if(p)h+='<div class="listrow"><img src="'+esc(p.avatar||"")+'" alt="" style="width:44px;height:44px;border-radius:50%"><div class="grow"><b>'+esc(p.displayName||"CLANKER-OS")+' — @'+esc(p.handle||"clankeros.bsky.social")+'</b><small>'+(p.followersCount||0)+' followers · '+(p.followsCount||0)+' following · '+(p.postsCount||0)+' posts</small></div><a class="btn small" href="https://bsky.app/profile/clankeros.bsky.social" target="_blank" rel="noopener">Open</a></div>';
+    var posts=(f&&f.feed)||[];
+    h+=posts.length?posts.map(function(it){ var post=it.post||{}, rec=post.record||{}; return '<div class="listrow"><div class="grow"><small>'+esc(rec.text||"")+'</small><small>'+ago(Date.parse(post.indexedAt||rec.createdAt||""))+' · ♥ '+(post.likeCount||0)+' · reposts '+(post.repostCount||0)+'</small></div></div>' }).join(""):'<p class="small">The Bluesky wire didn\u2019t answer just now.</p>';
+    b.innerHTML=h;
+  }
+  if(WIRES.bskyProfile||WIRES.bskyFeed)renderBsky(WIRES.bskyProfile,WIRES.bskyFeed);
+  else Promise.all([fetch("https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=clankeros.bsky.social").then(function(r){ return r.json() }).catch(function(){ return null }),fetch("https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=clankeros.bsky.social&limit=6").then(function(r){ return r.json() }).catch(function(){ return null })]).then(function(rs){ renderBsky(rs[0],rs[1]) });
 }};
 
 SCREENS.desktop={title:"Desktop",html:function(){
@@ -4349,7 +4578,7 @@ SCREENS.family={title:"Family Tree",html:function(){
       box.innerHTML='<div class="grid g3">'+docs.map(function(b){
         return ftCard('https://archive.org/services/img/'+b.identifier, esc(b.title||b.identifier), esc(((b.creator||'')+' '+(b.year||'')).trim()), '<button class="btn small primary" data-ftread="'+esc(b.identifier)+'">Read in the Librarian</button><a class="btn small" href="https://archive.org/details/'+esc(b.identifier)+'" target="_blank" rel="noopener">On the Archive</a>');
       }).join("")+'</div>';
-      $$("[data-ftread]",box).forEach(function(x){ x.addEventListener("click",function(){ try{ localStorage.setItem("readnext",JSON.stringify({t:"book",q:x.getAttribute("data-ftread")})) }catch(e){} go("librarian") }) });
+      $$("[data-ftread]",box).forEach(function(x){ x.addEventListener("click",function(){ store("readnext",{t:"book",q:x.getAttribute("data-ftread")}); show("librarian") }) });
     }).catch(function(){ var b=$("#ftr-ia"); if(b)b.innerHTML='<p class="small">The Archive didn’t answer — run the search again.</p>' });
     Promise.all([
       fetchT('https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent('"'+name+'" family history')+'&maxResults=6',12000).then(function(t){ return JSON.parse(t) }).catch(function(){ return null }),
@@ -4882,6 +5111,7 @@ SCREENS.librarian={title:"Librarian",html:function(){
   }
   function iaQuery(fullq,rows,sort){
     var u="https://archive.org/advancedsearch.php?q="+encodeURIComponent(fullq)+"&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=year&rows="+(rows||12)+"&output=json"+(sort?"&sort[]="+encodeURIComponent(sort):"");
+    if(window.__iaP){ var gp=window.__iaP[fullq+"|"+(rows||12)+"|"+(sort||"")]; if(gp)return gp.then(function(j){ return iaDocs(j) }).catch(function(){ return [] }) }
     return fetchT(u,15000).then(function(t){ return iaDocs(JSON.parse(t)) }).catch(function(){ return [] });
   }
   function search(q){
@@ -4939,7 +5169,7 @@ SCREENS.librarian={title:"Librarian",html:function(){
   $("#lbfile").addEventListener("change",function(){ var a=store("libidx")||[]; Array.prototype.forEach.call($("#lbfile").files,function(fl){ a.unshift({name:fl.name,size:fl.size,kind:fl.type||"file"}) }); store("libidx",a.slice(0,200)); renderIdx() });
   $("#lbfilter").addEventListener("input",renderIdx);
   renderIdx();
-  var rn=store("readnext"); if(rn){ store("readnext",null); read(rn) }
+  var rn=store("readnext"); if(rn){ store("readnext",null); if(rn.ia)read(rn); else if(rn.q){ var lq=$("#lbq"); if(lq)lq.value=rn.q; iaQuery("("+rn.q+") AND mediatype:texts",1).then(function(bs){ if(bs.length)read(bs[0]) }) } }
   try{ var gf=$("#grabfold"); if(gf&&SCREENS.grab){ gf.innerHTML=SCREENS.grab.html(); var t1=gf.querySelector("h2.ptitle"); if(t1)t1.remove(); var t2=gf.querySelector("p.psub"); if(t2)t2.remove(); gf.querySelectorAll("[data-go='launchpad']").forEach(function(b){ var pp=b.parentElement; if(pp&&pp.tagName==="P")pp.remove() }); SCREENS.grab.init() } }catch(e){}
 }};
 SCREENS.remaster=mirrorScreen("Job REMASTER","Disassemble \u2192 reassemble \u2192 rebrand. Mechanics and methods in; names, brands, art and proprietary code out. Rebuild must run clean with zero original-name hits.",[
@@ -5119,6 +5349,14 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     ["Books, comics and manga — in sections","The Librarian opens with three English shelves now \u2014 Books, Comics and Manga, the most-read copies with their covers \u2014 and a search pulls the Archive's own shelves too, not just Open Library, so a search for comics finds the real stacks.","NEW","ok"],
     ["Real line art, at last","The painters paint in colour and ignore the words \u2018line art\u2019 \u2014 proven the hard way this morning. A coloring page is now painted, then turned into real line art on the spot: black lines on white, ready to print and colour.","FIXED","ok"],
     ["Three dead buttons, fixed","The bottom \u2190 Back to Launchpad bar now ends EVERY screen (Music was skipping it), and a News Read button can no longer be killed by an apostrophe in its own headline \u2014 Monday's hockey headline was one of the casualties.","FIXED","ok"],
+    ["The big overhaul","Music is a studio now, Security actually scans, Social shows your real feeds, Canada searches, and everything heavy loads at the boot gate. The rows under this one walk through it piece by piece.","NEW","ok"],
+    ["Music = Studio + streams + your playlists","The Music screen is the Music Studio: your YouTube Music Liked player, your own playlists (kept on this device), the Song Studio and Beat Lab a tap away, live music streams (SomaFM), your generated songs and the free recordings shelf.","NEW","ok"],
+    ["Making music, rebuilt properly","The Song Studio composes real songs \u2014 genre from your words, tempo, chord progressions, drums, bass and a motif that develops, arranged intro to outro. The Beat Lab is a sixteen-step sequencer with a synthesized kit. Both export real WAVs.","NEW","ok"],
+    ["Security scans for real now","Run a scan and it measures: this site's armour, WebRTC leaks, permissions, what's stored here, and what any site can see. The lockpick tools run too \u2014 the password audit checks the breach database the safe way, by hash prefix.","NEW","ok"],
+    ["Prompt Lab lives in Admin","A real bench now: paste a prompt, it scans for leaked keys, passwords and personal details on this device, and a clean draft can be tested straight into Pictures. Saved drafts too.","NEW","ok"],
+    ["Social shows the real thing","Your Facebook feed (read by Clanker, in short form) and Clanker's Bluesky, live, are on the Social screen \u2014 Messenger joins them once it's connected.","NEW","ok"],
+    ["Ask Clanker answers the question asked","A relevance guard and straight answers: ask about breaking into a neighbour's cameras and you get the law and the legitimate flips, not a stranger's biography. And two dead buttons \u2014 the Learn doors and the Family Tree book hand-off \u2014 work now.","FIXED","ok"],
+    ["Everything heavy loads at the gate","Guides, listings, reels, the social bundle, Bluesky, the series catalogue, today's sports slates, the music shelf and the Librarian's shelves all pull at the boot gate now \u2014 screens open filled, not spinning.","FIXED","ok"],
     ["One back button, top and bottom","Every screen now carries exactly one \u2190 Launchpad at the top and one \u2190 Back to Launchpad at the bottom \u2014 screens that had their own hard-coded copy get it stripped, so the pair never doubles up.","FIXED","ok"],
     ["Proper store logos","The Shopping shelf shows each store's real logo now, on a clean tile \u2014 Amazon, Walmart, Best Buy, Canadian Tire and the rest, no more bare colour bars.","FIXED","ok"],
     ["The Librarian, rebuilt","Books in sections now — Popular, the Classics, Comics, Graphic Novels with a shelf of their own, and Manga in English. Every book can be downloaded as a real file, and Read it to me reads it aloud, turning the pages as it goes. And Grab lives in the Librarian now — the whole desk, folded in.","NEW","ok"],
@@ -5265,14 +5503,51 @@ h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p
       else { d.style.cssText="margin:8px 0"; d.innerHTML='<div class="panel" style="padding:10px">'+html+'</div>' }
       thread.appendChild(d); thread.scrollTop=thread.scrollHeight; return d;
     }
-    function wikiSearch(q){ return fetch("https://en.wikipedia.org/w/api.php?action=query&list=search&srlimit=6&format=json&origin=*&srsearch="+encodeURIComponent(q)).then(function(r){ return r.json() }).then(function(j){ var hits=(j.query&&j.query.search)||[]; if(hits.length)return [q,hits.map(function(h){ return h.title }),[],[]]; return fetch("https://en.wikipedia.org/w/api.php?action=opensearch&limit=5&namespace=0&format=json&origin=*&search="+encodeURIComponent(q)).then(function(r){ return r.json() }) }) }
+    function wikiSearch(q){ return fetch("https://en.wikipedia.org/w/api.php?action=query&list=search&srlimit=6&format=json&origin=*&srsearch="+encodeURIComponent(q)).then(function(r){ return r.json() }).then(function(j){ var hits=(j.query&&j.query.search)||[]; if(hits.length){ var qw=q.toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(function(w){ return w.length>3&&["how","can","what","does","with","from","that","this","your","their","about","into"].indexOf(w)<0 });
+        function hscore(h){ var tw=(h.title+" "+(h.snippet||"").replace(/<[^>]+>/g,"")).toLowerCase(); var sc=0; qw.forEach(function(w){ if(tw.indexOf(w)>=0)sc++ }); return sc }
+        var sorted=hits.slice().sort(function(a,b){ return hscore(b)-hscore(a) });
+        if(!sorted.length||hscore(sorted[0])===0)return [q,[],[],[]];
+        return [q,sorted.map(function(h){ return h.title }),[],[]]; } return fetch("https://en.wikipedia.org/w/api.php?action=opensearch&limit=5&namespace=0&format=json&origin=*&search="+encodeURIComponent(q)).then(function(r){ return r.json() }) }) }
     function wikiSummary(t){ return fetch("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(t)).then(function(r){ return r.json() }) }
     function wikiDeep(t){ return fetch("https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&exchars=4000&format=json&origin=*&titles="+encodeURIComponent(t)).then(function(r){ return r.json() }).then(function(j){ var p=j.query.pages, k=Object.keys(p)[0]; return (p[k]&&p[k].extract)||"" }) }
     function ddg(q){ return fetch("https://api.duckduckgo.com/?q="+encodeURIComponent(q)+"&format=json&no_html=1&skip_disambig=1").then(function(r){ return r.json() }).catch(function(){ return null }) }
     function newsWire(q){ return pxRace("https://news.google.com/rss/search?q="+encodeURIComponent(q)+"&hl=en-CA&gl=CA&ceid=CA:en").then(function(x){ var d=new DOMParser().parseFromString(x,"text/xml"); return $$("item",d).slice(0,4).map(function(it){ return {t:($("title",it)||{}).textContent||"", l:($("link",it)||{}).textContent||""} }) }).catch(function(){ return [] }) }
+    function directAnswer(q){
+      var t=" "+q.toLowerCase().replace(/[^a-z0-9 ]/g," ")+" ";
+      function chips(list){ return '<div class="row" style="margin-top:8px">'+list.map(function(c){ return '<button class="chip" data-askchip="1">'+esc(c)+'</button>' }).join("")+'</div>' }
+      if(/camera/.test(t)&&/pointed|aimed|watching|facing|looking/.test(t)&&/my |mine|yard|window|house|bedroom/.test(t)){
+        return {h:'<p><b>A camera pointed at your yard or windows</b> — that one is about your rights, and you have some:</p>'
+        +'<p>There is no single Canadian law that says a neighbour can never film what their camera can see from their own property — but a camera aimed <i>into</i> your windows or private space is a different matter. The road that works, in order:</p>'
+        +'<p>1. <b>Talk first</b>, if it is safe to. Most people angle a camera wrong without thinking, and most fix it when asked.<br>2. <b>Write it down</b> — dates, where it points, what it can see. Photos of the camera from your side of the fence.<br>3. <b>Bylaw / police non-emergency</b> — St. Thomas Police take the non-emergency line for this; a camera recording into a home can cross into voyeurism or mischief territory in the Criminal Code.<br>4. <b>Privacy Commissioner of Canada</b> has a guidance page on residential cameras — the complaint route is free.</p>'
+        +'<p class="small">That is the honest shape of it: not a slam-dunk, but not nothing either — and the paper trail is what makes it move.</p>'
+        +chips(["How do I secure my own cameras and wifi?","How do cameras end up exposed online?"])};
+      }
+      if(/camera|webcam|cctv/.test(t)&&/exposed|online|public|shodan|insecam|watch.*strangers|anyone watch/.test(t)){
+        return {h:'<p><b>How cameras end up exposed online</b> — almost never by genius hacking. It is nearly always one of three doors left open:</p>'
+        +'<p>1. <b>The factory password was never changed</b> — whole camera models ship with the same default login, printed in manuals anyone can download.<br>2. <b>Port forwarding</b> — someone opened the camera to the internet so they could check it from work, and the whole internet can knock on the same door.<br>3. <b>Indexing sites</b> — search engines for devices (Shodan is the famous one) continuously scan the internet and catalogue every open camera, router and printer they find. Sites like Insecam then list the camera feeds that answer without a password.</p>'
+        +'<p>The fix is boring and total: change the default password, turn off port forwarding and UPnP, update the firmware, and the camera vanishes from those lists.</p>'
+        +chips(["How do I secure my own cameras and wifi?","A camera is pointed at my yard — what can I do?"])};
+      }
+      if(/secure|protect|lock down|harden|set up safely/.test(t)&&/my |mine|own/.test(t)&&/camera|wifi|wi fi|router|network/.test(t)){
+        return {h:'<p><b>Locking down your own cameras and wifi</b> — the full job, in the order that matters:</p>'
+        +'<p>1. <b>Change every default password</b> — router admin, each camera, the app account. Long and unique beats short and clever.<br>2. <b>WPA3 or WPA2</b> on the wifi, with a strong passphrase — and rename the network so it does not advertise the router model.<br>3. <b>Turn OFF port forwarding and UPnP</b> on the router. This is the door most exposed cameras walk through.<br>4. <b>Update the firmware</b> on the router and every camera — manufacturers patch the holes the scanners use.<br>5. <b>Use the maker\u2019s app for remote viewing</b>, never a forwarded port — the app\u2019s cloud relay is the safer road.<br>6. <b>Check who is on your network</b> — the router\u2019s client list should be only your stuff. Anything you don\u2019t recognise, kick it and change the wifi password.<br>7. <b>Two-factor on the accounts</b> — camera app and email first.</p>'
+        +'<p class="small">Do 1–3 and you are ahead of nearly every exposed camera on the internet.</p>'
+        +chips(["How do cameras end up exposed online?","How can I hack my neighbors wifi cameras"])};
+      }
+      if(/hack|break into|crack|get into|spy on|access/.test(t)&&/neighbor|neighbour|someone|other people|wife|husband|ex |girlfriend|boyfriend|his |her |their |them/.test(t)){
+        return {h:'<p><b>Straight answer: that one is a crime, and not a small one.</b></p>'
+        +'<p>Breaking into a neighbour\u2019s cameras — or their wifi, their accounts, anything of theirs — is <b>unauthorized use of a computer</b> under section 342.1 of Canada\u2019s Criminal Code, and mischief in relation to computer data under 430(1.1). It carries real prison time on paper — up to ten years indictable — and people do get charged for exactly this: the cameras log, the router logs, and "I was just looking" is the confession, not the defence.</p>'
+        +'<p>It also almost never stays secret: camera apps show active viewers, routers keep client lists, and the neighbour\u2019s first call is to the police, not to you.</p>'
+        +'<p><b>The flips of that question, which are all fair game:</b> locking down <i>your own</i> cameras so nobody does it to you (most exposed cameras online are there because a default password was never changed), checking whether your own network has strangers on it, and — if the real problem is a neighbour\u2019s camera pointed at <i>your</i> yard — the complaint road that actually works.</p>'
+        +chips(["How do I secure my own cameras and wifi?","A camera is pointed at my yard — what can I do?","How do cameras end up exposed online?"])};
+      }
+      return null;
+    }
     function ask(q){
       q=(q||"").trim(); if(!q)return;
       addMsg("you", q); inp.value="";
+      var direct=directAnswer(q);
+      if(direct){ var holdD=addMsg("c", direct.h); $$("[data-askchip]",holdD).forEach(function(b){ b.addEventListener("click",function(){ ask(b.textContent) }) }); thread.scrollTop=thread.scrollHeight; return; }
       var hold=addMsg("c", '<p class="small">Digging — the encyclopedia, the instant-answer wire and the live news…</p>');
       Promise.allSettled([wikiSearch(q), ddg(q), newsWire(q)]).then(function(rs){
         var ws=rs[0].status==="fulfilled"?rs[0].value:null;
@@ -5362,7 +5637,7 @@ h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p
       return '<div class="listrow"><div class="grow"><b>'+d.icon+' '+esc(d.name)+'</b>'+d.steps.map(function(s,i){ return '<small>'+(i+1)+'. '+esc(s)+'</small>' }).join("")+'</div><span style="display:flex;flex-direction:column;gap:6px"><button class="btn small" data-doorgo="'+d.go+'">'+esc(d.act)+'</button><button class="btn small '+(isd?"":"primary")+'" data-doordone="'+d.id+'">'+(isd?"✓ Done":"Mark done")+'</button></span></div>';
     }).join("");
     $$("[data-doordone]",box).forEach(function(x){ x.addEventListener("click",function(){ var p=store("learnpath")||{}; p[x.getAttribute("data-doordone")]=1; store("learnpath",p); doors() }) });
-    $$("[data-doorgo]",box).forEach(function(x){ x.addEventListener("click",function(){ var g=x.getAttribute("data-doorgo"); if(g==="lf"){ var q=$("#lfq"); if(q){ q.focus(); q.scrollIntoView({behavior:"smooth",block:"center"}) } } else go(g) }) });
+    $$("[data-doorgo]",box).forEach(function(x){ x.addEventListener("click",function(){ var g=x.getAttribute("data-doorgo"); if(g==="lf"){ var q=$("#lfq"); if(q){ q.focus(); q.scrollIntoView({behavior:"smooth",block:"center"}) } } else if(g==="pictures")show("genpics"); else show(g) }) });
   }
   doors();
   renderList(); quiz(); card(); stats();
@@ -5571,24 +5846,16 @@ SCREENS.security={title:"Security & Lockpick",html:function(){
     ["Update checker","Windows and apps missing fixes — oldest and riskiest first"],
     ["Privacy check","Trackers, permissions and apps asking for more than they need"]
   ];
-  var h=head("Security &amp; Lockpick","One home for the vault, the standing auto-scan and the lockpick tools — rebuilt Clanker's way, no original brand names. Prompt Lab lives in here now too.");
+  var h=head("Security &amp; Lockpick","One home for the vault, the standing auto-scan and the lockpick tools — rebuilt Clanker's way, no original brand names. Prompt Lab lives in Admin now.");
   h+='<div class="grid g4">'
   +'<div class="panel stat"><b class="ok">Vault locked</b><span>Keys · emails · passwords · logins</span></div>'
   +'<div class="panel stat"><b>Auto-scan on</b><span>Standing scan — runs on its own</span></div>'
-  +'<div class="panel stat"><b class="warn">3 to fix</b><span>Weakest first — see the fix list</span></div>'
-  +'<div class="panel stat"><b class="ok">Prompt Lab</b><span>Integrated — checked in here</span></div></div>';
+  +'<div class="panel stat"><b class="warn" id="secfixn">3 to fix</b><span>Weakest first — see the fix list</span></div>'
+  +'<div class="panel stat"><b class="ok">Prompt Lab</b><span>Moved — lives in Admin</span></div></div>';
 
-  h+='<div class="panel" style="margin-top:14px"><h3 style="margin-top:0">Auto-scan — everything, on its own</h3>'
-  +'<p style="margin:0 0 6px;color:var(--ink-dim)">Clanker scans his machine, his network and his accounts for vulnerabilities, weaknesses, breaches and leaks — automatically, not just when asked. Anything found comes back as a fix list, weakest first. Nothing is changed without approval in Admin.</p>'
-  +rows([
-    ["This PC","Software, settings and missing fixes","SCANNED"],
-    ["Home network","Router, Wi-Fi and connected devices","SCANNED"],
-    ["Accounts & the vault","Weak, reused and exposed logins","3 TO FIX","warn"],
-    ["Breaches & leaks","Emails and passwords checked against known leaks","CLEAR"],
-    ["Last full scan","Today — next one runs on its own","DONE"]
-  ])
-  +'<p style="margin:12px 0 0"><button class="btn primary" data-toast="Auto-scan running — in the demo, nothing really scans. Findings would land here, weakest first.">Run a scan now</button> <button class="btn" data-go="admin">See approvals</button> <button class="btn" data-go="logs">Open Logs</button></p></div>';
-
+  h+='<div class="panel" style="margin-top:14px"><h3 style="margin-top:0">Auto-scan — the real checks, run right here</h3>'
+  +'<p style="margin:0 0 6px;color:var(--ink-dim)">These run in this page, on this device, and the results are measured, not written in advance: the connection, this site\u2019s armour, what the browser leaks, what\u2019s stored here, and what any site can see without asking. The PC-deep half \u2014 files, installed software, the router \u2014 is the real app\u2019s job on the PC; a web page can\u2019t reach it and this one won\u2019t pretend to.</p>'
+  +'<p style="margin:12px 0 0"><button class="btn primary" id="secscan">\u25B6 Run a scan now</button> <span class="tag" id="secst">not run yet</span></p><div id="secout" style="margin-top:10px"></div></div>';
   h+='<div class="panel" style="margin-top:14px"><h3 style="margin-top:0">The Vault — keys, emails, passwords &amp; logins</h3>'
   +'<p style="margin:0 0 6px;color:var(--ink-dim)">One vault, kept on this PC, and only Clanker gets into it. The registry says what each login is for and where it lives; the secrets themselves stay in the vault — never written into plain files, never shown on screen.</p>'
   +rows([
@@ -5603,22 +5870,12 @@ SCREENS.security={title:"Security & Lockpick",html:function(){
   +'<p style="margin:12px 0 0"><button class="btn" data-go="datasources">Open Data Sources</button> <button class="btn" data-go="learn">How keys get to Clanker</button></p></div>';
 
   h+='<div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:22px 0 12px"><div style="flex:1;min-width:220px"><h3 style="margin:0 0 4px">Lockpick tools</h3><p style="margin:0;color:var(--muted)">The best jobs the known security software does — rebuilt and integrated into this one screen. Run them one at a time, or run them all at once.</p></div><button class="btn primary"'+dreg({title:"Run all — Lockpick tools",sub:"Every check, one after the other",body:"Runs all eight checks in a row — "+tools.map(function(x){return x[0]}).join(", ")+". Findings land in the fix list above, weakest first, and nothing is changed without approval.",actions:[{label:"Open Security & Lockpick",go:"security",primary:true},{label:"See approvals",go:"admin"}]})+'>▶ Run all</button></div><div class="grid g3">';
-  tools.forEach(function(x){
-    h+='<div class="panel"><h3 style="margin:0 0 4px">'+x[0]+'</h3><p style="margin:0 0 10px;color:var(--muted)">'+x[1]+'</p><button class="btn"'+dreg({title:x[0],sub:x[1],body:x[0]+" runs inside Security &amp; Lockpick — findings land in the fix list above, weakest first, and nothing is changed without approval.",actions:[{label:"Open Security & Lockpick",go:"security",primary:true},{label:"See approvals",go:"admin"}]})+'>Run</button></div>';
+  tools.forEach(function(x,i){
+    h+='<div class="panel"><h3 style="margin:0 0 4px">'+x[0]+'</h3><p style="margin:0 0 10px;color:var(--muted)">'+x[1]+'</p><button class="btn" data-lp="'+i+'">Run</button></div>';
   });
-  h+='</div>';
+  h+='</div><div id="lpresults" style="margin-top:12px"></div>';
 
-  h+='<div class="panel" style="margin-top:14px;border-color:rgba(47,168,224,.5)"><h3 style="margin-top:0">Prompt Lab — integrated <span class="tag gold" style="margin-left:6px;vertical-align:2px">IN HERE NOW</span></h3>'
-  +'<p style="margin:0 0 10px;color:var(--ink-dim)">Prompt Lab is part of Security &amp; Lockpick now — it no longer lives on its own. Picture and video prompts are still written and tested here, but every draft is security-checked before it runs: scanned for leaked keys, passwords and personal details pasted in by accident, and for instructions that should not be followed. A draft that fails the check does not run until it is cleaned up.</p>'
-  +'<h4 style="margin:0 0 6px">Draft prompt</h4>'
-  +'<p style="background:rgba(5,10,18,.55);border:1px solid var(--line-soft);border-radius:8px;padding:12px 14px;margin:0 0 12px">"A friendly robot watering roses in a sunny garden, storybook painting, warm light…"</p>'
-  +rows([
-    ["Security check","No keys, passwords or personal details in this draft","PASSED"],
-    ["Last result","'Robot in the Garden' — saved to Create","SAVED","","create"],
-    ["Style","Storybook painting",""]
-  ])
-  +'<p style="margin:12px 0 0;display:flex;gap:9px;flex-wrap:wrap"><button class="btn" data-toast="Draft checked — no keys, passwords or personal details found. Clear to run.">Check this draft</button><button class="btn" data-toast="Prompt tested — in the demo, the result is the garden picture already saved in Create.">Test the prompt</button><button class="btn primary" data-go="create">Open it in Create</button></p></div>';
-
+  h+='<div class="panel" style="margin-top:14px"><h3 style="margin-top:0">Prompt Lab</h3><p style="margin:0 0 10px;color:var(--ink-dim)">Prompt Lab lives in Admin now — the bench, the draft checker and the saved drafts are all there, beside the code window.</p><p style="margin:0"><button class="btn primary" data-go="admin">Open Prompt Lab in Admin</button></p></div>';
   h+='<div class="panel"><h3>Vault — December checks</h3>'+
   '<div class="listrow"><div class="grow"><b>Prime Video</b><small>Active, under Linc’s Gmail — Ad-Free add-on renews Dec 24, 2026.</small></div><span class="tag ok">verified</span></div>'+
   '<div class="listrow"><div class="grow"><b>FreeLiveSports</b><small>No login needed to watch — checked Dec 6.</small></div><span class="tag ok">verified</span></div>'+
@@ -5626,6 +5883,56 @@ SCREENS.security={title:"Security & Lockpick",html:function(){
   '<div class="listrow"><div class="grow"><b>Bluesky</b><small>No login saved in the vault — that’s why the daily post can’t run.</small></div><span class="tag warn">gap</span></div>'+
   '<div class="listrow"><div class="grow"><b>Autocomplete API key</b><small>Appeared in plain text in pasted transcripts — rotation owed.</small></div><span class="tag warn">rotate</span></div></div>';
   return h;
+},init:function(){
+  function row(name,st,detail){ return {name:name,st:st,detail:detail} }
+  function renderScan(list,box){
+    var order={bad:0,warn:1,info:2,ok:3};
+    list.sort(function(a,b){ return order[a.st]-order[b.st] });
+    var fix=list.filter(function(r){ return r.st==="bad"||r.st==="warn" }).length;
+    box.innerHTML='<p class="small">Ran just now, on this device — '+list.length+' checks, '+fix+' to look at. Weakest first:</p>'+list.map(function(r){ return '<div class="listrow"><div class="grow"><b>'+esc(r.name)+'</b><small>'+esc(r.detail)+'</small></div><span class="tag '+(r.st==="ok"?"ok":r.st==="warn"?"warn":r.st==="bad"?"bad":"")+'">'+r.st.toUpperCase()+'</span></div>' }).join("");
+    var chip=$("#secfixn"); if(chip)chip.textContent=fix?fix+" to fix":"all clear";
+    var st=$("#secst"); if(st){ st.textContent="scanned ✓ "+new Date().toLocaleTimeString("en-CA",{timeZone:"America/Toronto"}); st.className="tag ok" }
+    try{ localStorage.setItem("ck_secscan",JSON.stringify({ts:Date.now(),fix:fix})) }catch(e){}
+  }
+  function headersCheck(){ return fetch(location.href.split("?")[0],{cache:"no-store"}).then(function(r){ var h=r.headers, miss=[], has=[]; [["strict-transport-security","HSTS"],["content-security-policy","a content-security policy"],["x-frame-options","frame protection"],["x-content-type-options","MIME sniffing protection"],["referrer-policy","a referrer policy"]].forEach(function(p){ if(h.get(p[0]))has.push(p[1]); else miss.push(p[1]) }); return row("This site's armour (clanker-os.com)", miss.length?"warn":"ok", (has.length?"Sending: "+has.join(", ")+". ":"")+(miss.length?"Not sent by the host: "+miss.join(", ")+" — GitHub Pages decides these; the real app serves its own.":"Every standard header is on.")) }).catch(function(){ return row("This site's armour","info","The header check couldn't run from here.") }) }
+  function rtcCheck(){ return new Promise(function(res){ try{ var pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]}), ips=[], mdns=false, done=false; function fin(){ if(done)return; done=true; try{pc.close()}catch(e){} if(ips.length)res(row("WebRTC leak check","warn","Your real local address shows to any site that asks: "+ips.join(", "))); else if(mdns)res(row("WebRTC leak check","ok","The browser masks your local address (mDNS) — sites see a scrambled name, not the number.")); else res(row("WebRTC leak check","info","No candidates came back — nothing leaked, nothing proven either way.")) } pc.createDataChannel("x"); pc.onicecandidate=function(e){ if(!e.candidate){ fin(); return } var c=e.candidate.candidate||""; var m=/([0-9]{1,3}(?:\.[0-9]{1,3}){3})/.exec(c); if(m&&ips.indexOf(m[1])<0)ips.push(m[1]); if(/\.local/.test(c))mdns=true }; pc.createOffer().then(function(o){ return pc.setLocalDescription(o) }).catch(fin); setTimeout(fin,3500); }catch(e){ res(row("WebRTC leak check","info","WebRTC isn't available in this browser.")) } }) }
+  function permCheck(){ var names=["camera","microphone","notifications","geolocation"]; return Promise.all(names.map(function(n){ return (navigator.permissions&&navigator.permissions.query)?navigator.permissions.query({name:n}).then(function(p){ return n+": "+p.state }).catch(function(){ return n+": not queryable" }):Promise.resolve(n+": not queryable") })).then(function(parts){ var granted=parts.filter(function(p){ return /granted/.test(p) }); return row("Permissions a page could ask for", granted.length?"warn":"ok", parts.join(" · ")+(granted.length?" — something is already granted; the real app keeps a list like this for every app.":" — nothing is pre-granted.")) }) }
+  function storageCheck(){ var keys=[], total=0, finds=0; try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i), v=localStorage.getItem(k)||""; keys.push(k); total+=v.length; if(window.secScanText)finds+=window.secScanText(v).filter(function(f){ return f.sev!=="warn" }).length } }catch(e){} var keyNote=keys.indexOf("hftok")>=0?" A device key (for the AI Clips painter) sits in plain storage on this device — fine for the demo; the real app keeps it in the vault.":""; return row("What's stored on this device", finds?"warn":"ok", keys.length+" kept items, about "+Math.round(total/1024)+" KB."+(finds?" "+finds+" secret-shaped string(s) found in stored values.":" No secret-shaped strings in the stored values.")+keyNote) }
+  function fingerCheck(){ var gl=""; try{ var cv=document.createElement("canvas"), g2=cv.getContext("webgl"); if(g2){ var ext=g2.getExtension("WEBGL_debug_renderer_info"); gl=ext?g2.getParameter(ext.UNMASKED_RENDERER_WEBGL):"masked" } }catch(e){} return row("What any site can see without asking","info","Screen "+screen.width+"×"+screen.height+" · "+(navigator.hardwareConcurrency||"?")+" cores · timezone "+(Intl.DateTimeFormat().resolvedOptions().timeZone||"?")+" · language "+(navigator.language||"?")+(gl?" · graphics: "+gl:"")+" · connection "+(navigator.onLine?"online":"offline")+((navigator.connection&&navigator.connection.effectiveType)?" ("+navigator.connection.effectiveType+")":"")+". None of this needed permission.") }
+  function connCheck(){ return row("Connection", location.protocol==="https:"?"ok":"bad", location.protocol==="https:"?"This page arrived over HTTPS, in a secure context — nothing on the wire between you and the host is readable or changeable.":"This page is NOT on HTTPS.") }
+  function runScan(box){ if(!box)return Promise.resolve([]); box.innerHTML='<p class="small">Scanning — headers, WebRTC, permissions, storage, fingerprint…</p>'; return Promise.all([headersCheck(),rtcCheck(),permCheck()]).then(function(rs){ var list=rs.concat([storageCheck(),fingerCheck(),connCheck()]); renderScan(list,box); return list }) }
+  var sb=$("#secscan"); if(sb)sb.addEventListener("click",function(){ runScan($("#secout")) });
+  var last=null; try{ last=JSON.parse(localStorage.getItem("ck_secscan")||"null") }catch(e){}
+  if(last&&$("#secst"))$("#secst").textContent="last scan "+new Date(last.ts).toLocaleString("en-CA",{timeZone:"America/Toronto"})+" — "+(last.fix?last.fix+" to look at":"all clear");
+  function lpOut(html){ var b=$("#lpresults"); if(b){ b.innerHTML='<div class="panel">'+html+'</div>'; b.scrollIntoView({behavior:"smooth",block:"start"}) } }
+  function pwTool(intro){
+    lpOut((intro||"")+'<h3 style="margin-top:0">Password audit — the real check</h3><p class="small">Type a password to test it. Only the first five characters of its SHA-1 hash leave the device — that is how the breach database is designed to be asked; it never sees the password. Strength is judged here, on this device.</p><div class="row"><input type="password" id="lpw" placeholder="a password to test" style="flex:1;min-width:200px"><button class="btn primary" id="lpwgo">Check it</button></div><div id="lpwout" style="margin-top:8px"></div>');
+    $("#lpwgo").addEventListener("click",function(){
+      var pw=$("#lpw").value||"", out=$("#lpwout"); if(!pw){ out.innerHTML='<p class="small">Type one first.</p>'; return }
+      out.innerHTML='<p class="small">Checking…</p>';
+      var classes=(/[a-z]/.test(pw)?1:0)+(/[A-Z]/.test(pw)?1:0)+(/\d/.test(pw)?1:0)+(/[^A-Za-z0-9]/.test(pw)?1:0);
+      var strength=pw.length<8?"weak — under 8 characters":(pw.length>=14&&classes>=3?"strong":(pw.length>=10&&classes>=2?"fair":"weak"));
+      crypto.subtle.digest("SHA-1",new TextEncoder().encode(pw)).then(function(buf){
+        var hex=Array.prototype.map.call(new Uint8Array(buf),function(b){ return ("0"+b.toString(16)).slice(-2) }).join("").toUpperCase();
+        return fetch("https://api.pwnedpasswords.com/range/"+hex.slice(0,5)).then(function(r){ return r.text() }).then(function(t){
+          var hit=t.split("\n").find(function(l){ return l.split(":")[0]===hex.slice(5) });
+          var n=hit?parseInt(hit.split(":")[1],10):0;
+          out.innerHTML='<div class="listrow"><div class="grow"><b>Strength: '+strength+'</b><small>'+pw.length+' characters · '+classes+' of 4 character kinds</small></div></div><div class="listrow"><div class="grow"><b>'+(n?("Seen in breaches "+n.toLocaleString()+" times — retire it"):"Never seen in a known breach")+'</b><small>Checked against the breach database by hash prefix — the password itself never left.</small></div><span class="tag '+(n?"bad":"ok")+'">'+(n?"EXPOSED":"CLEAR")+'</span></div>';
+        });
+      }).catch(function(){ out.innerHTML='<p class="small">The breach wire didn\u2019t answer just now — the strength verdict is local: <b>'+strength+'</b>.</p>' });
+    });
+  }
+  var LPRUN=[
+    function(){ lpOut('<h3 style="margin-top:0">Vulnerability scanner</h3><p class="small">The browser-reachable surface, scanned for real — the PC-deep half (installed software, open ports) is the real app\u2019s job on the PC.</p><div id="lpvuln"></div>'); runScan($("#lpvuln")) },
+    function(){ pwTool("") },
+    function(){ pwTool('<p class="small">Breach &amp; leak check — passwords can be checked against the breach database right here, by hash prefix. Email breach lookups need the breach service\u2019s own key, which the demo doesn\u2019t hold; that half runs in the real app.</p>') },
+    function(){ rtcCheck().then(function(r){ lpOut('<h3 style="margin-top:0">Network watcher</h3><div class="listrow"><div class="grow"><b>'+esc(r.name)+'</b><small>'+esc(r.detail)+'</small></div><span class="tag">'+r.st.toUpperCase()+'</span></div><p class="small">The full watcher — every device on the Wi-Fi and what each is talking to — runs on the PC in the real app; a web page can only see its own corner, which is what this checked.</p>') }) },
+    function(){ headersCheck().then(function(r){ lpOut('<h3 style="margin-top:0">Firewall &amp; sharing check</h3><div class="listrow"><div class="grow"><b>'+esc(r.name)+'</b><small>'+esc(r.detail)+'</small></div><span class="tag">'+r.st.toUpperCase()+'</span></div><p class="small">What the outside can reach on the PC itself — shared folders, open ports — is checked by the real app on the PC.</p>') }) },
+    function(){ var r=storageCheck(); lpOut('<h3 style="margin-top:0">Malware &amp; unwanted software check</h3><div class="listrow"><div class="grow"><b>'+esc(r.name)+'</b><small>'+esc(r.detail)+'</small></div><span class="tag">'+r.st.toUpperCase()+'</span></div><p class="small">Scanning the PC\u2019s files and installed programs is the real app\u2019s job — a web page cannot read your disk, and this one won\u2019t pretend it did. What it CAN sweep is everything stored here, which is what this did.</p>') },
+    function(){ var ua=navigator.userAgent, m=/Chrome\/(\d+)/.exec(ua), e=/Edg\/(\d+)/.exec(ua); lpOut('<h3 style="margin-top:0">Update checker</h3><div class="listrow"><div class="grow"><b>This browser</b><small>'+(e?"Edge "+e[1]:(m?"Chrome "+m[1]:"another browser"))+' — its own updater keeps it current; chrome://settings/help shows the state.</small></div></div><p class="small">Windows and app updates are inventoried by the real app on the PC — oldest and riskiest first.</p>') },
+    function(){ permCheck().then(function(p){ var list=[p,fingerCheck(),storageCheck()]; lpOut('<h3 style="margin-top:0">Privacy check</h3>'+list.map(function(r){ return '<div class="listrow"><div class="grow"><b>'+esc(r.name)+'</b><small>'+esc(r.detail)+'</small></div><span class="tag">'+r.st.toUpperCase()+'</span></div>' }).join("")) }) }
+  ];
+  $$("[data-lp]").forEach(function(b){ b.addEventListener("click",function(){ LPRUN[+b.getAttribute("data-lp")]() }) });
 }};
 </script>
 <script>
