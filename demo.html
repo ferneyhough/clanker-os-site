@@ -291,7 +291,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-2359";
+var CK_BUILD="v20261207-0713";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -2091,18 +2091,31 @@ SCREENS.genpics={title:"Pictures",html:function(){
       book={theme:theme,cur:0,pages:[{url:"cover"}]};
       for(var i=0;i<n;i++)book.pages.push({url:null});
       renderBook();
-      var jobs=[];
       function drawPage(idx, prompt){
         var u="https://image.pollinations.ai/prompt/"+encodeURIComponent(prompt)+"?width=768&height=1024&seed="+(7000+idx*131)+"&nologo=true";
-        return loadImg(u).then(function(){ book.pages[idx].url=u; renderBook() }).catch(function(){ book.pages[idx].url=null; book.pages[idx].failed=1; renderBook() });
+        return fetch(u).then(function(r){ return r.blob() }).then(function(b){
+          if(!b||b.type.indexOf("image")!==0) throw new Error("rest card");
+          var ou=URL.createObjectURL(b);
+          return loadImg(ou).then(function(im){
+            /* The free painter answers a rate limit with a square
+               placeholder card — a portrait page it is not. */
+            var ratio=im.naturalWidth/Math.max(1,im.naturalHeight);
+            if(ratio<0.6||ratio>0.92) throw new Error("placeholder");
+            return ou;
+          });
+        }).catch(function(){ return engineHorde(prompt) }).then(function(url){ book.pages[idx].url=url; renderBook() }).catch(function(){ book.pages[idx].url=null; book.pages[idx].failed=1; renderBook() });
       }
+      var queue=[];
       if(firstPageUrl){
-        jobs.push(loadImg(firstPageUrl).then(function(im){ book.pages[1].url=lineArt(im, NPAL); renderBook() }).catch(function(){ }));
-        for(var j=2;j<=n;j++)jobs.push(drawPage(j, theme+", "+SCENES[(j-1)%SCENES.length]+DP));
+        loadImg(firstPageUrl).then(function(im){ book.pages[1].url=lineArt(im, NPAL); renderBook() }).catch(function(){ });
+        for(var j=2;j<=n;j++)queue.push([j, theme+", "+SCENES[(j-1)%SCENES.length]+DP]);
       } else {
-        for(var k=1;k<=n;k++)jobs.push(drawPage(k, theme+", "+SCENES[(k-1)%SCENES.length]+DP));
+        for(var k=1;k<=n;k++)queue.push([k, theme+", "+SCENES[(k-1)%SCENES.length]+DP]);
       }
-      Promise.allSettled(jobs).then(function(){ renderBook() });
+      (function next(qi){
+        if(qi>=queue.length){ renderBook(); return }
+        drawPage(queue[qi][0], queue[qi][1]).then(function(){ setTimeout(function(){ next(qi+1) },2500) });
+      })(0);
     }
     var goBtn=$("#bookGo"); if(goBtn)goBtn.addEventListener("click",function(){ var t=($("#bookTheme").value||"").trim(); if(!t){ stEl.textContent="name a theme first"; stEl.className="tag warn"; return } makeBook(t,null) });
     var fpBtn=$("#bookFromPic"); if(fpBtn)fpBtn.addEventListener("click",function(){ var t=($("#bookTheme").value||"").trim()||"My picture book"; var u=null; try{ u=CRAFTSRC||LASTPIC }catch(e){} if(!u){ stEl.textContent="paint or load a picture first"; stEl.className="tag warn"; return } makeBook(t,u) });
@@ -3003,6 +3016,19 @@ SCREENS.models={title:"Models",html:function(){
       $("#tcolrow").innerHTML=[0.25,0.5,0.75,1,1.25].map(function(f){ var rr=Math.min(255,Math.round(r*f)), gg=Math.min(255,Math.round(g*f)), bb=Math.min(255,Math.round(b*f)); return '<span style="width:44px;height:32px;border-radius:8px;border:1px solid var(--line);background:rgb('+rr+','+gg+','+bb+')" title="rgb('+rr+', '+gg+', '+bb+')"></span>' }).join(""); }
     $("#tcol").addEventListener("input",col); col();
     function clk(){ var zones=[["Toronto","America/Toronto"],["Vancouver","America/Vancouver"],["London","Europe/London"],["Sydney Mines","America/Glace_Bay"],["Tokyo","Asia/Tokyo"]]; var el=$("#twclk"); if(el)el.innerHTML=zones.map(function(z){ return '<div class="listrow"><div class="grow"><b>'+z[0]+'</b></div><b>'+new Date().toLocaleTimeString("en-CA",{timeZone:z[1],hour:"numeric",minute:"2-digit"})+'</b></div>' }).join("") }
+window.__REG=[];
+function dreg(o){ window.__REG.push(o); return ' data-reg="'+(window.__REG.length-1)+'"' }
+document.addEventListener("click",function(e){
+  var b=e.target&&e.target.closest?e.target.closest("[data-reg]"):null; if(!b)return;
+  var o=window.__REG[+b.getAttribute("data-reg")]; if(!o)return;
+  var old=$("#regsheet"); if(old)old.remove();
+  var d=document.createElement("div"); d.id="regsheet";
+  d.style.cssText="position:fixed;inset:0;background:rgba(3,8,14,.72);z-index:400;display:flex;align-items:center;justify-content:center;padding:18px";
+  d.innerHTML='<div class="panel" style="max-width:560px;width:100%;max-height:84vh;overflow:auto"><h3 style="margin-top:0">'+esc(o.title)+'</h3>'+(o.sub?'<p class="small">'+esc(o.sub)+'</p>':"")+'<p>'+esc(o.body||"")+'</p>'+(o.actions&&o.actions.length?'<p class="row">'+o.actions.map(function(a){ return '<button class="btn'+(a.primary?" primary":"")+'" data-go="'+a.go+'">'+esc(a.label)+'</button>' }).join("")+'</p>':"")+'<p><button class="btn" id="regclose">Close</button></p></div>';
+  document.body.appendChild(d);
+  d.addEventListener("click",function(ev){ if(ev.target===d||ev.target.getAttribute&&ev.target.getAttribute("data-go"))d.remove() });
+  $("#regclose").addEventListener("click",function(){ d.remove() });
+});
     clk(); setInterval(clk,30000);
   })();
 
@@ -3151,8 +3177,8 @@ SCREENS.travel={title:"Travel",html:function(){
       var lat=+d[0].lat, lon=+d[0].lon;
       var query="[out:json][timeout:25];(nwr[\"tourism\"~\"attraction|theme_park|zoo|aquarium|museum\"](around:30000,"+lat+","+lon+");nwr[\"leisure\"~\"theme_park|water_park\"](around:30000,"+lat+","+lon+"););out center 24;";
       return (function(){
-        function post(u){ return fetch(u,{method:"POST",body:"data="+encodeURIComponent(query)}).then(function(r){ return r.json() }) }
-        return Promise.race([post("https://overpass-api.de/api/interpreter"),new Promise(function(_,rej){ setTimeout(rej,28000) })]).catch(function(){ return post("https://overpass.kumi.systems/api/interpreter") });
+        var doors=["https://overpass-api.de/api/interpreter?data=","https://overpass.kumi.systems/api/interpreter?data=","https://overpass.private.coffee/api/interpreter?data="];
+        return Promise.any(doors.map(function(u){ return fetchT(u+encodeURIComponent(query),25000).then(function(t){ return JSON.parse(t) }) }));
       })().then(function(j){
         var seen={}, rows=[];
         (j.elements||[]).forEach(function(e){ var nm=e.tags&&e.tags.name; if(!nm||seen[nm])return; seen[nm]=1; var la=e.lat||(e.center&&e.center.lat), lo=e.lon||(e.center&&e.center.lon); if(!la)return; rows.push({n:nm,k:(e.tags.tourism||e.tags.leisure||"attraction").replace(/_/g," "),d:hav(lat,lon,la,lo)}) });
@@ -4255,15 +4281,12 @@ SCREENS.grab={title:"Grab",html:function(){
     if(!books.length){ box.innerHTML='<p class="small">Planet eBook answered with nothing — try other words.</p>'; return }
     box.innerHTML='<div class="grid g3">'+books.map(function(p){
       var cov=""; try{ cov=p._embedded["wp:featuredmedia"][0].source_url }catch(e){}
-      return '<div class="panel" style="padding:10px">'+(cov?'<img referrerpolicy=\"no-referrer\" onerror=\"this.style.display=\'none\'\" src="'+cov+'" alt="" loading="lazy" style="width:100%;height:170px;object-fit:cover;object-position:top;border-radius:8px">':'')+'<b style="display:block;margin-top:6px;font-size:13.5px">'+esc(ggDecode(p.title.rendered))+'</b><p style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" data-peread="'+esc(p.slug)+'">Read here</button><a class="btn small" href="https://www.planetebook.com/free-ebooks/'+esc(p.slug)+'.pdf" target="_blank" rel="noopener">PDF</a><a class="btn small" href="https://www.planetebook.com/free-ebooks/'+esc(p.slug)+'.epub" target="_blank" rel="noopener">ePub</a></p></div>';
+      return '<div class="panel" style="padding:10px">'+(cov?'<img referrerpolicy=\"no-referrer\" onerror=\"this.style.display=\'none\'\" src="'+cov+'" alt="" loading="lazy" style="width:100%;height:170px;object-fit:cover;object-position:top;border-radius:8px">':'')+'<b style="display:block;margin-top:6px;font-size:13.5px">'+esc(ggDecode(p.title.rendered))+'</b><p style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" data-peread="'+esc(p.slug)+'">Open the book</button><a class="btn small" href="https://www.planetebook.com/free-ebooks/'+esc(p.slug)+'.pdf" target="_blank" rel="noopener">PDF</a><a class="btn small" href="https://www.planetebook.com/free-ebooks/'+esc(p.slug)+'.epub" target="_blank" rel="noopener">ePub</a></p></div>';
     }).join("")+'</div>';
     $$("[data-peread]",box).forEach(function(b){ b.addEventListener("click",function(){
       var slug=b.getAttribute("data-peread"), rb=$("#pebread");
-      rb.innerHTML='<b>Reading the Planet eBook PDF</b><p class="small">Fetching the book…</p>';
-      fetchBin("https://www.planetebook.com/free-ebooks/"+slug+".pdf").then(function(buf){
-        var u=URL.createObjectURL(new Blob([buf],{type:"application/pdf"}));
-        rb.innerHTML='<b>Reading the Planet eBook PDF</b><iframe src="'+u+'" style="width:100%;height:600px;border:1px solid var(--line);border-radius:10px;margin-top:8px"></iframe>';
-      }).catch(function(){ window.open("https://www.planetebook.com/free-ebooks/"+slug+".pdf","_blank"); rb.innerHTML='<p class="small">The book opened in your browser instead — the file wouldn’t hand itself over to read here.</p>' });
+      window.open("https://www.planetebook.com/free-ebooks/"+slug+".pdf","_blank");
+      rb.innerHTML='<p class="small">The book opened in your browser — Planet eBook won’t hand its files to read inside the demo (every route was checked), so it opens where it can actually be read.</p>';
       rb.scrollIntoView({behavior:"smooth"});
     }) });
   }
@@ -4322,7 +4345,7 @@ SCREENS.librarian={title:"Librarian",html:function(){
       if(R.mode==="text"){
         pg.style.padding="18px 22px";
         if(!R.tpages){ pg.innerHTML='<p class="small" style="color:#5a5344">Pulling the text…</p>'; loadTxt(function(){ show(0) }); return }
-        pg.innerHTML='<div style="white-space:pre-wrap;line-height:1.75;font-size:15.5px;max-height:600px;overflow:auto">'+esc(R.tpages[R.n]||"")+'</div>';
+        pg.innerHTML='<div style="white-space:pre-wrap;line-height:1.75;font-size:15.5px;max-height:600px;overflow:auto">'+((R.tpages[R.n]||"").trim()?esc(R.tpages[R.n]):'<span style="color:#5a5344">This page is a picture page — its text layer is empty. Turn on; the words start on a later page.</span>')+'</div>';
         flip(dir||0); return;
       }
       pg.style.padding="6px";
@@ -4757,9 +4780,10 @@ h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p
           var chips=[];
           if(titles.length)chips.push({t:"Tell me more — "+titles[0], q:titles[0]});
           titles.slice(1,4).forEach(function(t){ chips.push({t:t, q:t}) });
-          chips.push({t:"What’s the other side say?", q:q+" — criticism, evidence against, debunked"});
-          chips.push({t:"What’s the evidence for it?", q:q+" — evidence, documents, records"});
-          chips.push({t:"Who disagrees, and why?", q:q+" controversy"});
+          var topic=titles.length?titles[0]:q;
+          chips.push({t:"What’s the other side say?", q:topic+" criticism controversy"});
+          chips.push({t:"What’s the evidence for it?", q:topic+" evidence"});
+          chips.push({t:"Who disagrees, and why?", q:topic+" skeptics debunked"});
           h+='<div class="row" style="margin-top:8px">'+chips.map(function(c,i){ return '<button class="chip" data-askchip="'+i+'">'+esc(c.t)+'</button>' }).join("")+'</div>';
           hold.innerHTML=h;
           $$("[data-askchip]",hold).forEach(function(b){ b.addEventListener("click",function(){ ask(chips[Number(b.getAttribute("data-askchip"))].q) }) });
