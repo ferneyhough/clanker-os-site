@@ -270,7 +270,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-2038";
+var CK_BUILD="v20261206-2042";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -1093,6 +1093,7 @@ SCREENS.sports={title:"Sports",html:function(){
   '<div class="panel"><h3>Live sports channels</h3><div id="spchan"><p class="small">Pulling from the TV wire…</p></div></div>';
 },init:function(){
   var cur="nhl";
+  function tlogo(t,sz){ var u=t&&(t.logo||(t.logos&&t.logos[0]&&t.logos[0].href)); return u?'<img src="'+esc(u)+'" alt="" style="width:'+sz+'px;height:'+sz+'px;object-fit:contain;vertical-align:middle;margin-right:4px" onerror="this.style.display=\'none\'">':'' }
   function load(lg){
     cur=lg; $("#spwhen").textContent="loading "+lg.toUpperCase()+"…";
     fetch("https://site.api.espn.com/apis/site/v2/sports/"+SPORTPATH[lg]+"/scoreboard").then(function(r){return r.json()}).then(function(d){
@@ -1103,14 +1104,15 @@ SCREENS.sports={title:"Sports",html:function(){
         var c=ev.competitions[0], stt=ev.status||{}, state=(stt.type&&stt.type.state)||"pre";
         var when=new Date(ev.date).toLocaleString("en-CA",{timeZone:"America/Toronto",weekday:"short",hour:"numeric",minute:"2-digit"});
         var cs;
-        if(state==="pre"){ cs=c.competitors.map(function(x){return esc(x.team.displayName)}).join(" &nbsp;vs&nbsp; ")+" &nbsp;·&nbsp; 🕖 "+esc(when)+" Toronto time" }
-        else { cs=c.competitors.map(function(x){return esc(x.team.displayName)+" <b>"+esc(x.score||"–")+"</b>"}).join(" &nbsp;·&nbsp; ")+" &nbsp;·&nbsp; "+esc(state==="post"?"Final":(stt.type.detail||stt.type.description||"Live")) }
+        if(state==="pre"){ cs=c.competitors.map(function(x){return tlogo(x.team,22)+esc(x.team.displayName)}).join(" &nbsp;vs&nbsp; ")+" &nbsp;·&nbsp; 🕖 "+esc(when)+" Toronto time" }
+        else { cs=c.competitors.map(function(x){return tlogo(x.team,22)+esc(x.team.displayName)+" <b>"+esc(x.score||"–")+"</b>"}).join(" &nbsp;·&nbsp; ")+" &nbsp;·&nbsp; "+esc(state==="post"?"Final":(stt.type.detail||stt.type.description||"Live")) }
         return '<div class="listrow"><div class="grow"><b>'+esc(ev.name)+'</b><small>'+cs+'</small></div><button class="btn small" data-game="'+i+'">Details</button></div>';
       }).join("")||'<p class="small">No games on this slate right now.</p>';
       $$("[data-game]").forEach(function(b){ b.addEventListener("click",function(){
         var ev=evs[+b.getAttribute("data-game")]; var box=$("#spdetail");
         b.textContent="Loading…";
         var comp=ev.competitions[0], extra=[];
+        var lgRow=(comp.competitors||[]).map(function(x){return tlogo(x.team,40)+"<b>"+esc(x.team.displayName)+"</b>"}).join(" &nbsp;vs&nbsp; ");
         var when2=new Date(ev.date).toLocaleString("en-CA",{timeZone:"America/Toronto",weekday:"long",hour:"numeric",minute:"2-digit"});
         extra.push("🕖 "+esc(when2)+" Toronto time");
         var bc=(comp.broadcasts||[]).map(function(x){return (x.names||[]).join(", ")}).filter(Boolean);
@@ -1155,19 +1157,19 @@ SCREENS.sports={title:"Sports",html:function(){
           return '<div style="margin-top:8px;border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px"><b>⏳ Stream watch</b> — this game hasn\'t started. <span class="small">Its own page on '+gsrc.name+' opens about an hour before the start. Starts in <b data-wdcount>…</b> ('+esc(when2)+' Toronto).</span><p class="row" style="margin-top:8px"><a class="btn" href="'+gurl+'" data-ext="1" target="_blank" rel="noopener">Open this game\'s page now</a></p>'+q+'</div>';
         }
         if(window._wdT)clearInterval(window._wdT);
-        box.innerHTML='<p><b>'+esc(ev.name)+'</b><br>'+extra.join("<br>")+'<br><span class="small">Pulling the rest of the game file…</span></p>'+watchBlock();
+        box.innerHTML='<p>'+lgRow+'<br>'+extra.join("<br>")+'<br><span class="small">Pulling the rest of the game file…</span></p>'+watchBlock();
         box.scrollIntoView({block:"center"});
         if(gst==="pre"){
           var tickWd=function(){ var el=box.querySelector("[data-wdcount]"); if(!el){ clearInterval(window._wdT); return } var ms=startMs-Date.now(); if(ms<=0){ el.textContent="now — feeds should be open"; return } var h=Math.floor(ms/3600000), m=Math.floor(ms%3600000/60000), s=Math.floor(ms%60000/1000); el.textContent=(h>0?h+"h ":"")+m+"m "+s+"s" };
           tickWd(); window._wdT=setInterval(tickWd,1000);
         }
         var detDone=false;
-        var detFallback=function(){ if(detDone)return; detDone=true; box.innerHTML='<p><b>'+esc(ev.name)+'</b><br>'+extra.join("<br>")+'<br>The wire gave the score but not the rest of the detail file this time — what\'s above is off the scoreboard itself.</p>'+watchBlock(); b.textContent="Details" };
+        var detFallback=function(){ if(detDone)return; detDone=true; box.innerHTML='<p>'+lgRow+'<br>'+extra.join("<br>")+'<br>The wire gave the score but not the rest of the detail file this time — what\'s above is off the scoreboard itself.</p>'+watchBlock(); b.textContent="Details" };
         var detTimer=setTimeout(detFallback,8000);
         fetch("https://site.api.espn.com/apis/site/v2/sports/"+SPORTPATH[cur]+"/summary?event="+ev.id).then(function(r){return r.json()}).then(function(s){
           if(detDone)return; detDone=true; clearTimeout(detTimer);
           var gi=s.gameInfo||{}; var venue=gi.venue?gi.venue.fullName:"";
-          var lines=["<b>"+esc(ev.name)+"</b>"].concat(extra);
+          var lines=[lgRow].concat(extra);
           if(venue)lines.push("Venue: "+esc(venue));
           if(s.header&&s.header.competitions&&s.header.competitions[0].status)lines.push("Status: "+esc(s.header.competitions[0].status.type.description));
           var leaders=[];
@@ -1222,7 +1224,8 @@ SCREENS.sports={title:"Sports",html:function(){
           if(bookFav)why.push(bookFav===P.pick?"the book agrees":"the book favours "+esc(bookFav.team.displayName)+" — Clanker goes the other way");
         }
         return '<div class="listrow" style="align-items:flex-start"><div class="grow">'+
-        (P.pick?'<b>⭐ Clanker\'s pick: '+esc(P.pick.team.displayName)+' — '+P.chance+'%</b>':'<b>No pick — records not on the wire for this one</b>')+
+        '<div style="margin-bottom:2px">'+tlogo(P.away.team,26)+tlogo(P.home.team,26)+'</div>'+
+        (P.pick?'<b>⭐ Clanker\'s pick: '+tlogo(P.pick.team,22)+esc(P.pick.team.displayName)+' — '+P.chance+'%</b>':'<b>No pick — records not on the wire for this one</b>')+
         '<small>'+esc(P.ev.name)+' · 🕖 '+esc(when)+' Toronto time</small>'+
         (bookBits.length?'<small>Book'+(P.prov?" ("+esc(P.prov)+")":"")+': '+bookBits.join(" · ")+'</small>':"")+
         (why.length?'<small>Why: '+why.join(" · ")+'</small>':"")+
@@ -1257,7 +1260,7 @@ SCREENS.sports={title:"Sports",html:function(){
         if(!entries.length)return "";
         var rows=entries.slice(0,10).map(function(e){
           var stats=(e.stats||[]).filter(function(s){return order.indexOf(s.name)>=0&&!(lg==="nhl"&&s.name==="gamesBehind")}).sort(function(a,b){return order.indexOf(a.name)-order.indexOf(b.name)}).map(function(s){return esc(s.abbreviation||s.name)+" "+esc(s.displayValue||"")}).join(" · ");
-          return '<div class="listrow"><div class="grow"><b>'+esc(e.team.displayName)+'</b><small>'+stats+'</small></div></div>';
+          return '<div class="listrow"><div class="grow">'+tlogo(e.team,24)+'<b>'+esc(e.team.displayName)+'</b><small>'+stats+'</small></div></div>';
         }).join("");
         return '<h4 style="margin:12px 0 6px">'+esc(g.name||"")+'</h4>'+rows;
       }).join("");
