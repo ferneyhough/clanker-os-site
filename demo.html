@@ -5294,7 +5294,8 @@ SCREENS.librarian={title:"Librarian",html:function(){
       iaQuery("(title:(\""+q.replace(/"/g,"")+"\") OR creator:(\""+q.replace(/"/g,"")+"\") OR subject:(\""+q.replace(/"/g,"")+"\")) AND mediatype:texts AND language:(eng OR English)",12),
       fetchT("https://openlibrary.org/search.json?q="+encodeURIComponent(q)+"&limit=24&fields=title,author_name,first_publish_year,cover_i,ia,subject",12000).then(function(t){ return olDocs(JSON.parse(t)) }).catch(function(){ return [] })
     ]).then(function(rs){
-      var ia=rs[0], ol=rs[1].filter(function(b){ return !ia.some(function(a){ return a.title.toLowerCase()===b.title.toLowerCase() }) }).slice(0,6), h="";
+      var phrase=q.toLowerCase();
+      var ia=rs[0].slice().sort(function(a,b){ function rk(x){ var c=String(x.creator||"").toLowerCase(), t=(x.title||"").toLowerCase(); return (c.indexOf(phrase)>=0?3:0)+(t.indexOf(phrase)>=0?2:0) } return rk(b)-rk(a) }), ol=rs[1].filter(function(b){ return !ia.some(function(a){ return a.title.toLowerCase()===b.title.toLowerCase() }) }).slice(0,6), h="";
       if(ia.length)h+='<h4 style="margin:4px 0 8px">From the Archive — read right here</h4><div class="grid g3">'+ia.map(function(b){ return card(b,grabBtn(b)) }).join("")+'</div>';
       if(ol.length)h+='<h4 style="margin:14px 0 8px">More from Open Library</h4><div class="grid g3">'+ol.map(function(b){ return card(b,grabBtn(b)) }).join("")+'</div>';
       $("#lbres").innerHTML=h||'<p class="small">Nothing in the stacks under that — try another title or author.</p>';
@@ -5312,7 +5313,7 @@ SCREENS.librarian={title:"Librarian",html:function(){
   }
   fillSection("#lbsec-books","(creator:(\"Stephen King\" OR \"Dean Koontz\" OR Tolkien) OR subject:(Horror OR \"Epic fantasy\" OR \"Dark fantasy\" OR \"Horror tales\" OR \"Ghost stories\") OR title:(\"Lord of the Rings\" OR Hobbit)) AND mediatype:texts AND language:(eng OR English) AND downloads:[300 TO *] AND NOT subject:Manga AND NOT collection:comics",/manga|comic|graphic novel|epub collection/i);
   (function(){ var box=$("#lbsec-marvel"); if(!box)return;
-    var TAIL=" AND mediatype:texts AND language:(eng OR English) AND NOT subject:Manga";
+    var TAIL=" AND collection:comics AND mediatype:texts AND language:(eng OR English) AND NOT subject:Manga";
     var FQ="title:(Deadpool OR \"Silver Surfer\" OR Hulk OR Thor OR \"X-Men\" OR Avengers)"+TAIL;
     var MQ="(publisher:Marvel OR title:(\"Spider-Man\" OR \"Spider Man\" OR \"X-Men\" OR Avengers OR \"Iron Man\" OR Hulk OR Thor OR \"Captain America\" OR Wolverine OR Deadpool OR \"Fantastic Four\" OR Daredevil OR \"Black Panther\" OR \"Doctor Strange\" OR \"Silver Surfer\"))"+TAIL;
     var drop=/^NOVEL:|^MANGA:|eternauta/i;
@@ -5325,7 +5326,9 @@ SCREENS.librarian={title:"Librarian",html:function(){
         var picked=[], heroes=["deadpool","silver surfer","hulk","thor","x-men","avengers"];
         heroes.forEach(function(hw){ if(picked.length>=4)return; for(var k=0;k<fav.length;k++){ if(fav[k].title.toLowerCase().indexOf(hw)>=0){ picked.push(fav[k]); fav.splice(k,1); break } } });
         fav=picked;
-        return iaQuery(MQ,24,"downloads desc").then(function(mv){
+        var missing=heroes.filter(function(hw){ return !fav.some(function(b){ return b.title.toLowerCase().indexOf(hw)>=0 }) });
+        var extraP=missing.length?iaQuery("title:(\"Silver Surfer\" OR Avengers OR Deadpool OR Hulk) AND collection:comics AND mediatype:texts AND language:(eng OR English) AND NOT subject:Manga",18,"downloads desc").then(function(ex){ ex=clean(ex,seen); missing.forEach(function(hw){ if(fav.length>=5)return; for(var k=0;k<ex.length;k++){ if(ex[k].title.toLowerCase().indexOf(hw)>=0){ fav.push(ex[k]); break } } }) }):Promise.resolve();
+        return extraP.then(function(){ return iaQuery(MQ,24,"downloads desc") }).then(function(mv){
           mv=clean(mv,seen).slice(0,Math.max(0,6-pin.length-fav.length));
           var books=pin.concat(fav,mv);
           box.innerHTML=books.length?'<div class="grid g3">'+books.map(function(b){ return card(b,grabBtn(b)) }).join("")+'</div>':'<p class="small">That shelf didn\u2019t answer just now.</p>';
@@ -5357,8 +5360,8 @@ SCREENS.librarian={title:"Librarian",html:function(){
   fillSection("#lbsec-dyn","(publisher:Dynamite OR title:(\"Red Sonja\" OR \"The Shadow\" OR \"Green Hornet\" OR Vampirella OR \"Warlord of Mars\")) AND mediatype:texts AND language:(eng OR English) AND NOT subject:Manga",/^NOVEL:|^MANGA:/i);
   fillSection("#lbsec-idw","(publisher:IDW OR title:(\"Teenage Mutant Ninja Turtles\" OR Transformers OR \"G.I. Joe\" OR \"Judge Dredd\" OR \"Star Trek\")) AND mediatype:texts AND language:(eng OR English) AND NOT subject:Manga",/^NOVEL:|^MANGA:/i);
   fillSection("#lbsec-xover","(title:(\"Marvel vs DC\" OR \"DC versus Marvel\" OR \"JLA/Avengers\" OR Amalgam OR \"Batman versus\" OR \"Batman vs\" OR \"Superman vs\" OR \"Aliens vs Predator\" OR \"Batman vs Predator\" OR \"Superman vs Aliens\" OR \"Predator vs\" OR \"versus\" OR \" vs \" OR Crossover)) AND mediatype:texts AND language:(eng OR English) AND NOT subject:Manga",/^NOVEL:|^MANGA:/i);
-  fillSection("#lbsec-boom","(title:(BRZRKR) OR publisher:\"BOOM! Studios\" OR title:(\"Something is Killing the Children\" OR \"Once & Future\" OR Lumberjanes OR \"Mighty Morphin\" OR Klaus)) AND mediatype:texts AND language:(eng OR English) AND NOT subject:Manga",/^NOVEL:|^MANGA:/i);
-  fillSection("#lbsec-cap","(title:(Conan OR Predator OR Aliens OR Alien OR \"Aliens vs Predator\" OR \"Alien vs Predator\")) AND mediatype:texts AND language:(eng OR English) AND NOT subject:Manga",/^NOVEL:|^MANGA:/i);
+  fillSection("#lbsec-boom","(title:(BRZRKR) OR publisher:\"BOOM! Studios\" OR title:(\"Something is Killing the Children\" OR \"Once & Future\" OR Lumberjanes OR \"Mighty Morphin\" OR \"Over the Garden Wall\" OR \"Adventure Time\")) AND collection:comics AND mediatype:texts AND language:(eng OR English) AND NOT subject:Manga",/^NOVEL:|^MANGA:/i);
+  fillSection("#lbsec-cap","(title:(Conan OR Predator OR Aliens OR \"Aliens vs Predator\" OR \"Alien vs Predator\" OR \"Alien Resurrection\")) AND collection:comics AND mediatype:texts AND language:(eng OR English) AND NOT subject:Manga",/^NOVEL:|^MANGA:|alien races|roswell|ufo/i);
   fillSection("#lbsec-manga","(title:(Naruto OR Bleach OR Berserk OR Pokemon OR \"Dragon Ball\" OR \"One Piece\" OR \"My Hero Academia\")) AND mediatype:texts AND language:(eng OR English)",/ROM|\(U\)|\(USA\)|walkthrough|emulator/i);
   $$("[data-auth]").forEach(function(b){ b.addEventListener("click",function(){ var q=b.getAttribute("data-auth"); $("#lbq").value=q; search(q); $("#lbres").scrollIntoView({behavior:"smooth",block:"start"}) }) });
   $("#lbgo").addEventListener("click",function(){ var q=$("#lbq").value.trim(); if(q)search(q) });
@@ -5707,6 +5710,7 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     ["Real line art, at last","The painters paint in colour and ignore the words \u2018line art\u2019 \u2014 proven the hard way this morning. A coloring page is now painted, then turned into real line art on the spot: black lines on white, ready to print and colour.","FIXED","ok"],
     ["Three dead buttons, fixed","The bottom \u2190 Back to Launchpad bar now ends EVERY screen (Music was skipping it), and a News Read button can no longer be killed by an apostrophe in its own headline \u2014 Monday's hockey headline was one of the casualties.","FIXED","ok"],
     ["Guide: English only, no world soccer, more shelves","Non-English channels are out of the Guide (French included), soccer is out unless a North American team is in it, and the Guide gains two shelves: 🎵 Music and 🗣 Talk Shows. Game Shows got deeper too — Game Show Network, The Price Is Right and more, every one gate-proven before it lists.","NEW","ok"],
+    ["Word-match junk swept off the shelves","The check round caught shelves matching single words instead of the real thing \u2014 UFO books under Alien, spy files under BOOM!, books ABOUT Stephen King ahead of his own. Fixed: author searches rank the author\u2019s own books first, the Marvel shelf is back to hunting the comics collection with a second pass for any hero it missed, Conan/Alien/Predator stays inside the comics collection with the UFO shelf filtered out, and BOOM! lost the word that was dragging in spy files.","NEW","ok"],
     ["The library focuses on what you like","Owner\u2019s standing order, applied: the Books shelf now fills from your authors and your kinds of stories \u2014 King, Koontz, Tolkien, horror and epic fantasy \u2014 with similar-author chips under Your authors (Barker, Straub, Matheson, Lovecraft, Jordan, Brooks). Search is tightened to titles, authors and subjects so a name brings up that name\u2019s books, the Marvel shelf deals one card to each of your heroes, and the BOOM! shelf no longer mistakes a Wolverine book for BRZRKR.","NEW","ok"],
     ["Conan, Alien and Predator get their shelf","New Librarian section for the three you named \u2014 Conan, Alien and Predator on one shelf, Aliens vs Predator riding along, and Conan added to the Dark Horse net besides.","NEW","ok"],
     ["Your anime, on the VOD screen","A Watching Now panel lists the five you named \u2014 Solo Leveling, Overgeared, The Exiled Heavy Knight, Dragon Ball Super: Beerus and Black Clover \u2014 right above the dubbed-anime player, under your English rule with Dragon Ball as the exception.","NEW","ok"],
