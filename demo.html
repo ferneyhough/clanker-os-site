@@ -270,7 +270,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-2050";
+var CK_BUILD="v20261206-2056";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -1345,28 +1345,76 @@ SCREENS.radio={title:"Radio",html:function(){
 }};
 /* ================= News ================= */
 SCREENS.news={title:"News",html:function(){
-  return head("News","Live wires only — weather alerts from Environment Canada, headlines off the news wires.")+
+  /* Overhaul (owner, 2026-12-06): the local papers first — St. Thomas
+     Times-Journal, London Free Press, Toronto Sun — with articles that
+     open and read INSIDE Clanker; CBC for Canada; ESPN for hockey.
+     Weather alerts: ONE row per alert — Environment Canada issues the
+     same alert once per zone, and the old screen printed every zone as
+     its own row (the same alert eight times). */
+  return head("News","Your local papers, readable right here — plus Canada, hockey, and Environment Canada's alerts, each alert shown once.")+
+  '<div class="panel" id="nreader" style="display:none"></div>'+
   '<div class="panel"><h3>Weather alerts — Ontario</h3><div id="nwx"><p class="small">Checking Environment Canada…</p></div></div>'+
-  '<div class="panel"><h3>Hockey headlines</h3><div id="nhl"><p class="small">Pulling the sports wire…</p></div></div>'+
-  '<div class="panel"><h3>Canada</h3><div id="ntop"><p class="small">Pulling the news wire…</p></div></div>';
+  '<div class="panel"><h3>St. Thomas Times-Journal</h3><div id="nlocal1"><p class="small">Pulling the paper…</p></div></div>'+
+  '<div class="panel"><h3>London Free Press</h3><div id="nlocal2"><p class="small">Pulling the paper…</p></div></div>'+
+  '<div class="panel"><h3>Toronto Sun</h3><div id="nlocal3"><p class="small">Pulling the paper…</p></div></div>'+
+  '<div class="panel"><h3>Canada — CBC</h3><div id="ntop"><p class="small">Pulling the news wire…</p></div></div>'+
+  '<div class="panel"><h3>Hockey headlines</h3><div id="nhl"><p class="small">Pulling the sports wire…</p></div></div>';
 },init:function(){
-  fetch("https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=50").then(function(r){return r.json()}).then(function(d){
-    var seenA={}, feats=(d.features||[]).filter(function(f){ var p=f.properties||{}; return /ON|Ontario/i.test(JSON.stringify(p).slice(0,400)) }).filter(function(f){ var p=f.properties||{}; var k=(p.alert_name_en||p.alert_name||"")+"|"+(p.alert_text_en||p.description||"").slice(0,80); if(seenA[k])return false; seenA[k]=1; return true }).slice(0,8);
-    $("#nwx").innerHTML=feats.length?feats.map(function(f){ var p=f.properties||{}; var name=p.alert_name_en||p.alert_name||p.feature_area_en||"Weather alert"; var desc=(p.alert_text_en||p.description||"").slice(0,220);
-      return '<div class="listrow"><div class="grow"><b>'+esc(name)+'</b><small>'+esc(desc)+'</small></div><span class="tag warn">ALERT</span></div>' }).join("")
+  function px(u){ return fetch("https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(u)).then(function(r){ if(!r.ok)throw new Error("px1"); return r.text() }).catch(function(){ return fetch("https://api.allorigins.win/raw?url="+encodeURIComponent(u)).then(function(r){ if(!r.ok)throw new Error("px2"); return r.text() }) }) }
+  function rssItems(t){
+    var doc=new DOMParser().parseFromString(t,"text/xml"), items=doc.querySelectorAll("item"), out=[];
+    for(var i=0;i<items.length&&out.length<8;i++){ var it=items[i], g=function(s){ var n=it.querySelector(s); return n?n.textContent:"" };
+      out.push({t:g("title"), l:g("link"), d:g("pubDate"), s:(it.querySelector("source")||{}).textContent||""}) }
+    return out;
+  }
+  window._nRead=function(url,title){
+    var box=$("#nreader"); box.style.display=""; box.innerHTML='<h3>'+esc(title)+'</h3><p class="small">Pulling the article in…</p>';
+    box.scrollIntoView({block:"start"});
+    px(url).then(function(t){
+      var doc=new DOMParser().parseFromString(t,"text/html"), ps=[], seenP={};
+      doc.querySelectorAll("p").forEach(function(p){ var s=(p.textContent||"").replace(/\s+/g," ").trim(); if(s.length>60&&!seenP[s]){ seenP[s]=1; ps.push(s) } });
+      ps=ps.filter(function(s){ return !/cookie|subscribe|newsletter|sign up|advertisement/i.test(s) }).slice(0,30);
+      if(ps.length<2)throw new Error("thin");
+      box.innerHTML='<h3>'+esc(title)+'</h3>'+ps.map(function(s){ return '<p style="margin:8px 0;line-height:1.55">'+esc(s)+'</p>' }).join("")+'<p class="row" style="margin-top:10px"><a class="btn small" href="'+esc(url)+'">Open on the paper\'s site</a><button class="btn small" onclick="document.getElementById(\'nreader\').style.display=\'none\'">Close</button></p>';
+    }).catch(function(){
+      box.innerHTML='<h3>'+esc(title)+'</h3><p class="small">The paper wouldn\'t hand the article text to the reader this time — it opens in the viewer instead.</p>';
+      openWeb(title,url);
+    });
+  };
+  function rows(el,items,paper){
+    $(el).innerHTML=items.length?items.map(function(o){
+      var when=o.d?new Date(o.d).toLocaleString("en-CA",{timeZone:"America/Toronto",weekday:"short",hour:"numeric",minute:"2-digit"}):"";
+      return '<div class="listrow"><div class="grow"><b>'+esc(o.t)+'</b><small>'+esc(paper)+(when?" · "+esc(when):"")+'</small></div><button class="btn small" onclick="_nRead(\''+esc(o.l)+'\',\''+esc(o.t).replace(/'/g,"\\'")+'\')">Read</button></div>' }).join("")
+      :'<p class="small">The wire answered empty just now — reload to try again.</p>';
+  }
+  function paper(el,q,paperName){
+    px("https://news.google.com/rss/search?q="+encodeURIComponent(q)+"&hl=en-CA&gl=CA&ceid=CA:en").then(function(t){ rows(el,rssItems(t),paperName) }).catch(function(){ $(el).innerHTML='<p class="small">That paper\'s wire didn\'t answer just now.</p>' });
+  }
+  paper("#nlocal1","site:stthomastimesjournal.com","St. Thomas Times-Journal");
+  paper("#nlocal2","site:lfpress.com","London Free Press");
+  paper("#nlocal3","site:torontosun.com","Toronto Sun");
+  fetch("https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=100").then(function(r){return r.json()}).then(function(d){
+    var byName={}, order=[];
+    (d.features||[]).forEach(function(f){ var p=f.properties||{}; if(!/ON|Ontario/i.test(JSON.stringify(p).slice(0,400)))return;
+      var nm=p.alert_name_en||p.alert_name||""; if(!nm)return;
+      if(!byName[nm]){ byName[nm]={name:nm,text:(p.alert_text_en||p.description||""),zones:0}; order.push(nm) }
+      byName[nm].zones++;
+    });
+    var list=order.slice(0,5).map(function(nm){ return byName[nm] });
+    $("#nwx").innerHTML=list.length?list.map(function(a){
+      return '<div class="listrow"><div class="grow"><b>'+esc(a.name)+'</b><small>'+esc(a.text.slice(0,220))+(a.zones>1?' ('+a.zones+' zones under this one alert)':'')+'</small></div><span class="tag warn">ALERT</span></div>' }).join("")
       :'<p class="small">No Ontario alerts on the board right now — that\'s the live answer.</p>';
   }).catch(function(){ $("#nwx").innerHTML='<p class="small">Environment Canada\'s wire didn\'t answer.</p>' });
   fetch("https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/news?limit=8").then(function(r){return r.json()}).then(function(d){
     var arts=d.articles||[];
-    $("#nhl").innerHTML=arts.map(function(a){ var link=(a.links&&a.links.web)?a.links.web.href:"#"; return '<div class="listrow"><div class="grow"><b>'+esc(a.headline)+'</b><small>'+esc((a.description||"").slice(0,140))+'</small></div><a class="btn small" href="'+esc(link)+'" target="_blank" rel="noopener">Read</a></div>' }).join("")||'<p class="small">No headlines right now.</p>';
+    $("#nhl").innerHTML=arts.map(function(a){ var link=(a.links&&a.links.web)?a.links.web.href:"#"; return '<div class="listrow"><div class="grow"><b>'+esc(a.headline)+'</b><small>'+esc((a.description||"").slice(0,140))+'</small></div><button class="btn small" onclick="_nRead(\''+esc(link)+'\',\''+esc(a.headline).replace(/'/g,"\\'")+'\')">Read</button></div>' }).join("")||'<p class="small">No headlines right now.</p>';
   }).catch(function(){ $("#nhl").innerHTML='<p class="small">The sports wire didn\'t answer.</p>' });
-  function cbcFetch(u){ return fetch(u).then(function(r){ if(!r.ok)throw new Error("cbc"); return r.text() }) }
-  cbcFetch("https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent("https://www.cbc.ca/cmlink/rss-topstories")).catch(function(){ return cbcFetch("https://api.allorigins.win/raw?url="+encodeURIComponent("https://www.cbc.ca/cmlink/rss-topstories")) }).then(function(t){
-    var doc=new DOMParser().parseFromString(t,"text/xml"); var items=doc.querySelectorAll("item");
-    var out=[]; for(var i=0;i<Math.min(8,items.length);i++){ var it=items[i]; out.push({t:it.querySelector("title")?it.querySelector("title").textContent:"",l:it.querySelector("link")?it.querySelector("link").textContent:"#"}) }
-    $("#ntop").innerHTML=out.length?out.map(function(o){ return '<div class="listrow"><div class="grow"><b>'+esc(o.t)+'</b><small>CBC — top stories</small></div><a class="btn small" href="'+esc(o.l)+'" target="_blank" rel="noopener">Read</a></div>' }).join(""):'<p class="small">The news wire answered empty.</p>';
-  }).catch(function(){ $("#ntop").innerHTML='<p class="small">The top-stories wire didn\'t answer — the alerts and hockey headlines above are live.</p>' });
+  px("https://www.cbc.ca/cmlink/rss-topstories").then(function(t){
+    var items=rssItems(t);
+    $("#ntop").innerHTML=items.length?items.map(function(o){ return '<div class="listrow"><div class="grow"><b>'+esc(o.t)+'</b><small>CBC — top stories</small></div><button class="btn small" onclick="_nRead(\''+esc(o.l)+'\',\''+esc(o.t).replace(/'/g,"\\'")+'\')">Read</button></div>' }).join(""):'<p class="small">The news wire answered empty.</p>';
+  }).catch(function(){ $("#ntop").innerHTML='<p class="small">The top-stories wire didn\'t answer — the local papers above are live.</p>' });
 }};
+
 
 /* ================= Music ================= */
 SCREENS.music={title:"Music",html:function(){
@@ -2966,6 +3014,7 @@ SCREENS.family={title:"Family Tree",html:function(){
 SCREENS.canada={title:"Canada",html:function(){
   var h=head("Canada","Canadian sources, built in — Statistics Canada, Environment Canada, Library and Archives Canada, Nova Scotia Archives.");
   h+='<div class="panel"><h3>St. Thomas — right now</h3><p class="small" id="canwx">Pulling the weather wire…</p><p class="small">Alerts are Environment Canada\'s word, never altered — <a href="https://weather.gc.ca/en/location/index.html?coords=42.779,-81.183" target="_blank" rel="noopener">the official St. Thomas page</a> carries them.</p></div>';
+  h+='<div class="panel"><h3>Full forecast — St. Thomas</h3><div id="canhour" class="row" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px"><p class="small">Pulling the hours…</p></div><div id="candays" style="margin-top:6px"></div><p class="small">The full picture — the next 24 hours, then the week — rebuilt in the app from the weather wire, the way a forecast should read.</p></div>';
   h+='<div class="panel"><h3>Ask Canada</h3><div class="row"><input type="text" id="canq" placeholder="Ask about a Canadian service, benefit, record…" style="flex:1;min-width:200px"><button class="btn primary" id="canqgo">Search Canada.ca</button></div><p class="small">Searches the government\'s own site. It opens in its own tab — Canada.ca won\'t sit inside another app.</p></div>';
   h+='<div class="panel"><h3>The sources</h3>'+
   '<div class="listrow"><div class="grow"><b>Statistics Canada</b><small>Census and data tables — free</small></div><a class="btn small" href="https://www150.statcan.gc.ca" target="_blank" rel="noopener">Open</a></div>'+
@@ -2975,9 +3024,22 @@ SCREENS.canada={title:"Canada",html:function(){
   h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
   return h;
 },init:function(){
-  fetch("https://api.open-meteo.com/v1/forecast?latitude=42.78&longitude=-81.18&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=America%2FToronto").then(function(r){return r.json()}).then(function(d){
-    var c=d.current, codes={0:"Clear",1:"Mainly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Fog",51:"Light drizzle",53:"Drizzle",55:"Drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",71:"Light snow",73:"Snow",75:"Heavy snow",80:"Showers",81:"Showers",82:"Heavy showers",95:"Thunderstorm"};
-    $("#canwx").innerHTML="<b>"+Math.round(c.temperature_2m)+"°C</b> · "+(codes[c.weather_code]||"—")+" · wind "+Math.round(c.wind_speed_10m)+" km/h · today "+Math.round(d.daily.temperature_2m_min[0])+"° to "+Math.round(d.daily.temperature_2m_max[0])+"°";
+  fetch("https://api.open-meteo.com/v1/forecast?latitude=42.78&longitude=-81.18&current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&forecast_days=7&timezone=America%2FToronto").then(function(r){return r.json()}).then(function(d){
+    var c=d.current, codes={0:"Clear",1:"Mainly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Fog",51:"Light drizzle",53:"Drizzle",55:"Drizzle",56:"Freezing drizzle",57:"Freezing drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Freezing rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow grains",80:"Showers",81:"Showers",82:"Heavy showers",85:"Snow showers",86:"Snow showers",95:"Thunderstorm",96:"Thunderstorm, hail",99:"Thunderstorm, hail"};
+    var icons={0:"☀️",1:"🌤️",2:"⛅",3:"☁️",45:"🌫️",48:"🌫️",51:"🌦️",53:"🌦️",55:"🌦️",56:"🌦️",57:"🌦️",61:"🌧️",63:"🌧️",65:"🌧️",66:"🌧️",67:"🌧️",71:"🌨️",73:"🌨️",75:"🌨️",77:"🌨️",80:"🌦️",81:"🌦️",82:"🌦️",85:"🌨️",86:"🌨️",95:"⛈️",96:"⛈️",99:"⛈️"};
+    $("#canwx").innerHTML="<b>"+Math.round(c.temperature_2m)+"°C</b> · "+(codes[c.weather_code]||"—")+" · wind "+Math.round(c.wind_speed_10m)+" km/h · humidity "+Math.round(c.relative_humidity_2m)+"% · today "+Math.round(d.daily.temperature_2m_min[0])+"° to "+Math.round(d.daily.temperature_2m_max[0])+"°";
+    var H=d.hourly, nowI=0;
+    for(var i=0;i<H.time.length;i++){ if(new Date(H.time[i])<=new Date())nowI=i }
+    var hh="";
+    for(var j=nowI;j<Math.min(nowI+24,H.time.length);j++){
+      var hr=new Date(H.time[j]).toLocaleString("en-CA",{timeZone:"America/Toronto",hour:"numeric"});
+      hh+='<div style="flex:0 0 auto;text-align:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;min-width:74px"><div class="small">'+esc(hr)+'</div><div style="font-size:19px">'+(icons[H.weather_code[j]]||"")+'</div><div><b>'+Math.round(H.temperature_2m[j])+'°</b></div><div class="small">'+(codes[H.weather_code[j]]||"")+'</div><div class="small" style="color:#6fd3ff">💧 '+(H.precipitation_probability[j]==null?"—":H.precipitation_probability[j]+"%")+'</div></div>';
+    }
+    $("#canhour").innerHTML=hh;
+    var D=d.daily;
+    $("#candays").innerHTML=D.time.map(function(t,i){
+      var dn=new Date(t+"T12:00:00").toLocaleDateString("en-CA",{timeZone:"America/Toronto",weekday:"long"});
+      return '<div class="listrow"><div class="grow"><b>'+(i===0?"Today":dn)+'</b><small>'+(icons[D.weather_code[i]]||"")+' '+(codes[D.weather_code[i]]||"")+' · 💧 '+(D.precipitation_probability_max[i]==null?"—":D.precipitation_probability_max[i]+"%")+' · wind to '+Math.round(D.wind_speed_10m_max[i])+' km/h</small></div><span><b>'+Math.round(D.temperature_2m_max[i])+'°</b> <span class="dim">/ '+Math.round(D.temperature_2m_min[i])+'°</span></span></div>' }).join("");
   }).catch(function(){ $("#canwx").textContent="The weather wire didn't answer — the official page link below always works." });
   $("#canqgo").addEventListener("click",function(){
     var q=($("#canq").value||"").trim(); if(!q)return;
