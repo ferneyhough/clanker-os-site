@@ -1,0 +1,138 @@
+{
+ "built": "2026-12-07 12:07",
+ "formats": {
+  "standard": [
+   {
+    "name": "Azorius Momo",
+    "share": 7.6,
+    "url": "https://www.mtggoldfish.com/archetype/standard-azorius-momo-woe"
+   },
+   {
+    "name": "4c Control",
+    "share": 7.5,
+    "url": "https://www.mtggoldfish.com/archetype/standard-4c-control-woe"
+   },
+   {
+    "name": "Jund Sacrifice",
+    "share": 7.3,
+    "url": "https://www.mtggoldfish.com/archetype/standard-jund-sacrifice-woe"
+   },
+   {
+    "name": "Dimir Control",
+    "share": 6.6,
+    "url": "https://www.mtggoldfish.com/archetype/standard-dimir-control-woe"
+   },
+   {
+    "name": "Dimir Midrange",
+    "share": 6.2,
+    "url": "https://www.mtggoldfish.com/archetype/standard-dimir-midrange-woe"
+   },
+   {
+    "name": "Mono-Green Landfall",
+    "share": 6.1,
+    "url": "https://www.mtggoldfish.com/archetype/standard-mono-green-landfall-woe"
+   },
+   {
+    "name": "Selesnya Aggro",
+    "share": 6.0,
+    "url": "https://www.mtggoldfish.com/archetype/standard-selesnya-aggro-woe"
+   },
+   {
+    "name": "Dimir Reanimator",
+    "share": 5.2,
+    "url": "https://www.mtggoldfish.com/archetype/standard-dimir-reanimator-woe"
+   }
+  ],
+  "explorer": [
+   {
+    "name": "Other",
+    "share": 0.0,
+    "url": "https://www.mtggoldfish.com/archetype/explorer-other"
+   }
+  ],
+  "brawl": [
+   {
+    "name": "Alela, Artful Provocateur",
+    "share": 5.1,
+    "url": "https://www.mtggoldfish.com/archetype/brawl-alela-artful-provocateur"
+   },
+   {
+    "name": "Sin, Spira&#39;s Punishment",
+    "share": 5.1,
+    "url": "https://www.mtggoldfish.com/archetype/brawl-sin-spira-s-punishment"
+   },
+   {
+    "name": "Dathon, His Heart Open",
+    "share": 5.1,
+    "url": "https://www.mtggoldfish.com/archetype/brawl-dathon-his-heart-open"
+   },
+   {
+    "name": "Bristly Bill, Spine Sower",
+    "share": 2.6,
+    "url": "https://www.mtggoldfish.com/archetype/brawl-bristly-bill-spine-sower"
+   },
+   {
+    "name": "Pantlaza, Sun-Favored",
+    "share": 2.6,
+    "url": "https://www.mtggoldfish.com/archetype/brawl-pantlaza-sun-favored"
+   },
+   {
+    "name": "Roxanne, Starfall Savant",
+    "share": 2.6,
+    "url": "https://www.mtggoldfish.com/archetype/brawl-roxanne-starfall-savant"
+   },
+   {
+    "name": "Yenna, Redtooth Regent",
+    "share": 2.6,
+    "url": "https://www.mtggoldfish.com/archetype/brawl-yenna-redtooth-regent"
+   },
+   {
+    "name": "Errant and Giada",
+    "share": 2.6,
+    "url": "https://www.mtggoldfish.com/archetype/brawl-errant-and-giada"
+   }
+  ],
+  "pioneer": [
+   {
+    "name": "Temur Lessons",
+    "share": 18.7,
+    "url": "https://www.mtggoldfish.com/archetype/pioneer-temur-lessons"
+   },
+   {
+    "name": "Bant Scapeshift",
+    "share": 8.5,
+    "url": "https://www.mtggoldfish.com/archetype/pioneer-bant-scapeshift"
+   },
+   {
+    "name": "Golgari Midrange",
+    "share": 6.9,
+    "url": "https://www.mtggoldfish.com/archetype/pioneer-golgari-midrange"
+   },
+   {
+    "name": "Abzan Greasefang",
+    "share": 6.6,
+    "url": "https://www.mtggoldfish.com/archetype/pioneer-abzan-greasefang"
+   },
+   {
+    "name": "Azorius Control",
+    "share": 5.2,
+    "url": "https://www.mtggoldfish.com/archetype/pioneer-azorius-control"
+   },
+   {
+    "name": "Mono-White Humans",
+    "share": 4.9,
+    "url": "https://www.mtggoldfish.com/archetype/pioneer-mono-white-humans"
+   },
+   {
+    "name": "Simic Scapeshift",
+    "share": 3.9,
+    "url": "https://www.mtggoldfish.com/archetype/pioneer-simic-scapeshift"
+   },
+   {
+    "name": "Jund Sacrifice",
+    "share": 3.3,
+    "url": "https://www.mtggoldfish.com/archetype/pioneer-jund-sacrifice-a753541c-3269-45a7-beeb-d907ff98334d"
+   }
+  ]
+ }
+}

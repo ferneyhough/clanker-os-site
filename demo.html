@@ -2025,6 +2025,7 @@ SCREENS.creators={title:"Creators",html:function(){
   h+='<div class="panel"><h3>\uD83E\uDD4A Nick Savage \u2014 SavageReacts</h3><p class="small">Combat sports reactions from Yorkshire \u2014 4.4 million followers. His newest Facebook reels, listed right here and playing in the player above.</p><div id="cr-savagefb"><p class="small">Pulling his newest reels\u2026</p></div><p class="row"><a class="btn small primary" href="https://www.facebook.com/SavageReacts/reels/" target="_blank" rel="noopener">Open his reels</a></p></div>';
   h+='<div class="panel"><h3>\uD83D\uDDFF Randall Carlson</h3><p class="small">Ancient mysteries and catastrophism \u2014 Younger Dryas impacts, the Carolina Bays, lost Ice Age worlds. Daily clips from the Randall Carlson Fan page; his own page is linked below.</p><div id="cr-randallfb"><p class="small">Pulling the newest clips\u2026</p></div><p class="row"><a class="btn small primary" href="https://www.facebook.com/profile.php?id=61596728091198&sk=reels_tab" target="_blank" rel="noopener">Open the clips</a><a class="btn small" href="https://www.facebook.com/TheRandallCarlson" target="_blank" rel="noopener">His own page</a></p></div>';
   h+='<div class="panel"><h3>\uD83C\uDFAE Asmongold \u2014 daily clips</h3><p class="small">The streamer, in short form \u2014 daily clips of Asmongold reacting to games and internet culture, from the Asmongold Clip page.</p><div id="cr-asmonfb"><p class="small">Pulling the newest clips\u2026</p></div><p class="row"><a class="btn small primary" href="https://www.facebook.com/profile.php?id=61569730510293&sk=reels_tab" target="_blank" rel="noopener">Open the clips</a></p></div>';
+  h+='<div class="panel"><h3>\uD83C\uDFCD Nitro Circus</h3><p class="small">Travis Pastrana\u2019s action-sports crew \u2014 23 million followers of FMX and BMX madness. Their newest Facebook reels, listed right here.</p><div id="cr-nitrofb"><p class="small">Pulling their newest reels\u2026</p></div><p class="row"><a class="btn small primary" href="https://www.facebook.com/NitroCircus/reels/" target="_blank" rel="noopener">Open their reels</a></p></div>';
   h+='<div class="panel"><h3>\u2795 Add your own</h3><p class="small">Paste a YouTube channel ID (it starts with UC \u2014 it\u2019s in the channel\u2019s own links) and Clanker adds it to your feed on this device.</p><div class="row"><input type="text" id="crownname" placeholder="Name \u2014 e.g. My favourite channel" style="flex:1;min-width:160px"><input type="text" id="crownid" placeholder="Channel ID \u2014 UC\u2026" style="flex:1;min-width:160px"><button class="btn primary" id="crownadd">Add</button></div><div id="crownhere"></div></div>';
   return h;
 },init:function(){
@@ -2066,8 +2067,8 @@ SCREENS.creators={title:"Creators",html:function(){
     $$("[data-fbplay]",el).forEach(function(b){ b.addEventListener("click",function(){ var r=items[Number(b.getAttribute("data-fbplay"))]; playFb(r.url,r.title) }) });
   }
   (WIRES.fbreels?Promise.resolve(WIRES.fbreels):fetch("fbreels.json").then(function(r){ return r.json() })).then(function(j){
-    renderFb($("#cr-tfnfb"),j.tfn); renderFb($("#cr-thunderfb"),j.thunder); renderFb($("#cr-jonfb"),j.jon); renderFb($("#cr-mrballenfb"),j.mrballen); renderFb($("#cr-shawnfb"),j.shawn); renderFb($("#cr-savagefb"),j.savage); renderFb($("#cr-randallfb"),j.randall); renderFb($("#cr-asmonfb"),j.asmon);
-  }).catch(function(){ ["#cr-tfnfb","#cr-thunderfb","#cr-jonfb","#cr-mrballenfb","#cr-shawnfb","#cr-savagefb","#cr-randallfb","#cr-asmonfb"].forEach(function(id){ var el=$(id); if(el)el.innerHTML='<p class="small">The reels bundle didn\u2019t answer just now.</p>' }) });
+    renderFb($("#cr-tfnfb"),j.tfn); renderFb($("#cr-thunderfb"),j.thunder); renderFb($("#cr-jonfb"),j.jon); renderFb($("#cr-mrballenfb"),j.mrballen); renderFb($("#cr-shawnfb"),j.shawn); renderFb($("#cr-savagefb"),j.savage); renderFb($("#cr-randallfb"),j.randall); renderFb($("#cr-asmonfb"),j.asmon); renderFb($("#cr-nitrofb"),j.nitro);
+  }).catch(function(){ ["#cr-tfnfb","#cr-thunderfb","#cr-jonfb","#cr-mrballenfb","#cr-shawnfb","#cr-savagefb","#cr-randallfb","#cr-asmonfb","#cr-nitrofb"].forEach(function(id){ var el=$(id); if(el)el.innerHTML='<p class="small">The reels bundle didn\u2019t answer just now.</p>' }) });
   var pel=$("#cr-ninjaspod");
   function renderPod(items){
     if(!items||!items.length){ pel.innerHTML='<p class="small">The podcast wire didn\u2019t answer just now.</p>'; return }
@@ -4360,8 +4361,135 @@ SCREENS.games={title:"Games",html:function(){
   '<div class="panel"><h3>Top deals</h3><div id="gdeals" class="small">Pulling the deals wire…</div></div>'+
   '<div class="panel"><h3>Watch</h3><div class="row"><a class="btn" href="https://www.twitch.tv/directory" data-ext target="_blank" rel="noopener">Twitch — browse games</a><a class="btn" href="https://www.youtube.com/results?search_query=gameplay" target="_blank" rel="noopener">YouTube gameplay</a></div></div>'+
   '<div class="panel"><h3>🆕 Newest deals</h3><div data-autoload="p1NewDeals"><p class="small">Pulling the newest deals…</p></div></div>'+
+  '<div class="panel"><h3>🃏 TCG Desk — deck builder &amp; top decks</h3><p class="small">One desk for the card games: build a deck here, copy it out in the game\'s own format. MTG Arena is the owner\'s morning game — in the PC app it comes preinstalled, ready to play.</p><div class="row" id="tcgtabs"><button class="btn small" data-tcg="mtg">MTG Arena</button><button class="btn small" data-tcg="pkm">Pokémon TCG Live</button><button class="btn small" data-tcg="ygo">Yu-Gi-Oh! Master Duel</button><button class="btn small" data-tcg="tts">Tabletop Simulator</button></div><div id="tcgbody" style="margin-top:10px"></div></div>'+
   '<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
 },init:function(){
+  /* TCG DESK (owner order 2026-12-07): one desk for any online TCG — build a
+     deck, copy it out in the game's own format. MTGA is the flagship (his
+     morning game; preinstalled in the PC app). Card data: Scryfall (MTG),
+     pokemontcg.io (Pokemon), YGOPRODeck (Yu-Gi-Oh!) — all answer directly.
+     Top decks: MTGGoldfish metagame snapshot (mtg.json, rebuilt mornings);
+     their LIST pages wall off embedding, so archetypes link out, labelled. */
+  (function(){
+    var tabs=$("#tcgtabs"), body=$("#tcgbody"); if(!tabs||!body) return;
+    function ls(k,d){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):d }catch(e){ return d } }
+    function sv(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)) }catch(e){} }
+    function cpText(t,btn){ function done(){ if(btn){ var o=btn.textContent; btn.textContent="Copied ✓"; setTimeout(function(){ btn.textContent=o },1600) } }
+      if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(done,done) }
+      else { var ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy") }catch(e){} ta.remove(); done() } }
+    var game="mtg", RES=[];
+    function markTabs(){ tabs.querySelectorAll("[data-tcg]").forEach(function(b){ b.classList.toggle("primary", b.getAttribute("data-tcg")===game) }) }
+    tabs.addEventListener("click",function(e){ var b=e.target.closest("[data-tcg]"); if(!b) return; game=b.getAttribute("data-tcg"); render() });
+    function zoneRows(deck,z){ return deck[z].map(function(c,i){ return '<div class="row" style="align-items:center;gap:6px"><span style="flex:1"><b>'+c.q+'×</b> '+esc(c.name)+(c.set?' <span class="small">(' +esc(c.set)+(c.num?' '+esc(c.num):'')+')</span>':'')+'</span><button class="btn small" data-act="zup" data-g="'+game+'" data-z="'+z+'" data-i="'+i+'">+</button><button class="btn small" data-act="zdn" data-g="'+game+'" data-z="'+z+'" data-i="'+i+'">−</button><button class="btn small" data-act="zdel" data-g="'+game+'" data-z="'+z+'" data-i="'+i+'">✕</button></div>' }).join("") }
+    function zoneCount(deck,z){ return deck[z].reduce(function(a,c){ return a+c.q },0) }
+    /* ---- MTG ---- */
+    var MD=ls("ck_tcg_mtg",null)||{name:"My Arena deck",main:[],side:[]};
+    function mdSave(){ sv("ck_tcg_mtg",MD) }
+    function mdDeckHTML(){ var saves=ls("ck_tcg_mtg_saves",[]);
+      return '<h4 style="margin:14px 0 6px">Your deck — <input type="text" id="mdname" value="'+esc(MD.name)+'" style="max-width:220px"></h4>'
+      +'<p class="small">Mainboard: <b>'+zoneCount(MD,"main")+'</b> cards · Sideboard: <b>'+zoneCount(MD,"side")+'</b></p>'
+      +'<div id="mdmain">'+zoneRows(MD,"main")+'</div>'
+      +(MD.side.length?'<p class="small" style="margin-top:8px">Sideboard</p><div id="mdside">'+zoneRows(MD,"side")+'</div>':'')
+      +'<div class="row" style="margin-top:10px"><button class="btn primary" data-act="mcopy">📋 Copy for Arena</button><button class="btn" data-act="msave">Save deck</button>'
+      +(saves.length?'<select id="mdloadsel">'+saves.map(function(x,i){ return '<option value="'+i+'">'+esc(x.name)+'</option>' }).join("")+'</select><button class="btn" data-act="mload">Load</button><button class="btn" data-act="mdelsave">Delete saved</button>':'')
+      +'<button class="btn" data-act="mclear">Clear</button></div>'
+      +'<p class="small">In MTG Arena: open <b>Decks → Import</b> and the copied list builds the deck. In the PC app, Arena itself comes preinstalled — your morning game, ready.</p>' }
+    function mdRender(){ var d=$("#mdwrap"); if(d) d.innerHTML=mdDeckHTML(); var n=$("#mdname"); if(n) n.addEventListener("change",function(){ MD.name=n.value||"My Arena deck"; mdSave() }) }
+    function rMtg(){ markTabs();
+      body.innerHTML='<div class="row"><input type="text" id="mq" placeholder="Search Magic cards — try: lightning bolt" style="flex:1;min-width:180px"><button class="btn primary" data-act="msearch">Search</button></div>'
+      +'<div id="mres" style="margin-top:8px"></div><div id="mdwrap">'+mdDeckHTML()+'</div>'
+      +'<h4 style="margin:16px 0 6px">Top decks — the metagame right now</h4><div class="row" id="mfmts">'
+      +["standard","pioneer","historic","timeless","alchemy","explorer","brawl"].map(function(f){ return '<button class="btn small" data-act="fmt" data-f="'+f+'">'+f.charAt(0).toUpperCase()+f.slice(1)+'</button>' }).join("")+'</div>'
+      +'<div id="mmeta" style="margin-top:8px"><p class="small">Pick a format — the snapshot is rebuilt every morning from MTGGoldfish\'s metagame pages.</p></div>'
+      +'<p class="small">Full deck lists open on MTGGoldfish (their list pages won\'t sit inside another app — the PC build pulls them down for you). The builder above is fully working either way.</p>';
+      mdRender();
+      var q=$("#mq"); q.addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); doMSearch() } }) }
+    function doMSearch(){ var q=($("#mq")||{}).value||""; var box=$("#mres"); if(!q.trim()||!box) return; box.innerHTML='<p class="small">Searching Scryfall…</p>';
+      fetch("https://api.scryfall.com/cards/search?q="+encodeURIComponent(q)+"&unique=cards&order=name").then(function(r){ return r.json() }).then(function(j){ RES=(j.data||[]).slice(0,14);
+        box.innerHTML=RES.length?RES.map(function(c,i){ return '<div class="row" style="align-items:center;gap:6px"><span style="flex:1"><b>'+esc(c.name)+'</b> <span class="small">'+esc(c.mana_cost||"")+' · '+esc(c.type_line||"")+' · '+(c.set||"").toUpperCase()+' '+esc(c.collector_number||"")+'</span></span><button class="btn small" data-act="madd" data-z="main" data-i="'+i+'">+ Main</button><button class="btn small" data-act="madd" data-z="side" data-i="'+i+'">+ Side</button></div>' }).join(""):'<p class="small">No cards matched that.</p>' }).catch(function(){ box.innerHTML='<p class="small">The card wire didn\'t answer — try again in a moment.</p>' }) }
+    function mdCopy(btn){ var lines=["Deck"]; MD.main.forEach(function(c){ lines.push(c.q+" "+c.name+(c.set?" ("+c.set+") "+(c.num||""):"")) });
+      if(MD.side.length){ lines.push(""); lines.push("Sideboard"); MD.side.forEach(function(c){ lines.push(c.q+" "+c.name+(c.set?" ("+c.set+") "+(c.num||""):"")) }) }
+      cpText(lines.join("\n"),btn) }
+    function mdMeta(fmt){ var box=$("#mmeta"); if(!box) return; box.innerHTML='<p class="small">Pulling the snapshot…</p>';
+      fetch("mtg.json").then(function(r){ return r.json() }).then(function(j){ var rows=(j.formats||{})[fmt];
+        if(!rows||!rows.length){ box.innerHTML='<p class="small">No archetype table for '+esc(fmt)+' in the current snapshot — Goldfish publishes one for Standard, Pioneer, Brawl and Explorer in this view. Snapshot built '+(j.built||"")+'.</p>'; return }
+        box.innerHTML='<p class="small">'+esc(fmt.charAt(0).toUpperCase()+fmt.slice(1))+' — snapshot built '+(j.built||"")+'</p>'+rows.map(function(a){ return '<div class="row" style="align-items:center;gap:6px"><span style="flex:1"><b>'+esc(a.name)+'</b> <span class="small">'+a.share+'% of the meta</span></span><a class="btn small" href="'+esc(a.url)+'" target="_blank" rel="noopener">View decks</a></div>' }).join("") }).catch(function(){ box.innerHTML='<p class="small">The snapshot didn\'t load — it rides with the morning refresh.</p>' }) }
+    /* ---- Pokemon ---- */
+    var PD=ls("ck_tcg_pkm",null)||{name:"My deck",cards:[]};
+    function pdSave(){ sv("ck_tcg_pkm",PD) }
+    function pdTotal(){ return PD.cards.reduce(function(a,c){ return a+c.q },0) }
+    function pdDeckHTML(){ return '<h4 style="margin:14px 0 6px">Your deck ('+pdTotal()+' cards)</h4><div>'+PD.cards.map(function(c,i){ return '<div class="row" style="align-items:center;gap:6px"><span style="flex:1"><b>'+c.q+'×</b> '+esc(c.name)+' <span class="small">'+esc(c.supertype||"")+(c.code?' · '+esc(c.code)+' '+esc(c.num||""):'')+'</span></span><button class="btn small" data-act="zup" data-g="pkm" data-z="cards" data-i="'+i+'">+</button><button class="btn small" data-act="zdn" data-g="pkm" data-z="cards" data-i="'+i+'">−</button><button class="btn small" data-act="zdel" data-g="pkm" data-z="cards" data-i="'+i+'">✕</button></div>' }).join("")+'</div>'
+      +'<div class="row" style="margin-top:10px"><button class="btn primary" data-act="pcopy">📋 Copy for TCG Live</button><button class="btn" data-act="pclear">Clear</button></div>'
+      +'<p class="small">In Pokémon TCG Live: Deck Editor → Import Deck, paste the list. A full deck is 60 cards.</p>' }
+    function pdRender(){ var d=$("#pdwrap"); if(d) d.innerHTML=pdDeckHTML() }
+    function rPkm(){ markTabs();
+      body.innerHTML='<div class="row"><input type="text" id="pq" placeholder="Search Pokémon cards — try: charizard" style="flex:1;min-width:180px"><button class="btn primary" data-act="psearch">Search</button></div>'
+      +'<div id="pres" style="margin-top:8px"></div><div id="pdwrap">'+pdDeckHTML()+'</div>'
+      +'<p class="small">Top decks for TCG Live ride the same metagame problem as Magic — the big list sites wall their pages; the builder and the copy-out work fully.</p>';
+      pdRender();
+      var q=$("#pq"); q.addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); doPSearch() } }) }
+    function doPSearch(){ var q=($("#pq")||{}).value||""; var box=$("#pres"); if(!q.trim()||!box) return; box.innerHTML='<p class="small">Searching the card database…</p>';
+      fetch("https://api.pokemontcg.io/v2/cards?q="+encodeURIComponent("name:*"+q+"*")+"&pageSize=12&select=id,name,supertype,set,number").then(function(r){ return r.json() }).then(function(j){ RES=j.data||[];
+        box.innerHTML=RES.length?RES.map(function(c,i){ return '<div class="row" style="align-items:center;gap:6px"><span style="flex:1"><b>'+esc(c.name)+'</b> <span class="small">'+esc(c.supertype||"")+' · '+esc((c.set||{}).name||"")+' '+esc(c.number||"")+'</span></span><button class="btn small" data-act="padd" data-i="'+i+'">+ Add</button></div>' }).join(""):'<p class="small">No cards matched that.</p>' }).catch(function(){ box.innerHTML='<p class="small">The card wire didn\'t answer — try again in a moment.</p>' }) }
+    function pdCopy(btn){ var order=["Pokémon","Trainer","Energy"], out=[];
+      order.forEach(function(sup){ var cs=PD.cards.filter(function(c){ return c.supertype===sup }); if(!cs.length) return;
+        out.push(sup+": "+cs.reduce(function(a,c){ return a+c.q },0));
+        cs.forEach(function(c){ out.push(c.q+" "+c.name+(c.code?" "+c.code+" "+(c.num||""):"")) }); out.push("") });
+      PD.cards.filter(function(c){ return order.indexOf(c.supertype)<0 }).forEach(function(c){ out.push(c.q+" "+c.name) });
+      out.push("Total Cards: "+pdTotal()); cpText(out.join("\n"),btn) }
+    /* ---- Yu-Gi-Oh! ---- */
+    var YD=ls("ck_tcg_ygo",null)||{name:"My deck",main:[],extra:[],side:[]};
+    function ydSave(){ sv("ck_tcg_ygo",YD) }
+    function ydDeckHTML(){ return '<h4 style="margin:14px 0 6px">Your deck</h4><p class="small">Main: <b>'+zoneCount(YD,"main")+'</b> · Extra: <b>'+zoneCount(YD,"extra")+'</b> · Side: <b>'+zoneCount(YD,"side")+'</b></p>'
+      +'<div>'+zoneRows(YD,"main")+'</div>'
+      +(YD.extra.length?'<p class="small" style="margin-top:8px">Extra Deck</p><div>'+zoneRows(YD,"extra")+'</div>':'')
+      +(YD.side.length?'<p class="small" style="margin-top:8px">Side Deck</p><div>'+zoneRows(YD,"side")+'</div>':'')
+      +'<div class="row" style="margin-top:10px"><button class="btn primary" data-act="ycopy">📋 Copy deck list</button><button class="btn" data-act="yclear">Clear</button></div>'
+      +'<p class="small">Master Duel itself shares decks with in-game codes — this list is the readable copy for viewing and rebuilding, and it drops straight into the simulators and Tabletop importers.</p>' }
+    function ydRender(){ var d=$("#ydwrap"); if(d) d.innerHTML=ydDeckHTML() }
+    function rYgo(){ markTabs();
+      body.innerHTML='<div class="row"><input type="text" id="yq" placeholder="Search Yu-Gi-Oh! cards — try: dark magician" style="flex:1;min-width:180px"><button class="btn primary" data-act="ysearch">Search</button></div>'
+      +'<div id="yres" style="margin-top:8px"></div><div id="ydwrap">'+ydDeckHTML()+'</div>';
+      ydRender();
+      var q=$("#yq"); q.addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); doYSearch() } }) }
+    function doYSearch(){ var q=($("#yq")||{}).value||""; var box=$("#yres"); if(!q.trim()||!box) return; box.innerHTML='<p class="small">Searching YGOPRODeck…</p>';
+      fetch("https://db.ygoprodeck.com/api/v7/cardinfo.php?fname="+encodeURIComponent(q)).then(function(r){ return r.json() }).then(function(j){ RES=(j.data||[]).slice(0,12);
+        box.innerHTML=RES.length?RES.map(function(c,i){ return '<div class="row" style="align-items:center;gap:6px"><span style="flex:1"><b>'+esc(c.name)+'</b> <span class="small">'+esc(c.type||"")+'</span></span><button class="btn small" data-act="yadd" data-z="main" data-i="'+i+'">+ Main</button><button class="btn small" data-act="yadd" data-z="extra" data-i="'+i+'">+ Extra</button><button class="btn small" data-act="yadd" data-z="side" data-i="'+i+'">+ Side</button></div>' }).join(""):'<p class="small">No cards matched that.</p>' }).catch(function(){ box.innerHTML='<p class="small">The card wire didn\'t answer — try again in a moment.</p>' }) }
+    function ydCopy(btn){ function sec(t,z){ if(!YD[z].length) return ""; var o=[t+" ("+zoneCount(YD,z)+")"]; YD[z].forEach(function(c){ o.push(c.q+" "+c.name) }); return o.join("\n") }
+      cpText([sec("Main Deck","main"),sec("Extra Deck","extra"),sec("Side Deck","side")].filter(Boolean).join("\n\n"),btn) }
+    /* ---- Tabletop Simulator ---- */
+    function rTts(){ markTabs();
+      body.innerHTML='<p class="small">Tabletop Simulator on Steam is the tabletop room people play everything in — Magic, Pokémon, Yu-Gi-Oh!, board games, the lot. The owner hasn\'t used it yet; it\'s here because the players are. Decks built at this desk are the lists people carry into the community importers there.</p>'
+      +'<div class="row"><a class="btn" href="https://frogtown.me" target="_blank" rel="noopener">Frogtown — build a Magic deck for Tabletop</a><a class="btn" href="https://store.steampowered.com/app/286160/Tabletop_Simulator/" target="_blank" rel="noopener">Tabletop Simulator on Steam</a></div>'
+      +'<p class="small">Frogtown builds the deck in the browser and exports it straight into Tabletop Simulator — that\'s the route most Magic players there use.</p>' }
+    /* ---- shared click handling ---- */
+    body.addEventListener("click",function(e){ var b=e.target.closest("[data-act]"); if(!b) return; var act=b.getAttribute("data-act");
+      if(act==="msearch") doMSearch();
+      else if(act==="madd"){ var c=RES[+b.getAttribute("data-i")]; if(!c) return; var z=b.getAttribute("data-z"); var ex=null; MD[z].forEach(function(x){ if(x.name===c.name) ex=x });
+        if(ex) ex.q++; else MD[z].push({q:1,name:c.name,set:(c.set||"").toUpperCase(),num:c.collector_number||""}); mdSave(); mdRender() }
+      else if(act==="mcopy") mdCopy(b);
+      else if(act==="msave"){ var saves=ls("ck_tcg_mtg_saves",[]); saves=saves.filter(function(x){ return x.name!==MD.name }); saves.push({name:MD.name,deck:JSON.parse(JSON.stringify(MD))}); sv("ck_tcg_mtg_saves",saves); mdRender() }
+      else if(act==="mload"){ var svs=ls("ck_tcg_mtg_saves",[]); var sel=$("#mdloadsel"); if(sel&&svs[+sel.value]){ MD=JSON.parse(JSON.stringify(svs[+sel.value].deck)); mdSave(); mdRender() } }
+      else if(act==="mdelsave"){ var svs2=ls("ck_tcg_mtg_saves",[]); var sel2=$("#mdloadsel"); if(sel2){ svs2.splice(+sel2.value,1); sv("ck_tcg_mtg_saves",svs2); mdRender() } }
+      else if(act==="mclear"){ MD={name:"My Arena deck",main:[],side:[]}; mdSave(); mdRender() }
+      else if(act==="fmt") mdMeta(b.getAttribute("data-f"));
+      else if(act==="psearch") doPSearch();
+      else if(act==="padd"){ var c2=RES[+b.getAttribute("data-i")]; if(!c2) return; var ex2=null; PD.cards.forEach(function(x){ if(x.name===c2.name&&x.num===String(c2.number||"")) ex2=x });
+        if(ex2) ex2.q++; else PD.cards.push({q:1,name:c2.name,supertype:c2.supertype||"",code:(c2.set||{}).ptcgoCode||"",num:String(c2.number||"")}); pdSave(); pdRender() }
+      else if(act==="pcopy") pdCopy(b);
+      else if(act==="pclear"){ PD={name:"My deck",cards:[]}; pdSave(); pdRender() }
+      else if(act==="ysearch") doYSearch();
+      else if(act==="yadd"){ var c3=RES[+b.getAttribute("data-i")]; if(!c3) return; var z3=b.getAttribute("data-z"); var ex3=null; YD[z3].forEach(function(x){ if(x.name===c3.name) ex3=x });
+        if(ex3) ex3.q++; else YD[z3].push({q:1,name:c3.name,set:"",num:""}); ydSave(); ydRender() }
+      else if(act==="ycopy") ydCopy(b);
+      else if(act==="yclear"){ YD={name:"My deck",main:[],extra:[],side:[]}; ydSave(); ydRender() }
+      else if(act==="zup"||act==="zdn"||act==="zdel"){ var g=b.getAttribute("data-g"), zz=b.getAttribute("data-z"), ii=+b.getAttribute("data-i");
+        var deck=g==="mtg"?MD:(g==="pkm"?PD:YD); var row=deck[zz][ii]; if(!row) return;
+        if(act==="zup") row.q++; else if(act==="zdn"){ row.q--; if(row.q<1) deck[zz].splice(ii,1) } else deck[zz].splice(ii,1);
+        if(g==="mtg"){ mdSave(); mdRender() } else if(g==="pkm"){ pdSave(); pdRender() } else { ydSave(); ydRender() } }
+    });
+    render();
+  })();
   function hue(s){ var h=0; for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360; return h }
   function tile(g,i){
     var art=g.thumb?'<img src="'+esc(g.thumb)+'" alt="" style="width:100%;aspect-ratio:460/215;object-fit:cover;display:block" onerror="this.style.display=\'none\'">':'<div style="height:104px;background:linear-gradient(135deg,hsl('+hue(g.name)+',55%,26%),hsl('+((hue(g.name)+50)%360)+',60%,14%));display:flex;align-items:center;justify-content:center;font-family:\'Chakra Petch\',sans-serif;font-size:40px;font-weight:700;color:#e8f4ff">'+esc(g.name.charAt(0).toUpperCase())+'</div>';
@@ -5723,6 +5851,7 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     ["Real line art, at last","The painters paint in colour and ignore the words \u2018line art\u2019 \u2014 proven the hard way this morning. A coloring page is now painted, then turned into real line art on the spot: black lines on white, ready to print and colour.","FIXED","ok"],
     ["Three dead buttons, fixed","The bottom \u2190 Back to Launchpad bar now ends EVERY screen (Music was skipping it), and a News Read button can no longer be killed by an apostrophe in its own headline \u2014 Monday's hockey headline was one of the casualties.","FIXED","ok"],
     ["Guide: English only, no world soccer, more shelves","Non-English channels are out of the Guide (French included), soccer is out unless a North American team is in it, and the Guide gains two shelves: 🎵 Music and 🗣 Talk Shows. Game Shows got deeper too — Game Show Network, The Price Is Right and more, every one gate-proven before it lists.","NEW","ok"],
+    ["TCG Desk in Games","Build a Magic, Pok\u00e9mon or Yu-Gi-Oh! deck right in Games and copy it out in the game\u2019s own import format \u2014 plus the morning MTG metagame snapshot and the Tabletop Simulator route. Nitro Circus joins Creators too.","NEW","ok"],
     ["Four more Creators shelves","Shawn Ryan (videos, podcast and reels), Nick Savage\u2019s fight reactions, Randall Carlson\u2019s ancient-mysteries clips and daily Asmongold clips are on the Creators screen, reels refreshed every morning with the rest.","NEW","ok"],
     ["StarTalk joins Creators","Neil deGrasse Tyson\u2019s StarTalk is on the Creators screen \u2014 the latest videos plus the StarTalk podcast, playing right here. (Also noted today: Married\u2026 with Children is one of the owner\u2019s favourite shows.)","NEW","ok"],
     ["MrBallen joins Creators","Strange, dark and mysterious \u2014 MrBallen is on the Creators screen now: his YouTube videos, the Strange Dark &amp; Mysterious Stories podcast, Medical Mysteries, and his six newest Facebook reels, refreshed every morning with the rest.","NEW","ok"],
