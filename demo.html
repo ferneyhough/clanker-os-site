@@ -642,12 +642,26 @@ function faviconize(root){
   });
 }
 function show(id){
+  if(currentId==="launchpad"&&id!=="launchpad"){ try{ sessionStorage.setItem("ck_lp_scroll",String(window.scrollY||0)) }catch(e){} }
   currentId=id;
   $$(".navbtn[data-nav]").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-nav")===id)});
   var sc=SCREENS[id]; var c=$("#content");
-  if(!sc){ c.innerHTML='<div class="panel"><h3>Not here</h3><p>That screen is not in this build.</p></div>'; return }
+  if(!sc){ c.innerHTML='<div class="panel"><h3>Not here</h3><p>That screen is not in this build.</p><p><button class="btn small" data-go="launchpad">\u2190 Launchpad</button></p></div>'; return }
   c.innerHTML=sc.html();
-  window.scrollTo(0,0);
+  if(id!=="launchpad"){
+    var bk=document.createElement("div");
+    bk.innerHTML='<button class="btn small" data-go="launchpad">\u2190 Launchpad</button>';
+    bk.style.cssText="margin-bottom:10px";
+    c.insertBefore(bk,c.firstChild);
+  }
+  if(id==="launchpad"){
+    var lp=0; try{ lp=+sessionStorage.getItem("ck_lp_scroll")||0 }catch(e){}
+    window.scrollTo(0,lp);
+    setTimeout(function(){ window.scrollTo(0,lp) },120);
+    setTimeout(function(){ window.scrollTo(0,lp) },600);
+  } else {
+    window.scrollTo(0,0);
+  }
   if(sc.init) { try{ sc.init() }catch(e){} }
   faviconize(c);
   setTimeout(function(){ faviconize($("#content")) },1600);
@@ -1124,7 +1138,7 @@ SCREENS.media={title:"VOD",html:function(){
   h+='<div class="row" style="margin:10px 0"><button class="chip" data-vtab="movies">🎬 Movies & Shows</button><button class="chip" data-vtab="local">📁 Local</button><button class="chip" data-vtab="links">🔗 Links</button><span style="flex:1"></span><button class="btn small" data-go="guide">Live Guide →</button><button class="btn small" id="vodprovbtn">Providers ▾</button></div>';
   h+='<div class="panel" id="vodprov"><h3>Where to watch</h3><div class="row"><span class="tag">Prime Video — his membership ✓</span><span class="tag">Internet Archive — public domain, plays in-app ✓</span><span class="tag">Free TV wire — Live Guide ✓</span></div></div>';
   h+='<div data-vpane="movies">';
-  h+='<div class="panel"><div class="row"><input type="text" id="vodq" placeholder="Search the catalogue…" style="flex:1;min-width:180px"><span class="tag" id="vodcount">…</span></div><div id="vodhist"></div><h3 style="margin-top:10px">Movies — free &amp; playable here</h3><div id="vodrail" style="display:flex;gap:12px;overflow-x:auto;padding:6px 2px 12px"></div><h3 style="margin-top:6px">Included with Prime</h3><div id="primerail" style="display:flex;gap:12px;overflow-x:auto;padding:6px 2px 12px"></div><h3 style="margin-top:6px">Series — discover</h3><div id="showrail" style="display:flex;gap:12px;overflow-x:auto;padding:6px 2px 12px"><p class="small">Pulling the series shelf…</p></div><div id="vodgrid" style="margin-top:8px"></div></div>';
+  h+='<div class="panel"><div class="row"><input type="text" id="vodq" placeholder="Search the catalogue…" style="flex:1;min-width:180px"><span class="tag" id="vodcount">…</span></div><div id="vodhist"></div><h3 style="margin-top:10px">Movies — free &amp; playable here</h3><div id="vodrail" style="display:flex;gap:12px;overflow-x:auto;padding:6px 2px 12px"></div><h3 style="margin-top:6px">Included with Prime</h3><div id="primerail" style="display:flex;gap:12px;overflow-x:auto;padding:6px 2px 12px"></div><div id="vshowdetail"></div><h3 style="margin-top:6px">Series — discover</h3><div id="showrail" style="display:flex;gap:12px;overflow-x:auto;padding:6px 2px 12px"><p class="small">Pulling the series shelf…</p></div><div id="vodgrid" style="margin-top:8px"></div></div>';
   h+='</div>';
   h+='<div data-vpane="local" style="display:none">';
   h+='<div class="panel"><p class="small">On the PC, this tab scans the media folders and groups what it finds. In the demo there’s no PC to scan — pick files from this device and they collect in a group below, and they play.</p><div class="row"><label class="btn small primary" for="vodfile">📁 Pick media files</label><input type="file" id="vodfile" accept="video/*,audio/*" multiple style="display:none"><span class="small" id="vodlocaln">No files picked yet</span></div><div id="vodlocal" style="margin-top:10px"></div></div>';
@@ -1166,11 +1180,32 @@ SCREENS.media={title:"VOD",html:function(){
   }
   renderRails();
   var vq=$("#vodq"); if(vq)vq.addEventListener("input",renderRails);
+  var VSHOWS=[];
+  function vStrip(html){ var d=document.createElement("div"); d.innerHTML=html||""; return (d.textContent||"").trim() }
+  function showSeries(i){
+    var s0=VSHOWS[i]; if(!s0)return;
+    var box=$("#vshowdetail"); if(!box)return;
+    var net=s0.network?s0.network.name:(s0.webChannel?s0.webChannel.name:"");
+    var sched=(s0.schedule&&s0.schedule.days&&s0.schedule.days.length)?(s0.schedule.days.join(", ")+(s0.schedule.time?" at "+s0.schedule.time:"")):"";
+    box.innerHTML='<div class="panel" style="border-color:var(--gold)"><div class="row" style="align-items:flex-start"><img src="'+esc((s0.image&&(s0.image.medium||s0.image.original))||"")+'" alt="" style="width:110px;height:160px;object-fit:cover;border-radius:10px"><div class="grow"><h3 style="margin:0 0 6px">'+esc(s0.name)+'</h3><div class="row">'+(s0.premiered?'<span class="tag">'+esc(s0.premiered.slice(0,4))+'</span>':"")+(s0.rating&&s0.rating.average?'<span class="tag" style="color:#ffd98a">\u2605 '+s0.rating.average+'</span>':"")+(s0.status?'<span class="tag">'+esc(s0.status)+'</span>':"")+(net?'<span class="tag">'+esc(net)+'</span>':"")+(s0.genres||[]).map(function(g){ return '<span class="tag">'+esc(g)+'</span>' }).join("")+'</div>'+(sched?'<p class="small" style="margin-top:6px">\uD83D\uDCC5 '+esc(sched)+'</p>':"")+'<p style="margin-top:8px">'+esc(vStrip(s0.summary)).slice(0,700)+'</p><div id="veps"><p class="small">Pulling the episode list\u2026</p></div><p class="row" style="margin-top:10px">'+(s0.officialSite?'<a class="btn small primary" href="'+esc(s0.officialSite)+'" target="_blank" rel="noopener">Watch \u2014 official site</a> ':"")+'<button class="btn small" id="vshowclose">Close</button></p><p class="small">No free stream for most series in the demo \u2014 the official site is the watch route, and series that air on the guide\u2019s channels show up in the Live Guide. Episode data: TVMaze.</p></div></div></div>';
+    box.scrollIntoView({behavior:"smooth",block:"start"});
+    $("#vshowclose").addEventListener("click",function(){ box.innerHTML="" });
+    fetch("https://api.tvmaze.com/shows/"+s0.id+"/episodes").then(function(r){ return r.json() }).then(function(eps){
+      var el=$("#veps"); if(!el)return;
+      if(!eps||!eps.length){ el.innerHTML='<p class="small">No episode list for this one.</p>'; return }
+      var byS={}; eps.forEach(function(e){ (byS[e.season]=byS[e.season]||[]).push(e) });
+      var seasons=Object.keys(byS).map(Number).sort(function(a,b){ return b-a }).slice(0,2);
+      el.innerHTML=seasons.map(function(sn){
+        var list=byS[sn].slice().sort(function(a,b){ return a.number-b.number });
+        return '<h4 style="margin:10px 0 4px">Season '+sn+' \u2014 '+list.length+' episodes</h4>'+list.slice(0,14).map(function(e){ return '<div class="listrow"><div class="grow"><b>E'+e.number+' \u00b7 '+esc(e.name||"")+'</b><small>'+(e.airdate||"")+(e.runtime?" \u00b7 "+e.runtime+" min":"")+'</small></div></div>' }).join("")+(list.length>14?'<p class="small">\u2026and '+(list.length-14)+' more this season.</p>':"");
+      }).join("");
+    }).catch(function(){ var el=$("#veps"); if(el)el.innerHTML='<p class="small">The episode wire didn\u2019t answer just now.</p>' });
+  }
   fetch("https://api.tvmaze.com/shows?page=0").then(function(r){ return r.json() }).then(function(shows){
-    var withImg=shows.filter(function(s){ return s.image&&s.image.medium }).slice(0,16);
-    $("#showrail").innerHTML=withImg.map(function(s){
-      return '<div style="flex:0 0 auto;width:138px"><button data-vshow="'+esc(s.url)+'" data-vname="'+esc(s.name)+'" style="all:unset;cursor:pointer;display:block;width:138px"><img src="'+esc(s.image.medium)+'" alt="" style="width:138px;height:200px;object-fit:cover;border-radius:10px;border:1px solid var(--line)"><b style="display:block;margin-top:6px;font-size:13px">'+esc(s.name)+'</b><small>'+(s.rating&&s.rating.average?"★ "+s.rating.average+" · ":"")+esc((s.genres||[]).join(", "))+'</small></button></div>' }).join("");
-    $$("[data-vshow]").forEach(function(b){ b.addEventListener("click",function(){ openWeb(b.getAttribute("data-vname"),b.getAttribute("data-vshow")) }) });
+    var withImg=shows.filter(function(s){ return s.image&&s.image.medium }).slice(0,16); VSHOWS=withImg;
+    $("#showrail").innerHTML=withImg.map(function(s,si){
+      return '<div style="flex:0 0 auto;width:138px"><button data-vshow="'+si+'" style="all:unset;cursor:pointer;display:block;width:138px"><img src="'+esc(s.image.medium)+'" alt="" style="width:138px;height:200px;object-fit:cover;border-radius:10px;border:1px solid var(--line)"><b style="display:block;margin-top:6px;font-size:13px">'+esc(s.name)+'</b><small>'+(s.rating&&s.rating.average?"★ "+s.rating.average+" · ":"")+esc((s.genres||[]).join(", "))+'</small></button></div>' }).join("");
+    $$("[data-vshow]").forEach(function(b){ b.addEventListener("click",function(){ showSeries(+b.getAttribute("data-vshow")) }) });
   }).catch(function(){ $("#showrail").innerHTML='<p class="small">The series shelf didn’t answer just now.</p>' });
   var chans=[];
   function renderChans(){
@@ -1424,7 +1459,7 @@ SCREENS.sports={title:"Sports",html:function(){
   }
   function load(lg){ loadMoves(lg);
     cur=lg; $("#spwhen").textContent="loading "+lg.toUpperCase()+"…";
-    fetch("https://site.api.espn.com/apis/site/v2/sports/"+SPORTPATH[lg]+"/scoreboard").then(function(r){return r.json()}).then(function(d){
+    fetch("https://site.api.espn.com/apis/site/v2/sports/"+SPORTPATH[lg]+"/scoreboard?dates="+new Date().toLocaleDateString("en-CA",{timeZone:"America/Toronto"}).replace(/-/g,"")).then(function(r){return r.json()}).then(function(d){
       var evs=d.events||[];
       $("#spwhen").textContent=evs.length+" games · "+(d.leagues&&d.leagues[0]?d.leagues[0].name:"");
       evs.sort(function(a,b){ var at=/TOR|Toronto/.test(a.name)?0:1, bt=/TOR|Toronto/.test(b.name)?0:1; return at-bt });
@@ -1683,6 +1718,8 @@ SCREENS.sports={title:"Sports",html:function(){
   }
   function buildPicks(lg,evs){
     var box=$("#sp-picks"); if(!box)return;
+    evs=evs.filter(function(ev){ var st=ev.status&&ev.status.type; return !st||st.state!=="post" });
+    if(!evs.length){ box.innerHTML='<p class="small">No games left on today\u2019s board \u2014 finished games are graded in the record below, and the next slate\u2019s picks land here when it posts.</p>'; return }
     var picks=evs.map(function(ev){
       var c=ev.competitions[0];
       var home=c.competitors.filter(function(x){return x.homeAway==="home"})[0]||c.competitors[1];
@@ -1855,8 +1892,8 @@ SCREENS.creators={title:"Creators",html:function(){
   h+='<div class="panel"><h3>\uD83C\uDF99\uFE0F Joe Rogan</h3><p class="small">The Joe Rogan Experience \u2014 full episodes and clips on YouTube (PowerfulJRE).</p><div id="cr-rogan"><p class="small">Pulling the latest\u2026</p></div></div>';
   h+='<div class="panel"><h3>\uD83D\uDEF8 The Why Files</h3><p class="small">AJ and HeckleFish \u2014 the stories, the theories, and what the evidence actually says.</p><div id="cr-whyfiles"><p class="small">Pulling the latest\u2026</p></div></div>';
   h+='<div class="panel"><h3>\uD83E\uDD8B Ninjas Are Butterflies</h3><p class="small">New videos every Friday \u2014 and the podcast, playable right here.</p><div id="cr-ninjas"><p class="small">Pulling the latest\u2026</p></div><h4 style="margin:12px 0 6px">Podcast episodes</h4><div id="cr-ninjaspod"><p class="small">Pulling the latest\u2026</p></div></div>';
-  h+='<div class="panel"><h3>\u26a1 Thunder Justice Keck</h3><p class="small">AI, the singularity, neuroscience and the odd laser experiment \u2014 short explainers on Facebook. Facebook won\u2019t hand his reels to a feed, so his page opens in your browser.</p><p class="row"><a class="btn small primary" href="https://www.facebook.com/thunderjusticekeck/reels/" target="_blank" rel="noopener">Open his reels</a></p></div>';
-  h+='<div class="panel"><h3>\uD83D\uDD25 The Fckin News</h3><p class="small">The world is on fire and there\u2019s some stuff you need to know \u2014 a near-daily news rundown with swearing and jokes: U.S. politics, space, AI, world stories, and the lighter \u201cNice News\u201d ones. Facebook won\u2019t hand his reels to a feed, so his page opens in your browser.</p><p class="row"><a class="btn small primary" href="https://www.facebook.com/profile.php?id=61554906756112&sk=reels_tab" target="_blank" rel="noopener">Open his reels</a></p></div>';
+  h+='<div class="panel"><h3>\u26a1 Thunder Justice Keck</h3><p class="small">AI, the singularity, neuroscience and the odd laser experiment \u2014 short explainers on Facebook. His newest reels are listed right here and play in the player above \u2014 except the odd one Facebook won\u2019t let play off its own site; that one is marked and opens there instead.</p><div id="cr-thunderfb"><p class="small">Pulling his newest reels\u2026</p></div><p class="row"><a class="btn small primary" href="https://www.facebook.com/thunderjusticekeck/reels/" target="_blank" rel="noopener">Open his reels</a></p></div>';
+  h+='<div class="panel"><h3>\uD83D\uDD25 The Fckin News</h3><p class="small">The world is on fire and there\u2019s some stuff you need to know \u2014 a near-daily news rundown with swearing and jokes: U.S. politics, space, AI, world stories, and the lighter \u201cNice News\u201d ones. His newest reels are listed right here and play in the player above.</p><div id="cr-tfnfb"><p class="small">Pulling his newest reels\u2026</p></div><p class="row"><a class="btn small primary" href="https://www.facebook.com/profile.php?id=61554906756112&sk=reels_tab" target="_blank" rel="noopener">Open his reels</a></p></div>';
   h+='<div class="panel"><h3>\u2795 Add your own</h3><p class="small">Paste a YouTube channel ID (it starts with UC \u2014 it\u2019s in the channel\u2019s own links) and Clanker adds it to your feed on this device.</p><div class="row"><input type="text" id="crownname" placeholder="Name \u2014 e.g. My favourite channel" style="flex:1;min-width:160px"><input type="text" id="crownid" placeholder="Channel ID \u2014 UC\u2026" style="flex:1;min-width:160px"><button class="btn primary" id="crownadd">Add</button></div><div id="crownhere"></div></div>';
   return h;
 },init:function(){
@@ -1883,6 +1920,23 @@ SCREENS.creators={title:"Creators",html:function(){
     pxRaceD("https://www.youtube.com/feeds/videos.xml?channel_id="+FEEDS[key]).then(function(t){ renderVids(el,ytParse(t)) }).catch(function(){ renderVids(el,[]) });
   }
   ["rogan","whyfiles","ninjas"].forEach(fill);
+  function playFb(url,title){
+    var st=$("#crstage"); st.style.display="block";
+    $("#crtitle").textContent=title;
+    $("#crframe").innerHTML='<iframe src="https://www.facebook.com/plugins/video.php?href='+encodeURIComponent(url)+'&show_text=false&width=500&height=700" style="width:100%;max-width:500px;height:640px;border:0;display:block;margin:0 auto" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen title="Facebook reel"></iframe>';
+    st.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  function renderFb(el,items){
+    if(!el)return;
+    if(!items||!items.length){ el.innerHTML='<p class="small">No reels in the bundle right now.</p>'; return }
+    el.innerHTML='<b style="display:block;margin:10px 0 4px">Newest reels \u2014 in Clanker</b>'+items.map(function(r,i){
+      return '<div class="listrow"><div class="grow"><b>'+esc(r.title)+'</b><small>'+(r.date?esc(r.date)+' \u00b7 ':'')+'Facebook reel</small></div>'+(r.embed===false?'<a class="btn small" href="'+esc(r.url)+'" target="_blank" rel="noopener">Watch on Facebook</a>':'<button class="btn small primary" data-fbplay="'+i+'">\u25b6 Play here</button>')+'</div>'
+    }).join("");
+    $$("[data-fbplay]",el).forEach(function(b){ b.addEventListener("click",function(){ var r=items[Number(b.getAttribute("data-fbplay"))]; playFb(r.url,r.title) }) });
+  }
+  fetch("fbreels.json").then(function(r){ return r.json() }).then(function(j){
+    renderFb($("#cr-tfnfb"),j.tfn); renderFb($("#cr-thunderfb"),j.thunder);
+  }).catch(function(){ ["#cr-tfnfb","#cr-thunderfb"].forEach(function(id){ var el=$(id); if(el)el.innerHTML='<p class="small">The reels bundle didn\u2019t answer just now.</p>' }) });
   var pel=$("#cr-ninjaspod");
   function renderPod(items){
     if(!items||!items.length){ pel.innerHTML='<p class="small">The podcast wire didn\u2019t answer just now.</p>'; return }
@@ -3565,6 +3619,7 @@ SCREENS.admin={title:"Admin",html:function(){
   h+='<div class="panel"><h3>Auto-run scripts — tap to run again</h3><div class="row">'+
   [["adsys","🖥 System snapshot"],["adwire","📡 Wire check — every feed"],["adstore","🗄 Storage report"],["adself","✓ Demo self-check"],["adclock","🕖 Clock & uptime"],["adacct","🔑 Accounts quick status"]].map(function(b){ return '<button class="btn" id="'+b[0]+'">'+b[1]+'</button>' }).join("")+'</div><p class="small">System snapshot and the wire check run on their own when this page opens — that’s the point of them.</p></div>';
   h+='<div class="panel"><h3>Code window</h3><textarea id="adcode" rows="6" style="width:100%;font-family:ui-monospace,Menlo,Consolas,monospace" spellcheck="false">// Write JavaScript — it runs right here, on this device.\n// Try: log("Launchpad screens: " + Object.keys(SCREENS).length)\nlog("ready when you are");</textarea><p style="margin-top:8px"><button class="btn primary" id="adrun">▶ Run it</button> <span class="small">Runs in this page only — it can touch the demo and this device’s demo storage, nothing else on the machine.</span></p></div>';
+  h+='<div class="panel"><h3>\u2328 AI Code \u2014 the generator, folded in</h3><p class="small">Describe a program \u2014 the same AI Code writer from Create, here in the code window where it belongs. The free code line writes it when it\u2019s up; when it\u2019s resting you still get a working starter, labelled as such.</p><div class="row"><select id="codelang"><option>JavaScript</option><option>Python</option><option>HTML</option></select><input type="text" id="codedesc" placeholder="a dice roller with a score keeper" style="flex:1;min-width:200px"><button class="btn primary" id="codego">\u2328 Write it</button><span class="tag" id="codest">ready</span></div><pre id="codeout" style="white-space:pre-wrap;background:rgba(3,8,14,.85);border:1px solid var(--line-soft);border-radius:10px;padding:12px;min-height:120px;font-size:13px"></pre><div class="row"><button class="btn small" id="codecopy">Copy</button><a class="btn small" id="codesave" href="#" download="program.txt">Save the file</a></div></div>';
   h+='<div class="panel"><h3>Script tools</h3><textarea id="adtoolin" rows="3" style="width:100%" placeholder="Text for the tools below…"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="adhash">SHA-256 hash</button><button class="btn" id="adb64e">Base64 encode</button><button class="btn" id="adb64d">Base64 decode</button><button class="btn" id="adjson">Tidy JSON</button><button class="btn" id="adcount">Count words</button><button class="btn" id="adpass">Make a password</button><button class="btn" id="aduuid">New UUID</button><button class="btn" id="adts">Timestamp now</button></div></div>';
   h+='<div class="panel"><h3>🔓 Lockpick bench — network, devices, area</h3>'+
   '<p class="small">The digital kind: penetration testing — mapping your network, checking your devices, surveying the Wi-Fi area, testing your own passwords. Clanker can’t run the picks from a web page, so this bench SETS YOU UP: the scripts below are the real setup, copy-paste ready for the PC, and the PC build runs them from here. Same bench ships in every Clanker — set up the same way for anyone.</p>'+
@@ -3653,6 +3708,19 @@ h+='<div class="panel"><h3>Wake checks — the boot gate, on demand</h3><p class
     catch(e){ log("✗ "+e.message,"#ff7b72") }
     console.log=old;
   });
+  (function(){
+    var out=$("#codeout"), st=$("#codest"); if(!out)return;
+    function showCode(code,how){ out.textContent=code; var b=new Blob([code],{type:"text/plain"}); $("#codesave").href=URL.createObjectURL(b); st.textContent=how; st.className="tag ok" }
+    $("#codecopy").addEventListener("click",function(){ if(navigator.clipboard)navigator.clipboard.writeText(out.textContent||"") });
+    $("#codego").addEventListener("click",function(){
+      var lang=$("#codelang").value, desc=($("#codedesc").value||"").trim()||"a dice roller";
+      st.textContent="writing\u2026"; st.className="tag warn";
+      fetch("https://text.pollinations.ai/"+encodeURIComponent("Write a complete, short, working "+lang+" program that does this: "+desc+". Output only the code, no explanations.")+"?model=openai").then(function(r){ return r.text() }).then(function(txt){
+        if(txt && txt.length>60 && !/free limit reached/i.test(txt)){ showCode(txt.trim(),"from the outside line \u2713"); logAct("Code generated ("+lang+"): "+desc.slice(0,30)); }
+        else { showCode(localCode(lang,desc),"local starter \u2014 outside line resting"); }
+      }).catch(function(){ showCode(localCode(lang,desc),"local starter \u2014 outside line unreachable") });
+    });
+  })();
   function tin(){ return $("#adtoolin").value||"" }
   $("#adhash").addEventListener("click",function(){
     var data=new TextEncoder().encode(tin());
@@ -4907,6 +4975,11 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     ["Ask Clanker Anything — in Learn","No question off the table. He shows the claim, the evidence and the other side, from the sources — and the conversation flows from there.","NEW","ok"],
     ["Creators","New videos and episodes from the people you follow — Joe Rogan, The Why Files, Ninjas Are Butterflies (the videos and the podcast), Thunder Justice Keck and The Fckin News — played right here in Clanker, plus add-your-own.","NEW","ok"],
     ["Channels and listings at the gate","The guide's channel proof and the programme listings now run at the load gate — channels already proven on your device list instantly, only new ones take a test slot, and the guide opens settled instead of testing in front of you.","FIXED","ok"],
+    ["Facebook reels, inside Clanker","Thunder Justice Keck and The Fckin News: their newest reels are listed on the Creators screen and play right there in Clanker. Facebook blocks the odd reel from playing off its own site \u2014 those are marked and open on Facebook instead.","NEW","ok"],
+    ["Sports shows the right day","The picks board was showing Sunday's finished games on Monday \u2014 the wire's own \u201ctoday\u201d flips late. Sports now asks for Toronto's today by name, and finished games go to the graded record, never onto the picks board.","FIXED","ok"],
+    ["Back to the launcher, where you left it","Every screen has a \u2190 Launchpad button now, and the Launchpad returns you to the exact scroll spot you left it at.","NEW","ok"],
+    ["Series posters open a real detail","On the VOD screen a series poster used to dump you on the TVMaze website, which bot-walls the viewer. Now it opens the show's own detail inside Clanker \u2014 write-up, network, schedule and the episode list.","FIXED","ok"],
+    ["AI Code lives in Admin too","The code generator from Create is folded into Admin's code window, with the console and the script tools.","NEW","ok"],
     ["And a dozen smaller repairs","The bill board's dates read right, the Bank rate reads from a wire that answers, Radio's Stop stops everything, Shopping search filters, Sports channels don't repeat, standings show the whole table, book reading hunts a fuller edition when a copy is a stub, and the map finds attractions through a second door when the first is slow.","FIXED","ok"]
   ])+'</div>';
   h+='<div class="panel"><h3>Overnight — the three passes</h3>'+rows([
