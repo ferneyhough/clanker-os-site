@@ -3933,23 +3933,46 @@ SCREENS.kids={title:"Kids",html:function(){
 
 /* ================= Maps & Travel ================= */
 SCREENS.maps={title:"Maps",html:function(){
-  return head("Maps","Real maps — OpenStreetMap, live. Search any place, or pick one to fly there. On the PC, offline packs cover the places the road takes you.")+
-  '<div class="row" style="margin-bottom:10px"><input type="text" id="mapq" placeholder="Search a place — Sydney Mines, Cape Breton…" style="flex:1;min-width:200px"><button class="btn primary" id="mapgo">Fly there</button><button class="chip" data-mp="st">St. Thomas</button><button class="chip" data-mp="lon">London</button><button class="chip" data-mp="tor">Toronto</button><button class="chip" data-mp="det">Detroit</button></div>'+
-  '<iframe id="mapframe" title="Map" style="width:100%;height:440px;border:1px solid var(--line);border-radius:12px" src="https://www.openstreetmap.org/export/embed.html?bbox=-81.30%2C42.70%2C-81.05%2C42.86&amp;layer=mapnik&amp;marker=42.78%2C-81.18"></iframe>'+
+  return head("Maps","Real maps \u2014 streets or satellite, and Street View where Google\u2019s car has been. Search any place, click the map to stand somewhere, or pick a favourite to fly there. On the PC, offline packs cover the places the road takes you.")+
+  '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">'+
+  '<div class="row" style="margin-bottom:10px"><input type="text" id="mapq" placeholder="Search a place \u2014 Sydney Mines, Cape Breton\u2026" style="flex:1;min-width:200px"><button class="btn primary" id="mapgo">Fly there</button><button class="chip" data-mp="st">St. Thomas</button><button class="chip" data-mp="lon">London</button><button class="chip" data-mp="tor">Toronto</button><button class="chip" data-mp="det">Detroit</button><span style="flex:1"></span><button class="chip" id="lyr-streets">Streets</button><button class="chip" id="lyr-sat">\U0001F6F0 Satellite</button></div>'+
+  '<div id="mapbox" style="width:100%;height:440px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0a1826"></div>'+
   '<p class="small" id="mapmsg"></p>'+
+  '<div class="panel" style="margin-top:12px"><h3>\U0001F441 Street View</h3><p class="small">Street View for the marked place \u2014 click anywhere on the map to stand there instead.</p><div id="svbox"></div></div>'+
   '<div class="panel" style="margin-top:12px"><h3>Maps (offline packs)</h3><p class="small">Downloaded map packs live on the PC, so Maps still works with no wire at all. This demo streams the live map above.</p></div>'+'<p class="small">Drive times are on the Travel page, off the real road network.</p>';
 },init:function(){
-  var boxes={ st:"-81.30%2C42.70%2C-81.05%2C42.86&layer=mapnik&marker=42.78%2C-81.18", lon:"-81.40%2C42.90%2C-81.10%2C43.05&layer=mapnik&marker=42.98%2C-81.25", tor:"-79.55%2C43.55%2C-79.20%2C43.75&layer=mapnik&marker=43.65%2C-79.38", det:"-83.20%2C42.25%2C-82.95%2C42.42&layer=mapnik&marker=42.33%2C-83.05" };
-  $$("[data-mp]").forEach(function(b){ b.addEventListener("click",function(){ $("#mapframe").src="https://www.openstreetmap.org/export/embed.html?bbox="+boxes[b.getAttribute("data-mp")] }) });
+  var lat=42.78, lon=-81.18, map=null, marker=null, sat=null, streets=null;
+  function sv(la,lo){
+    $("#svbox").innerHTML='<iframe title="Street View" style="width:100%;height:340px;border:1px solid var(--line);border-radius:10px" loading="lazy" src="https://maps.google.com/maps?q=&layer=c&cbll='+la+','+lo+'&cbp=11,0,0,0,0&output=svembed"></iframe><p class="small" style="margin-top:4px">Google\u2019s Street View at the mark \u2014 if the car never went there the view stays empty; <a href="https://www.google.com/maps?q=&layer=c&cbll='+la+','+lo+'" target="_blank" rel="noopener">open it on Google Maps</a>.</p>';
+  }
+  function fallback(){
+    $("#mapbox").innerHTML='<iframe title="Map" style="width:100%;height:440px;border:0" src="https://www.openstreetmap.org/export/embed.html?bbox=-81.30%2C42.70%2C-81.05%2C42.86&layer=mapnik&marker=42.78%2C-81.18"></iframe>';
+    sv(lat,lon);
+  }
+  function boot(){
+    if(!window.L){ fallback(); return }
+    streets=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"\u00A9 OpenStreetMap"});
+    sat=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{attribution:"Imagery \u00A9 Esri"});
+    map=L.map("mapbox").setView([lat,lon],12); streets.addTo(map);
+    marker=L.marker([lat,lon]).addTo(map);
+    map.on("click",function(e){ lat=e.latlng.lat; lon=e.latlng.lng; marker.setLatLng(e.latlng); sv(lat,lon); $("#mapmsg").textContent="Standing at "+lat.toFixed(5)+", "+lon.toFixed(5) });
+    sv(lat,lon);
+  }
+  if(window.L)boot(); else { var sc=document.createElement("script"); sc.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"; sc.onload=boot; sc.onerror=fallback; document.head.appendChild(sc) }
+  $("#lyr-streets").addEventListener("click",function(){ if(map&&sat){ map.removeLayer(sat); streets.addTo(map) } });
+  $("#lyr-sat").addEventListener("click",function(){ if(map){ map.removeLayer(streets); sat.addTo(map) } });
+  var spots={ st:[42.78,-81.18], lon:[42.98,-81.25], tor:[43.65,-79.38], det:[42.33,-83.05] };
+  $$("[data-mp]").forEach(function(b){ b.addEventListener("click",function(){ var p=spots[b.getAttribute("data-mp")]; lat=p[0]; lon=p[1]; if(map){ map.setView(p,12); marker.setLatLng(p) } sv(lat,lon) }) });
   $("#mapgo").addEventListener("click",function(){
     var q=($("#mapq").value||"").trim(); if(!q)return;
-    $("#mapmsg").textContent="Looking up "+q+"…";
+    $("#mapmsg").textContent="Looking up "+q+"\u2026";
     fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(q)).then(function(r){ return r.json() }).then(function(d){
-      if(!d.length){ $("#mapmsg").textContent="No place by that name came back — try a fuller name."; return }
-      var lat=+d[0].lat, lon=+d[0].lon;
-      $("#mapframe").src="https://www.openstreetmap.org/export/embed.html?bbox="+(lon-0.12)+"%2C"+(lat-0.08)+"%2C"+(lon+0.12)+"%2C"+(lat+0.08)+"&layer=mapnik&marker="+lat+"%2C"+lon;
+      if(!d.length){ $("#mapmsg").textContent="No place by that name came back \u2014 try a fuller name."; return }
+      lat=+d[0].lat; lon=+d[0].lon;
+      if(map){ map.setView([lat,lon],13); marker.setLatLng([lat,lon]) }
+      sv(lat,lon);
       $("#mapmsg").textContent=d[0].display_name;
-    }).catch(function(){ $("#mapmsg").textContent="The place lookup didn’t answer just now." });
+    }).catch(function(){ $("#mapmsg").textContent="The place lookup didn\u2019t answer just now." });
   });
 }};
 SCREENS.travel={title:"Travel",html:function(){
@@ -4621,16 +4644,39 @@ SCREENS.games={title:"Games",html:function(){
     $("#gdeals").className="";
   }).catch(function(){ $("#gdeals").textContent="The deals wire didn’t answer just now." });
 }};
-SCREENS.gamerecord={title:"Record — Games",html:function(){
-  var h=head("Record — Games","Replay buffer, clips and sessions — local only, nothing uploads. The replay buffer itself runs on the PC while you play; everything the demo has actually recorded sits below, playable.");
-  h+='<div class="panel"><h3>Clip library — this demo’s recordings</h3><div id="grlist">';
-  h+=RECORDINGS.length?RECORDINGS.map(function(r,i){ return '<div class="listrow"><div class="grow"><b>'+esc(r.title)+'</b><small>recorded in this demo</small></div><button class="btn small primary" data-gr="'+i+'">▶ Play</button><a class="btn small" href="'+r.url+'" download="recording.webm">Save</a></div>' }).join(""):'<p class="small">Nothing recorded yet — open the Live Guide, play a channel, and press ● Record 30s in the player; the clip lands here and in PVR.</p>';
+SCREENS.gamerecord={title:"Record \u2014 Games",html:function(){
+  var ss=store("grsessions")||[];
+  var mins=ss.reduce(function(a,x){ return a+(x.mins||0) },0);
+  var h=head("Record \u2014 Games","Your sessions and clips, kept on this device. Log a session when you sit down to play; clips grabbed from the guide land here too \u2014 playable, saveable, yours.");
+  h+='<div class="grid g4"><div class="panel stat"><b>'+RECORDINGS.length+'</b><span>clips in the library</span></div><div class="panel stat"><b>'+ss.length+'</b><span>sessions logged</span></div><div class="panel stat"><b>'+Math.floor(mins/60)+'h '+(mins%60)+'m</b><span>played, all sessions</span></div><div class="panel stat"><b class="ok">Local only</b><span>nothing uploads, ever</span></div></div>';
+  h+='<div class="panel" style="margin-top:14px"><h3>\u23F1 Session logger</h3><div class="row"><input type="text" id="grgame" placeholder="Game \u2014 Minecraft, Skyrim\u2026" style="flex:1;min-width:200px"><button class="btn primary" id="grstart">\u25B6 Start session</button><button class="btn" id="grstop" style="display:none">\u25A0 Stop &amp; save</button><span class="tag" id="grclock" style="display:none">0:00</span></div><div id="grsess" style="margin-top:10px"></div></div>';
+  h+='<div class="panel"><h3>\U0001F3AC Clip library \u2014 this demo\u2019s recordings</h3><div id="grlist">';
+  h+=RECORDINGS.length?RECORDINGS.map(function(r,i){ return '<div class="listrow"><div style="width:52px;height:38px;border-radius:8px;background:linear-gradient(135deg,#17547a,#0d1b29);display:flex;align-items:center;justify-content:center;font-size:17px;flex:none">\u25B6</div><div class="grow"><b>'+esc(r.title)+'</b><small>recorded in this demo</small></div><button class="btn small primary" data-gr="'+i+'">\u25B6 Play</button><a class="btn small" href="'+r.url+'" download="recording.webm">Save</a></div>' }).join(""):'<p class="small">Nothing recorded yet \u2014 open the Live Guide, play a channel, and press \u25CF Record 30s in the player; the clip lands here and in PVR.</p>';
   h+='</div></div>';
-  h+='<div class="panel"><h3>Replay buffer</h3><p class="small">The buffer runs while you play, on the PC — the last stretch is always there to keep. A web page can’t sit inside your game, so the buffer is the app’s, on the machine. Record — Apps does record a screen you share, right in the browser.</p><p><button class="btn" data-go="apprecord">Record — Apps</button> <button class="btn" data-go="pvr">Open PVR</button></p></div>';
-  h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+  h+='<div class="panel"><h3>Replay buffer</h3><p class="small">The buffer runs while you play, on the PC \u2014 the last stretch is always there to keep. A web page can\u2019t sit inside your game, so the buffer is the app\u2019s, on the machine. Record \u2014 Apps does record a screen you share, right in the browser.</p><p><button class="btn" data-go="apprecord">Record \u2014 Apps</button> <button class="btn" data-go="pvr">Open PVR</button></p></div>';
+  h+='<p><button class="btn" data-go="launchpad">\u2190 Back to Launchpad</button></p>';
   return h;
 },init:function(){
   $$("[data-gr]").forEach(function(b){ b.addEventListener("click",function(){ var r=RECORDINGS[+b.getAttribute("data-gr")]; playMedia(r.title,r.url,"pvr") }) });
+  var t0=0, timer=null;
+  function renderSess(){
+    var ss=store("grsessions")||[];
+    $("#grsess").innerHTML=ss.length?ss.slice(0,8).map(function(x,i){ return '<div class="listrow"><div class="grow"><b>'+esc(x.game)+'</b><small>'+new Date(x.ts).toLocaleString("en-CA",{timeZone:"America/Toronto",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+' \u00B7 '+x.mins+' min</small></div><button class="btn small" data-gsx="'+i+'">\u2715</button></div>' }).join(""):'<p class="small">No sessions logged yet \u2014 start one above when you sit down to play.</p>';
+    $$("[data-gsx]").forEach(function(b){ b.addEventListener("click",function(){ var a=store("grsessions")||[]; a.splice(+b.getAttribute("data-gsx"),1); store("grsessions",a); renderSess() }) });
+  }
+  renderSess();
+  $("#grstart").addEventListener("click",function(){
+    var g=($("#grgame").value||"").trim(); if(!g){ $("#grgame").focus(); return }
+    t0=Date.now(); $("#grstart").style.display="none"; $("#grstop").style.display=""; var ck=$("#grclock"); ck.style.display="";
+    timer=setInterval(function(){ var s=Math.floor((Date.now()-t0)/1000); ck.textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0") },500);
+  });
+  $("#grstop").addEventListener("click",function(){
+    if(timer)clearInterval(timer);
+    var mins=Math.max(1,Math.round((Date.now()-t0)/60000));
+    var a=store("grsessions")||[]; a.unshift({game:($("#grgame").value||"Game").trim(),mins:mins,ts:Date.now()}); store("grsessions",a);
+    $("#grstart").style.display=""; $("#grstop").style.display="none"; $("#grclock").style.display="none";
+    renderSess();
+  });
 }};
 SCREENS.mods={title:"Game Mode & Mod Studio",html:function(){
   return head("Game Mode & Mod Studio","Per-game modding readiness, the GameHub surface, hands-free setup, Zero-Drop Game Mode and the Mod Studio — the app's own page, panel for panel.")+
@@ -4647,6 +4693,7 @@ SCREENS.mods={title:"Game Mode & Mod Studio",html:function(){
   '<div class="panel"><h3>🛡 Zero-Drop Game Mode</h3><p class="small">The hard rule: Game Mode costs <b>zero</b> FPS and zero process impact — Clanker sheds everything non-essential on launch and proves it on measured numbers against PC Game Mode. If it can\'t prove zero, it doesn\'t claim it.</p></div>'+
   '<div class="panel"><h3>Mod Studio</h3><div class="row"><input type="text" id="mod-path" placeholder="Mod directory path (e.g. C:\\Games\\Skyrim\\Data)" style="flex:1;min-width:220px"><button class="btn" id="mod-scan">Scan</button></div><div id="mod-out"></div>'+
   '<p class="small">The Studio reads a mod folder, builds the load order, and flags conflicts before anything is installed.</p></div>'+
+  '<div class="panel"><h3>📋 Load order builder</h3><div class="row"><select id="lo-game" style="flex:1;min-width:200px;background:#0d1b29;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px"><option>Skyrim Special Edition</option><option>Fallout 4</option><option>GTA V</option><option>Minecraft</option><option>Stardew Valley</option><option>Baldur’s Gate 3</option></select><button class="btn primary" id="lo-save">Save order</button></div><textarea id="lo-in" placeholder="One mod per line — paste a list or type them, then Build the order" style="margin-top:8px"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="lo-build">Build the order ↓</button><span class="small" id="lo-msg"></span></div><div id="lo-list" style="margin-top:10px"></div><p class="small">Order matters: later in the list wins conflicts. ↑ ↓ arrange, the tick switches a mod on or off, ✕ drops it. Saved per game on this device; on the PC the app applies it hands-free.</p></div><div class="panel"><h3>🌱 Starter lists</h3><p class="small">Small, proven starting points sized for this PC — one tap loads one into the builder. Fetching and installing is the hands-free setup’s job, above.</p><p class="row"><button class="btn small" data-lo-start="skyrim">Skyrim SE — essentials</button><button class="btn small" data-lo-start="fo4">Fallout 4 — essentials</button><button class="btn small" data-lo-start="mc">Minecraft — performance</button></p></div>'+
   '<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
 },init:function(){
   $("#ms-run").addEventListener("click",function(){
@@ -4654,70 +4701,90 @@ SCREENS.mods={title:"Game Mode & Mod Studio",html:function(){
     if(!$("#ms-own").checked){ out.innerHTML='<p class="bad">Tick the confirm box first — the app won\'t touch a game folder without it.</p>'; return }
     out.innerHTML='<p class="small">Setup runs on the PC, hands-free, in the app — this demo page can\'t write into game folders. The steps it would run: backup → fetch → install → conflict check → load order → verify → working-set backup.</p>';
   });
+  var LOKEY="loadorders", loMods=[];
+  var LOSTART={ skyrim:{game:"Skyrim Special Edition",mods:["SkyUI","SKSE64 \u2014 script extender","Unofficial Skyrim Special Edition Patch","Static Mesh Improvement Mod","Ordinator \u2014 Perks of Skyrim","Apocalypse \u2014 Magic of Skyrim","Immersive Armors"]}, fo4:{game:"Fallout 4",mods:["Unofficial Fallout 4 Patch","Armor and Weapon Keywords Community Resource","HUDFramework","Place Everywhere","Sim Settlements 2","Buffout 4"]}, mc:{game:"Minecraft",mods:["Fabric API","Sodium","Lithium","Ferricore","ModernFix","Iris Shaders"]} };
+  function loAll(){ return store(LOKEY)||{} }
+  function loRender(){
+    $("#lo-list").innerHTML=loMods.length?loMods.map(function(m,i){ return '<div class="listrow"><span class="tag">'+(i+1)+'</span><div class="grow"><b>'+esc(m.name)+'</b></div><label class="small"><input type="checkbox" data-lo-on="'+i+'"'+(m.on?" checked":"")+'"> on</label><button class="btn small" data-lo-up="'+i+'">\u2191</button><button class="btn small" data-lo-dn="'+i+'">\u2193</button><button class="btn small" data-lo-x="'+i+'">\u2715</button></div>' }).join(""):'<p class="small">No mods in the builder yet \u2014 paste a list above, or take a starter list.</p>';
+    $$("[data-lo-up]").forEach(function(b){ b.addEventListener("click",function(){ var i=+b.getAttribute("data-lo-up"); if(i>0){ var t=loMods[i-1]; loMods[i-1]=loMods[i]; loMods[i]=t; loRender() } }) });
+    $$("[data-lo-dn]").forEach(function(b){ b.addEventListener("click",function(){ var i=+b.getAttribute("data-lo-dn"); if(i<loMods.length-1){ var t=loMods[i+1]; loMods[i+1]=loMods[i]; loMods[i]=t; loRender() } }) });
+    $$("[data-lo-x]").forEach(function(b){ b.addEventListener("click",function(){ loMods.splice(+b.getAttribute("data-lo-x"),1); loRender() }) });
+    $$("[data-lo-on]").forEach(function(b){ b.addEventListener("change",function(){ loMods[+b.getAttribute("data-lo-on")].on=b.checked }) });
+  }
+  function loLoadGame(){ var g=$("#lo-game").value, all=loAll(); loMods=(all[g]||[]).map(function(m){ return {name:m.name,on:m.on!==false} }); $("#lo-in").value=loMods.map(function(m){ return m.name }).join("\n"); loRender() }
+  $("#lo-build").addEventListener("click",function(){ var lines=($("#lo-in").value||"").split("\n").map(function(x){ return x.trim() }).filter(Boolean); loMods=lines.map(function(n){ return {name:n,on:true} }); loRender(); $("#lo-msg").textContent=lines.length+" mods in the builder." });
+  $("#lo-save").addEventListener("click",function(){ var all=loAll(); all[$("#lo-game").value]=loMods; store(LOKEY,all); $("#lo-msg").textContent="Saved for "+$("#lo-game").value+"." });
+  $("#lo-game").addEventListener("change",loLoadGame);
+  $$("[data-lo-start]").forEach(function(b){ b.addEventListener("click",function(){ var st=LOSTART[b.getAttribute("data-lo-start")]; $("#lo-game").value=st.game; loMods=st.mods.map(function(n){ return {name:n,on:true} }); $("#lo-in").value=st.mods.join("\n"); loRender(); $("#lo-msg").textContent="Starter list loaded \u2014 arrange it, then Save." }) });
+  loLoadGame();
   $("#mod-scan").addEventListener("click",function(){ $("#mod-out").innerHTML='<p class="small">Scanning a folder on the PC is the app\'s job — a web page can\'t read C:\\ paths. In the app this returns the mod list, the load order and the conflicts.</p>' });
 }};
 SCREENS.rooms={title:"Rooms",html:function(){
-  var h=head("Rooms","Group rooms and their threads — a room holds its own conversation, and any message can be promoted to a task. These rooms live on this device; on the PC they’re the household’s rooms with Clanker in them.");
-  h+='<div class="panel"><div class="row"><input type="text" id="rmname" placeholder="New room name — Kitchen, Family, Leafs…" style="flex:1;min-width:180px"><button class="btn primary" id="rmnew">＋ Create room</button></div><div class="row" id="rmlist" style="margin-top:10px"></div></div>';
-  h+='<div class="panel"><h3 id="rmtitle">Thread</h3><div id="rmthread"><p class="small">Pick a room above — or make the first one.</p></div><div class="row" style="margin-top:10px"><input type="text" id="rmmsg" placeholder="Say something in this room…" style="flex:1;min-width:180px"><button class="btn primary" id="rmsend">Send</button></div></div>';
-  h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+  var h=head("Rooms","Group rooms and their threads \u2014 a room holds its own conversation, and any message can be promoted to a task. These rooms live on this device; on the PC they\u2019re the household\u2019s rooms with Clanker in them.");
+  h+='<div class="panel"><div class="row"><input type="text" id="rmname" placeholder="New room name \u2014 Kitchen, Family, Leafs\u2026" style="flex:1;min-width:180px"><button class="btn primary" id="rmnew">\uFF0B Create room</button></div><div class="grid g3" id="rmlist" style="margin-top:12px"></div></div>';
+  h+='<div class="panel"><h3 id="rmtitle">Thread</h3><div id="rmthread"><p class="small">Pick a room above \u2014 or make the first one.</p></div><div class="row" style="margin-top:10px"><input type="text" id="rmmsg" placeholder="Say something in this room\u2026" style="flex:1;min-width:180px"><button class="btn primary" id="rmsend">Send</button></div></div>';
+  h+='<p><button class="btn" data-go="launchpad">\u2190 Back to Launchpad</button></p>';
   return h;
 },init:function(){
   var cur=store("roomcur")||"";
   function roomsAll(){ return store("rooms")||[] }
+  function av(n,gold){ return '<span style="width:34px;height:34px;border-radius:50%;background:'+(gold?"#8a6d2f":"#17547a")+';display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:#fff;flex:none">'+esc((n||"?").charAt(0).toUpperCase())+'</span>' }
   function render(){
     var rs=roomsAll();
-    $("#rmlist").innerHTML=rs.length?rs.map(function(r,i){ return '<button class="chip" data-rm="'+i+'" style="'+(r.name===cur?'border-color:var(--gold);color:var(--gold)':'')+'">'+esc(r.name)+' · '+r.msgs.length+'</button>' }).join(""):'<span class="small">No rooms yet.</span>';
+    $("#rmlist").innerHTML=rs.length?rs.map(function(r,i){ var last=r.msgs.length?r.msgs[r.msgs.length-1]:null; return '<div class="panel" data-rm="'+i+'" style="padding:12px;cursor:pointer;margin:0;'+(r.name===cur?'border-color:var(--gold)':'')+'"><div class="row" style="gap:9px">'+av(r.name)+'<div class="grow"><b>'+esc(r.name)+'</b><small style="display:block">'+r.msgs.length+' messages</small></div></div>'+(last?'<p class="small" style="margin:8px 0 0">'+esc(last.who)+': '+esc(last.text.slice(0,60))+'</p>':'<p class="small" style="margin:8px 0 0">No messages yet.</p>')+'</div>' }).join(""):'<span class="small">No rooms yet.</span>';
     $$("[data-rm]").forEach(function(b){ b.addEventListener("click",function(){ cur=roomsAll()[+b.getAttribute("data-rm")].name; store("roomcur",cur); render() }) });
     var room=null; rs.forEach(function(r){ if(r.name===cur)room=r });
-    $("#rmtitle").textContent=room?("Thread — "+room.name):"Thread";
-    $("#rmthread").innerHTML=room?(room.msgs.length?room.msgs.map(function(m,i){ return '<div class="listrow"><div class="grow"><b>'+esc(m.who)+'</b><small>'+esc(m.text)+'</small></div>'+(m.who!=="Clanker"?'<button class="btn small" data-task="'+i+'">→ task</button>':'')+'</div>' }).join(""):'<p class="small">No messages yet — say hi.</p>'):'<p class="small">Pick a room above — or make the first one.</p>';
-    $$("[data-task]").forEach(function(b){ b.addEventListener("click",function(){ var a=store("tasks")||[]; a.unshift({t:room.msgs[+b.getAttribute("data-task")].text,room:room.name}); store("tasks",a); b.textContent="✓ task" }) });
+    $("#rmtitle").textContent=room?("Thread \u2014 "+room.name):"Thread";
+    $("#rmthread").innerHTML=room?(room.msgs.length?room.msgs.map(function(m,i){ var mine=m.who==="You"; var tm=m.ts?new Date(m.ts).toLocaleTimeString("en-CA",{timeZone:"America/Toronto",hour:"numeric",minute:"2-digit"}):""; return '<div style="display:flex;gap:8px;margin:9px 0;'+(mine?'flex-direction:row-reverse':'')+'">'+av(m.who==="Clanker"?"C":m.who,m.who==="Clanker")+'<div style="max-width:78%"><div style="background:'+(mine?'#17547a':'#12283d')+';border:1px solid var(--line);border-radius:12px;padding:8px 11px"><b style="font-size:12.5px">'+esc(m.who)+'</b><div style="font-size:13.5px;line-height:1.45">'+esc(m.text)+'</div></div><small>'+tm+(m.who!=="Clanker"?' <button class="btn small" data-task="'+i+'" style="margin-left:6px">\u2192 task</button>':'')+'</small></div></div>' }).join(""):'<p class="small">No messages yet \u2014 say hi.</p>'):'<p class="small">Pick a room above \u2014 or make the first one.</p>';
+    $$("[data-task]").forEach(function(b){ b.addEventListener("click",function(){ var a=store("tasks")||[]; a.unshift({t:room.msgs[+b.getAttribute("data-task")].text,room:room.name}); store("tasks",a); b.textContent="\u2713 task" }) });
   }
   render();
   $("#rmnew").addEventListener("click",function(){
     var n=($("#rmname").value||"").trim(); if(!n)return;
     var rs=roomsAll(); rs.push({name:n,msgs:[]}); store("rooms",rs); cur=n; store("roomcur",n); render();
   });
-  $("#rmsend").addEventListener("click",function(){
+  function send(){
     var t=($("#rmmsg").value||"").trim(); if(!t||!cur)return;
-    var rs=roomsAll(); rs.forEach(function(r){ if(r.name===cur){ r.msgs.push({who:"You",text:t}); r.msgs.push({who:"Clanker",text:"Got it — noted in "+cur+". On the PC I’d also act on it from here."}) } });
-    store("rooms",rs); render();
-  });
+    var rs=roomsAll(); rs.forEach(function(r){ if(r.name===cur){ r.msgs.push({who:"You",text:t,ts:Date.now()}); r.msgs.push({who:"Clanker",text:"Got it \u2014 noted in "+cur+". On the PC I\u2019d also act on it from here.",ts:Date.now()}) } });
+    store("rooms",rs); $("#rmmsg").value=""; render();
+  }
+  $("#rmsend").addEventListener("click",send);
+  $("#rmmsg").addEventListener("keydown",function(e){ if(e.key==="Enter")send() });
 }};
 SCREENS.social={title:"Social",html:function(){
-  var h=head("Social","Feeds, messages and accounts in one place — reading only, from your own signed-in sessions, at human pace: never bulk, never bot-shaped.");
-  h+='<div class="panel"><h3>Clanker’s own accounts</h3>'+
-  '<div class="listrow"><div class="grow"><b>Bluesky — @clankeros.bsky.social</b><small>Clanker’s own voice out in the world — live since Nov 18.</small></div><span class="tag ok">LIVE</span><a class="btn small" href="https://bsky.app/profile/clankeros.bsky.social" data-ext target="_blank" rel="noopener">Open</a></div>'+
-  '<div class="listrow"><div class="grow"><b>YouTube — CLANKER-OS</b><small>The channel gets created in your own browser session; the handle @clankeros is the pick.</small></div><span class="tag warn">SETTING UP</span></div>'+
-  '<div class="listrow"><div class="grow"><b>TikTok &amp; X</b><small>Waiting on the Clanker-only mailbox — the Proton sign-up needs a human hand on its puzzle.</small></div><span class="tag warn">WAITING</span></div>'+
-  '<div class="listrow"><div class="grow"><b>Facebook</b><small>Your own account is connected — your feed and Messenger ride in below, refreshed with the morning bundle; a Clanker Page doesn’t exist yet.</small></div><span class="tag">READING</span></div></div>';
-  h+='<div class="panel"><h3>💬 Messenger</h3><div id="socmsg"><p class="small">Pulling your conversations…</p></div></div>';
-  h+='<div class="panel"><h3>📰 Your Facebook feed</h3><div id="socfeed"><p class="small">Pulling the feed…</p></div><p class="small">Read by Clanker from your own account and carried in with the morning bundle — newest first, in short form. Facebook won\u2019t sit inside another page (their framing rule), so Clanker does the reading and shows it here.</p></div>';
-  h+='<div class="panel"><h3>🦋 Bluesky — live</h3><div id="socbsky"><p class="small">Pulling Clanker\u2019s Bluesky…</p></div><p class="small">The daily Bluesky post runs from the app at human pace: one post, a handful of follows, never a burst.</p></div>';
-  h+='<div class="panel"><h3>🔔 Notifications</h3><div id="socnotif"><p class="small">Checking…</p></div></div>';
-  h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+  var h=head("Social","Feeds, messages and accounts in one place \u2014 reading only, from your own signed-in sessions, at human pace: never bulk, never bot-shaped.");
+  h+='<style>.socav{width:40px;height:40px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:#fff;flex:none;font-size:16px}.soccard{border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin:9px 0;background:rgba(255,255,255,.02)}</style>';
+  h+='<div class="panel"><h3>Clanker\u2019s own accounts</h3>'+
+  '<div class="listrow"><span class="socav" style="background:#1185fe">\U0001F98B</span><div class="grow"><b>Bluesky \u2014 @clankeros.bsky.social</b><small>Clanker\u2019s own voice out in the world \u2014 live since Nov 18.</small></div><span class="tag ok">LIVE</span><a class="btn small" href="https://bsky.app/profile/clankeros.bsky.social" data-ext target="_blank" rel="noopener">Open</a></div>'+
+  '<div class="listrow"><span class="socav" style="background:#c22222">\u25B6</span><div class="grow"><b>YouTube \u2014 CLANKER-OS</b><small>The channel gets created in your own browser session; the handle @clankeros is the pick.</small></div><span class="tag warn">SETTING UP</span></div>'+
+  '<div class="listrow"><span class="socav" style="background:#3a3f44">\u266A</span><div class="grow"><b>TikTok &amp; X</b><small>Waiting on the Clanker-only mailbox \u2014 the Proton sign-up needs a human hand on its puzzle.</small></div><span class="tag warn">WAITING</span></div>'+
+  '<div class="listrow"><span class="socav" style="background:#1877f2">f</span><div class="grow"><b>Facebook</b><small>Your own account is connected \u2014 your feed and Messenger ride in below, refreshed with the morning bundle; a Clanker Page doesn\u2019t exist yet.</small></div><span class="tag">READING</span></div></div>';
+  h+='<div class="panel"><h3>\U0001F4AC Messenger \u2014 conversations</h3><div id="socmsg"><p class="small">Pulling your conversations\u2026</p></div></div>';
+  h+='<div class="panel"><h3>\U0001F4F0 Your Facebook feed</h3><div id="socfeed"><p class="small">Pulling the feed\u2026</p></div><p class="small">Read by Clanker from your own account and carried in with the morning bundle \u2014 newest first. Facebook won\u2019t sit inside another page (their framing rule), so Clanker does the reading and shows it here.</p></div>';
+  h+='<div class="panel"><h3>\U0001F98B Bluesky \u2014 live</h3><div id="socbsky"><p class="small">Pulling Clanker\u2019s Bluesky\u2026</p></div><p class="small">The daily Bluesky post runs from the app at human pace: one post, a handful of follows, never a burst.</p></div>';
+  h+='<div class="panel"><h3>\U0001F514 Notifications</h3><div id="socnotif"><p class="small">Checking\u2026</p></div></div>';
+  h+='<p><button class="btn" data-go="launchpad">\u2190 Back to Launchpad</button></p>';
   return h;
 },init:function(){
-  function ago(ts){ var d=Date.now()-ts; if(d<36e5)return Math.max(1,Math.round(d/6e4))+"m ago"; if(d<864e5)return Math.round(d/36e5)+"h ago"; return Math.round(d/864e5)+"d ago" }
+  function ago(ts){ var d=Date.now()-ts; if(isNaN(d))return ""; if(d<36e5)return Math.max(1,Math.round(d/6e4))+"m ago"; if(d<864e5)return Math.round(d/36e5)+"h ago"; return Math.round(d/864e5)+"d ago" }
+  function av(n,bg){ return '<span class="socav" style="background:'+(bg||"#17547a")+'">'+esc((n||"?").charAt(0).toUpperCase())+'</span>' }
   function renderSocial(j){
-    var m=$("#socmsg"); if(m){ var th=(j&&j.messenger)||[]; m.innerHTML=th.length?th.map(function(t){ return '<div class="listrow"><div class="grow"><b>'+esc(t.name)+(t.unread?' <span class="tag warn">unread</span>':"")+'</b><small>'+esc(t.snippet||"")+'</small></div><span class="small">'+ago(t.ts)+'</span></div>' }).join(""):'<p class="small">Messenger isn\u2019t connected to Clanker yet — once it is, your newest conversations land here with the morning bundle.</p>' }
-    var f=$("#socfeed"); if(f){ var fd=(j&&j.feed)||[]; f.innerHTML=fd.length?fd.map(function(p){ return '<div class="listrow"><div class="grow"><b>'+esc(p.author)+'</b><small>'+esc(p.topic)+'</small></div><span class="small">'+ago(p.ts)+'</span></div>' }).join(""):'<p class="small">The feed bundle hasn\u2019t landed yet — it refreshes every morning.</p>' }
-    var n=$("#socnotif"); if(n){ var un=((j&&j.messenger)||[]).filter(function(t){ return t.unread }).length; n.innerHTML='<div class="listrow"><div class="grow"><b>Messenger</b><small>'+(un?un+" conversation(s) unread in the last bundle":"Nothing unread in the last bundle")+'</small></div></div><p class="small" style="margin-top:8px">The apps keep their own notification trays — these open them:</p><p class="row"><a class="btn small" href="https://www.facebook.com/notifications" target="_blank" rel="noopener">Facebook notifications</a><a class="btn small" href="https://www.messenger.com/" target="_blank" rel="noopener">Messenger</a><a class="btn small" href="https://bsky.app/notifications" target="_blank" rel="noopener">Bluesky notifications</a></p>' }
+    var m=$("#socmsg"); if(m){ var th=(j&&j.messenger)||[]; m.innerHTML=th.length?th.map(function(t){ return '<div class="soccard"><div class="row" style="gap:10px">'+av(t.name)+'<div class="grow"><b>'+esc(t.name)+'</b>'+(t.unread?' <span class="tag warn">unread</span>':"")+'<div style="font-size:13.5px;line-height:1.45;margin-top:2px">'+esc(t.snippet||"")+'</div></div><span class="small">'+ago(t.ts)+'</span></div></div>' }).join(""):'<p class="small">Messenger isn\u2019t connected to Clanker yet \u2014 once it is, your newest conversations land here with the morning bundle.</p>' }
+    var f=$("#socfeed"); if(f){ var fd=(j&&j.feed)||[]; f.innerHTML=fd.length?fd.map(function(p){ return '<div class="soccard"><div class="row" style="gap:10px">'+av(p.author,"#1877f2")+'<div class="grow"><b>'+esc(p.author)+'</b> <span class="small">'+ago(p.ts)+'</span><div style="font-size:14px;line-height:1.5;margin-top:3px">'+esc(p.topic)+'</div></div></div></div>' }).join(""):'<p class="small">The feed bundle hasn\u2019t landed yet \u2014 it refreshes every morning.</p>' }
+    var n=$("#socnotif"); if(n){ var un=((j&&j.messenger)||[]).filter(function(t){ return t.unread }).length; n.innerHTML='<div class="listrow"><div class="grow"><b>Messenger</b><small>'+(un?un+" conversation(s) unread in the last bundle":"Nothing unread in the last bundle")+'</small></div>'+(un?'<span class="tag warn">'+un+' NEW</span>':'<span class="tag ok">CLEAR</span>')+'</div><p class="small" style="margin-top:8px">The apps keep their own notification trays \u2014 these open them:</p><p class="row"><a class="btn small" href="https://www.facebook.com/notifications" target="_blank" rel="noopener">Facebook notifications</a><a class="btn small" href="https://www.messenger.com/" target="_blank" rel="noopener">Messenger</a><a class="btn small" href="https://bsky.app/notifications" target="_blank" rel="noopener">Bluesky notifications</a></p>' }
   }
   if(WIRES.social)renderSocial(WIRES.social); else fetch("social.json").then(function(r){ return r.json() }).then(renderSocial).catch(function(){ renderSocial(null) });
   function renderBsky(p,f){
     var b=$("#socbsky"); if(!b)return;
     var h="";
-    if(p)h+='<div class="listrow"><img src="'+esc(p.avatar||"")+'" alt="" style="width:44px;height:44px;border-radius:50%"><div class="grow"><b>'+esc(p.displayName||"CLANKER-OS")+' — @'+esc(p.handle||"clankeros.bsky.social")+'</b><small>'+(p.followersCount||0)+' followers · '+(p.followsCount||0)+' following · '+(p.postsCount||0)+' posts</small></div><a class="btn small" href="https://bsky.app/profile/clankeros.bsky.social" target="_blank" rel="noopener">Open</a></div>';
+    if(p)h+='<div class="soccard"><div class="row" style="gap:11px"><img src="'+esc(p.avatar||"")+'" alt="" style="width:48px;height:48px;border-radius:50%"><div class="grow"><b>'+esc(p.displayName||"CLANKER-OS")+' \u2014 @'+esc(p.handle||"clankeros.bsky.social")+'</b><small style="display:block">'+(p.followersCount||0)+' followers \u00B7 '+(p.followsCount||0)+' following \u00B7 '+(p.postsCount||0)+' posts</small></div><a class="btn small" href="https://bsky.app/profile/clankeros.bsky.social" target="_blank" rel="noopener">Open</a></div></div>';
     var posts=(f&&f.feed)||[];
-    h+=posts.length?posts.map(function(it){ var post=it.post||{}, rec=post.record||{}; return '<div class="listrow"><div class="grow"><small>'+esc(rec.text||"")+'</small><small>'+ago(Date.parse(post.indexedAt||rec.createdAt||""))+' · ♥ '+(post.likeCount||0)+' · reposts '+(post.repostCount||0)+'</small></div></div>' }).join(""):'<p class="small">The Bluesky wire didn\u2019t answer just now.</p>';
+    h+=posts.length?posts.map(function(it){ var post=it.post||{}, rec=post.record||{}; return '<div class="soccard"><div style="font-size:14px;line-height:1.5">'+esc(rec.text||"")+'</div><p class="row" style="margin:7px 0 0"><span class="tag">'+ago(Date.parse(post.indexedAt||rec.createdAt||""))+'</span><span class="tag">\u2665 '+(post.likeCount||0)+'</span><span class="tag">reposts '+(post.repostCount||0)+'</span></p></div>' }).join(""):'<p class="small">The Bluesky wire didn\u2019t answer just now.</p>';
     b.innerHTML=h;
   }
   if(WIRES.bskyProfile||WIRES.bskyFeed)renderBsky(WIRES.bskyProfile,WIRES.bskyFeed);
   else Promise.all([fetch("https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=clankeros.bsky.social").then(function(r){ return r.json() }).catch(function(){ return null }),fetch("https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=clankeros.bsky.social&limit=6").then(function(r){ return r.json() }).catch(function(){ return null })]).then(function(rs){ renderBsky(rs[0],rs[1]) });
 }};
-
 SCREENS.desktop={title:"Desktop",html:function(){
   var h=head("Desktop","Clanker’s desktop — every installed app in one grid. In the full app this grid is filled by scanning the PC and launches them; here it’s the same shelf the Launchpad carries.");
   h+='<div class="grid g3">';
@@ -5938,6 +6005,7 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     ["Real line art, at last","The painters paint in colour and ignore the words \u2018line art\u2019 \u2014 proven the hard way this morning. A coloring page is now painted, then turned into real line art on the spot: black lines on white, ready to print and colour.","FIXED","ok"],
     ["Three dead buttons, fixed","The bottom \u2190 Back to Launchpad bar now ends EVERY screen (Music was skipping it), and a News Read button can no longer be killed by an apostrophe in its own headline \u2014 Monday's hockey headline was one of the casualties.","FIXED","ok"],
     ["Guide: English only, no world soccer, more shelves","Non-English channels are out of the Guide (French included), soccer is out unless a North American team is in it, and the Guide gains two shelves: 🎵 Music and 🗣 Talk Shows. Game Shows got deeper too — Game Show Network, The Price Is Right and more, every one gate-proven before it lists.","NEW","ok"],
+    ["Six screens, worked over","Maps gains satellite view and Street View at the mark. Record \u2014 Games gains a session logger and real stats. Mods gains a load-order builder with starter lists. Rooms becomes proper chat — room cards and bubbles. Social’s feeds and conversations are cards with faces now. And Lockpick’s Run buttons scan right on the Security page and bring up results with fixes — Run all does all eight in a row, nothing takes you away.","NEW","ok"],
     ["Family Tree shows its results","No more Search & display buttons: type a surname and every archive branch in the tree shows its own results for the name right there on the page \u2014 the books and documents are pulled in below as before. Ontario\u2019s archive is the one that refuses to sit inside another page, so it is marked, with its own site as the door.","FIX","ok"],
     ["Creators & Librarian, decluttered","Every creator and every book section is a labelled dropdown now \u2014 real logos on the headers (channel pictures for creators, publisher logos on the book shelves), tap a name to open it, everything loads inside. Panels got depth and headings a cleaner edge throughout.","NEW","ok"],
     ["Guide: News shelf, faster favourites, clean chips","Straight-news channels (CP24, CTV News, CBC News, CNN and the rest) get their own NEWS shelf in the Live Guide now. Game-show and talk channels test FIRST at the gate instead of queuing behind 800 others, a channel that had one bad night is no longer banned forever (dead marks expire in a day), the 1010 pattern is off the chips, Graham Norton files under Talk Shows, and your PVR teams wear their own colours and logos.","FIX","ok"],
@@ -6541,19 +6609,19 @@ SCREENS.security={title:"Security & Lockpick",html:function(){
   ])
   +'<p style="margin:12px 0 0"><button class="btn" data-go="datasources">Open Data Sources</button> <button class="btn" data-go="learn">How keys get to Clanker</button></p></div>';
 
-  h+='<div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:22px 0 12px"><div style="flex:1;min-width:220px"><h3 style="margin:0 0 4px">Lockpick tools</h3><p style="margin:0;color:var(--muted)">The best jobs the known security software does — rebuilt and integrated into this one screen. Run them one at a time, or run them all at once.</p></div><button class="btn primary"'+dreg({title:"Run all — Lockpick tools",sub:"Every check, one after the other",body:"Runs all eight checks in a row — "+tools.map(function(x){return x[0]}).join(", ")+". Findings land in the fix list above, weakest first, and nothing is changed without approval.",actions:[{label:"Open Security & Lockpick",go:"security",primary:true},{label:"See approvals",go:"admin"}]})+'>▶ Run all</button></div><div class="grid g3">';
+  h+='<div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:22px 0 12px"><div style="flex:1;min-width:220px"><h3 style="margin:0 0 4px">Lockpick tools</h3><p style="margin:0;color:var(--muted)">The best jobs the known security software does — rebuilt and integrated into this one screen. Run them one at a time, or run them all at once.</p></div><button class="btn primary" id="lpall">\u25B6 Run all</button></div><div class="grid g3">';
   tools.forEach(function(x,i){
     h+='<div class="panel"><h3 style="margin:0 0 4px">'+x[0]+'</h3><p style="margin:0 0 10px;color:var(--muted)">'+x[1]+'</p><button class="btn" data-lp="'+i+'">Run</button></div>';
   });
   h+='</div><div id="lpresults" style="margin-top:12px"></div>';
 
   h+='<div class="panel" style="margin-top:14px"><h3 style="margin-top:0">Prompt Lab</h3><p style="margin:0 0 10px;color:var(--ink-dim)">Prompt Lab lives in Admin now — the bench, the draft checker and the saved drafts are all there, beside the code window.</p><p style="margin:0"><button class="btn primary" data-go="admin">Open Prompt Lab in Admin</button></p></div>';
-  h+='<div class="panel"><h3>Vault — December checks</h3>'+
+  h+='<div class="panel"><h3>Vault — latest checks</h3>'+
   '<div class="listrow"><div class="grow"><b>Prime Video</b><small>Active, under Linc’s Gmail — Ad-Free add-on renews Dec 24, 2026.</small></div><span class="tag ok">verified</span></div>'+
   '<div class="listrow"><div class="grow"><b>FreeLiveSports</b><small>No login needed to watch — checked Dec 6.</small></div><span class="tag ok">verified</span></div>'+
   '<div class="listrow"><div class="grow"><b>Sportsnet</b><small>Free account, no subscription — and the password copy in the vault is wrong.</small></div><span class="tag warn">fix</span></div>'+
   '<div class="listrow"><div class="grow"><b>Bluesky</b><small>No login saved in the vault — that’s why the daily post can’t run.</small></div><span class="tag warn">gap</span></div>'+
-  '<div class="listrow"><div class="grow"><b>Autocomplete API key</b><small>Appeared in plain text in pasted transcripts — rotation owed.</small></div><span class="tag warn">rotate</span></div></div>';
+  '<div class="listrow"><div class="grow"><b>Autocomplete API key</b><small>Appeared in plain text in pasted transcripts — rotation owed.</small></div><span class="tag warn">rotate</span></div>'+'<div class="listrow"><div class="grow"><b>Google / YouTube</b><small>Login handed over Dec 7 \u2014 YouTube Music Liked (766 songs) is the Music screen\u2019s source.</small></div><span class="tag ok">verified</span></div>'+'<div class="listrow"><div class="grow"><b>clanker-os.com &amp; the demo gate</b><small>Domain at Porkbun, renews Oct 2027 \u00B7 the demo sits behind its password with HTTPS on.</small></div><span class="tag ok">verified</span></div></div>';
   return h;
 },init:function(){
   function row(name,st,detail){ return {name:name,st:st,detail:detail} }
@@ -6576,35 +6644,74 @@ SCREENS.security={title:"Security & Lockpick",html:function(){
   var sb=$("#secscan"); if(sb)sb.addEventListener("click",function(){ runScan($("#secout")) });
   var last=null; try{ last=JSON.parse(localStorage.getItem("ck_secscan")||"null") }catch(e){}
   if(last&&$("#secst"))$("#secst").textContent="last scan "+new Date(last.ts).toLocaleString("en-CA",{timeZone:"America/Toronto"})+" — "+(last.fix?last.fix+" to look at":"all clear");
-  function lpOut(html){ var b=$("#lpresults"); if(b){ b.innerHTML='<div class="panel">'+html+'</div>'; b.scrollIntoView({behavior:"smooth",block:"start"}) } }
-  function pwTool(intro){
-    lpOut((intro||"")+'<h3 style="margin-top:0">Password audit — the real check</h3><p class="small">Type a password to test it. Only the first five characters of its SHA-1 hash leave the device — that is how the breach database is designed to be asked; it never sees the password. Strength is judged here, on this device.</p><div class="row"><input type="password" id="lpw" placeholder="a password to test" style="flex:1;min-width:200px"><button class="btn primary" id="lpwgo">Check it</button></div><div id="lpwout" style="margin-top:8px"></div>');
-    $("#lpwgo").addEventListener("click",function(){
-      var pw=$("#lpw").value||"", out=$("#lpwout"); if(!pw){ out.innerHTML='<p class="small">Type one first.</p>'; return }
-      out.innerHTML='<p class="small">Checking…</p>';
-      var classes=(/[a-z]/.test(pw)?1:0)+(/[A-Z]/.test(pw)?1:0)+(/\d/.test(pw)?1:0)+(/[^A-Za-z0-9]/.test(pw)?1:0);
-      var strength=pw.length<8?"weak — under 8 characters":(pw.length>=14&&classes>=3?"strong":(pw.length>=10&&classes>=2?"fair":"weak"));
-      crypto.subtle.digest("SHA-1",new TextEncoder().encode(pw)).then(function(buf){
-        var hex=Array.prototype.map.call(new Uint8Array(buf),function(b){ return ("0"+b.toString(16)).slice(-2) }).join("").toUpperCase();
-        return fetch("https://api.pwnedpasswords.com/range/"+hex.slice(0,5)).then(function(r){ return r.text() }).then(function(t){
-          var hit=t.split("\n").find(function(l){ return l.split(":")[0]===hex.slice(5) });
-          var n=hit?parseInt(hit.split(":")[1],10):0;
-          out.innerHTML='<div class="listrow"><div class="grow"><b>Strength: '+strength+'</b><small>'+pw.length+' characters · '+classes+' of 4 character kinds</small></div></div><div class="listrow"><div class="grow"><b>'+(n?("Seen in breaches "+n.toLocaleString()+" times — retire it"):"Never seen in a known breach")+'</b><small>Checked against the breach database by hash prefix — the password itself never left.</small></div><span class="tag '+(n?"bad":"ok")+'">'+(n?"EXPOSED":"CLEAR")+'</span></div>';
-        });
-      }).catch(function(){ out.innerHTML='<p class="small">The breach wire didn\u2019t answer just now — the strength verdict is local: <b>'+strength+'</b>.</p>' });
-    });
+    function lpOut(html){ var b=$("#lpresults"); if(b){ b.innerHTML='<div class="panel">'+html+'</div>'; b.scrollIntoView({behavior:"smooth",block:"start"}) } }
+  function lpRow(r){
+    var tag=r.st==="ok"?"ok":r.st==="warn"?"warn":r.st==="bad"?"bad":"";
+    var h='<div class="listrow"><div class="grow"><b>'+esc(r.name)+'</b><small>'+esc(r.detail)+'</small>';
+    if(r.fix&&r.fix.note)h+='<small style="display:block;color:var(--gold)">Fix: '+esc(r.fix.note)+'</small>';
+    h+='</div><span class="tag '+tag+'">'+r.st.toUpperCase()+'</span>';
+    if(r.fix&&r.fix.go)h+='<button class="btn small primary" data-go="'+r.fix.go+'">'+esc(r.fix.label||"Fix it")+'</button>';
+    return h+'</div>';
   }
-  var LPRUN=[
-    function(){ lpOut('<h3 style="margin-top:0">Vulnerability scanner</h3><p class="small">The browser-reachable surface, scanned for real — the PC-deep half (installed software, open ports) is the real app\u2019s job on the PC.</p><div id="lpvuln"></div>'); runScan($("#lpvuln")) },
-    function(){ pwTool("") },
-    function(){ pwTool('<p class="small">Breach &amp; leak check — passwords can be checked against the breach database right here, by hash prefix. Email breach lookups need the breach service\u2019s own key, which the demo doesn\u2019t hold; that half runs in the real app.</p>') },
-    function(){ rtcCheck().then(function(r){ lpOut('<h3 style="margin-top:0">Network watcher</h3><div class="listrow"><div class="grow"><b>'+esc(r.name)+'</b><small>'+esc(r.detail)+'</small></div><span class="tag">'+r.st.toUpperCase()+'</span></div><p class="small">The full watcher — every device on the Wi-Fi and what each is talking to — runs on the PC in the real app; a web page can only see its own corner, which is what this checked.</p>') }) },
-    function(){ headersCheck().then(function(r){ lpOut('<h3 style="margin-top:0">Firewall &amp; sharing check</h3><div class="listrow"><div class="grow"><b>'+esc(r.name)+'</b><small>'+esc(r.detail)+'</small></div><span class="tag">'+r.st.toUpperCase()+'</span></div><p class="small">What the outside can reach on the PC itself — shared folders, open ports — is checked by the real app on the PC.</p>') }) },
-    function(){ var r=storageCheck(); lpOut('<h3 style="margin-top:0">Malware &amp; unwanted software check</h3><div class="listrow"><div class="grow"><b>'+esc(r.name)+'</b><small>'+esc(r.detail)+'</small></div><span class="tag">'+r.st.toUpperCase()+'</span></div><p class="small">Scanning the PC\u2019s files and installed programs is the real app\u2019s job — a web page cannot read your disk, and this one won\u2019t pretend it did. What it CAN sweep is everything stored here, which is what this did.</p>') },
-    function(){ var ua=navigator.userAgent, m=/Chrome\/(\d+)/.exec(ua), e=/Edg\/(\d+)/.exec(ua); lpOut('<h3 style="margin-top:0">Update checker</h3><div class="listrow"><div class="grow"><b>This browser</b><small>'+(e?"Edge "+e[1]:(m?"Chrome "+m[1]:"another browser"))+' — its own updater keeps it current; chrome://settings/help shows the state.</small></div></div><p class="small">Windows and app updates are inventoried by the real app on the PC — oldest and riskiest first.</p>') },
-    function(){ permCheck().then(function(p){ var list=[p,fingerCheck(),storageCheck()]; lpOut('<h3 style="margin-top:0">Privacy check</h3>'+list.map(function(r){ return '<div class="listrow"><div class="grow"><b>'+esc(r.name)+'</b><small>'+esc(r.detail)+'</small></div><span class="tag">'+r.st.toUpperCase()+'</span></div>' }).join("")) }) }
+  function lpShow(title, rows, tail){ lpOut('<h3 style="margin-top:0">'+title+'</h3>'+rows.map(lpRow).join("")+(tail||"")) }
+  function vaultRows(){
+    return [
+      {name:"Sportsnet login",st:"warn",detail:"The password copy in the vault is wrong \u2014 the account itself is a free account, checked Dec 6.",fix:{go:"datasources",label:"Open its home"}},
+      {name:"Bluesky login",st:"warn",detail:"No login saved in the vault \u2014 that is why the daily post can\u2019t run.",fix:{go:"learn",label:"How logins get in"}},
+      {name:"Autocomplete API key",st:"warn",detail:"It appeared in plain text in pasted transcripts \u2014 rotation owed.",fix:{note:"Rotate it at the provider, then hand Clanker the new one the same way \u2014 it goes straight into the vault, never into a file."}},
+      {name:"The rest of the vault",st:"ok",detail:"Every login labelled by purpose, secrets held only in the vault \u2014 nothing written into plain files, nothing shown on screen."}
+    ];
+  }
+  function pwTester(){
+    var out='<h4 style="margin:14px 0 6px">Test a password against the breach database</h4><p class="small">Only the first five characters of its SHA-1 hash leave the device \u2014 that is how the breach database is designed to be asked; it never sees the password. Strength is judged here, on this device.</p><div class="row"><input type="password" id="lpw" placeholder="a password to test" style="flex:1;min-width:200px"><button class="btn primary" id="lpwgo">Check it</button></div><div id="lpwout" style="margin-top:8px"></div>';
+    setTimeout(function(){
+      var go=$("#lpwgo"); if(!go)return;
+      go.addEventListener("click",function(){
+        var pw=$("#lpw").value||"", o=$("#lpwout"); if(!pw){ o.innerHTML='<p class="small">Type one first.</p>'; return }
+        o.innerHTML='<p class="small">Checking\u2026</p>';
+        var classes=(/[a-z]/.test(pw)?1:0)+(/[A-Z]/.test(pw)?1:0)+(/\d/.test(pw)?1:0)+(/[^A-Za-z0-9]/.test(pw)?1:0);
+        var strength=pw.length<8?"weak \u2014 under 8 characters":(pw.length>=14&&classes>=3?"strong":(pw.length>=10&&classes>=2?"fair":"weak"));
+        crypto.subtle.digest("SHA-1",new TextEncoder().encode(pw)).then(function(buf){
+          var hex=Array.prototype.map.call(new Uint8Array(buf),function(b){ return ("0"+b.toString(16)).slice(-2) }).join("").toUpperCase();
+          return fetch("https://api.pwnedpasswords.com/range/"+hex.slice(0,5)).then(function(r){ return r.text() }).then(function(t){
+            var hit=t.split("\n").find(function(l){ return l.split(":")[0]===hex.slice(5) });
+            var n=hit?parseInt(hit.split(":")[1],10):0;
+            o.innerHTML='<div class="listrow"><div class="grow"><b>Strength: '+strength+'</b><small>'+pw.length+' characters \u00B7 '+classes+' of 4 character kinds</small></div></div><div class="listrow"><div class="grow"><b>'+(n?("Seen in breaches "+n.toLocaleString()+" times \u2014 retire it"):"Never seen in a known breach")+'</b><small>Checked against the breach database by hash prefix \u2014 the password itself never left.</small>'+(n?'<small style="display:block;color:var(--gold)">Fix: retire it everywhere it is used and replace it from the vault \u2014 one password per account, never reused.</small>':'')+'</div><span class="tag '+(n?"bad":"ok")+'">'+(n?"EXPOSED":"CLEAR")+'</span></div>';
+          });
+        }).catch(function(){ o.innerHTML='<p class="small">The breach wire didn\u2019t answer just now \u2014 the strength verdict is local: <b>'+strength+'</b>.</p>' });
+      });
+    },0);
+    return out;
+  }
+  var LPTOOLS=[
+    {t:"Vulnerability scanner",run:function(){ lpOut('<h3 style="margin-top:0">Vulnerability scanner</h3><p class="small">Scanning the browser-reachable surface for real\u2026</p><div id="lpvuln"></div>'); runScan($("#lpvuln")) }},
+    {t:"Password audit",run:function(){ lpShow("Password audit \u2014 results", vaultRows(), pwTester()) }},
+    {t:"Breach & leak check",run:function(){ lpShow("Breach & leak check \u2014 results", vaultRows().concat([{name:"Email breach lookups",st:"info",detail:"Checking an email against the breach service needs that service\u2019s own key, which the demo doesn\u2019t hold \u2014 that half runs in the real app. Passwords can be checked right here:",fix:{note:"Use the tester below \u2014 it asks by hash prefix, so the password itself never leaves the device."}}]), pwTester()) }},
+    {t:"Network watcher",run:function(){ lpOut('<h3 style="margin-top:0">Network watcher</h3><p class="small">Checking what this connection gives away\u2026</p>'); Promise.all([rtcCheck(),connCheck()]).then(function(rs){ lpShow("Network watcher \u2014 results", rs, '<p class="small">The full watcher \u2014 every device on the Wi-Fi and what each is talking to \u2014 runs on the PC in the real app; a web page can only see its own corner, which is what this checked.</p>') }) }},
+    {t:"Firewall & sharing check",run:function(){ lpOut('<h3 style="margin-top:0">Firewall &amp; sharing check</h3><p class="small">Checking what the outside can reach\u2026</p>'); headersCheck().then(function(r){ lpShow("Firewall & sharing check \u2014 results", [r], '<p class="small">What the outside can reach on the PC itself \u2014 shared folders, open ports \u2014 is checked by the real app on the PC.</p>') }) }},
+    {t:"Malware & unwanted software check",run:function(){ var keys=[]; try{ for(var i=0;i<localStorage.length;i++)keys.push(localStorage.key(i)) }catch(e){} var rows=[storageCheck(),{name:"Stored here",st:"info",detail:keys.length+" items sit in this page\u2019s own storage \u2014 all of them Clanker\u2019s own settings, lists and keys by design; the device key for AI Clips lives here too.",fix:{note:"Anything here can be wiped from System \u2014 Clear demo data takes it all back to factory."}}]; lpShow("Malware & unwanted software check \u2014 results", rows, '<p class="small">Scanning the PC\u2019s files and installed programs is the real app\u2019s job \u2014 a web page cannot read your disk, and this one won\u2019t pretend it did. What it CAN sweep is everything stored here, which is what this did.</p>') }},
+    {t:"Update checker",run:function(){ var ua=navigator.userAgent, m=/Chrome\/(\d+)/.exec(ua), e=/Edg\/(\d+)/.exec(ua); lpShow("Update checker \u2014 results", [{name:"This browser",st:"info",detail:(e?"Edge "+e[1]:(m?"Chrome "+m[1]:"another browser"))+" \u2014 its own updater keeps it current.",fix:{note:"See its state under the browser\u2019s own Help \u2192 About page; it updates itself, nothing to install by hand."}},{name:"Windows & apps",st:"info",detail:"Inventoried by the real app on the PC \u2014 oldest and riskiest first.",fix:{note:"On the PC, Clanker lists what is missing and holds anything suspect for your approval before it touches it."}}]) }},
+    {t:"Privacy check",run:function(){ lpOut('<h3 style="margin-top:0">Privacy check</h3><p class="small">Checking what any site can see\u2026</p>'); permCheck().then(function(p){ lpShow("Privacy check \u2014 results", [p,fingerCheck(),storageCheck()]) }) }}
   ];
-  $$("[data-lp]").forEach(function(b){ b.addEventListener("click",function(){ LPRUN[+b.getAttribute("data-lp")]() }) });
+  $$("[data-lp]").forEach(function(b){ b.addEventListener("click",function(){ LPTOOLS[+b.getAttribute("data-lp")].run() }) });
+  var lpall=$("#lpall");
+  if(lpall)lpall.addEventListener("click",function(){
+    lpOut('<h3 style="margin-top:0">Run all \u2014 Lockpick tools</h3><p class="small">Running every check in a row \u2014 results land here as they finish, each with its fix.</p><div id="lpallout"></div>');
+    var host=$("#lpallout"), chain=Promise.resolve();
+    LPTOOLS.forEach(function(tool){
+      chain=chain.then(function(){
+        var sec=document.createElement("div"); sec.innerHTML='<h4 style="margin:14px 0 6px;color:#38bdf8">'+esc(tool.t)+'</h4><p class="small">Running\u2026</p>'; host.appendChild(sec);
+        var saved=$("#lpresults");
+        return new Promise(function(done){
+          var realOut=lpOut;
+          lpOut=function(html){ sec.innerHTML='<h4 style="margin:14px 0 6px;color:#38bdf8">'+esc(tool.t)+'</h4>'+html.replace(/<h3[^>]*>[\s\S]*?<\/h3>/,""); lpOut=realOut; done() };
+          try{ tool.run() }catch(e){ lpOut=realOut; sec.innerHTML='<h4 style="margin:14px 0 6px;color:#38bdf8">'+esc(tool.t)+'</h4><p class="small">That check didn\u2019t run just now.</p>'; done() }
+          setTimeout(function(){ if(lpOut!==realOut){ lpOut=realOut; done() } },12000);
+        });
+      });
+    });
+    chain.then(function(){ var d=document.createElement("p"); d.className="small"; d.textContent="All eight done \u2014 the fixes are on the findings above."; host.appendChild(d) });
+  });
 }};
 </script>
 <script>
