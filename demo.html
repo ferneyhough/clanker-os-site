@@ -4955,7 +4955,14 @@ SCREENS.family={title:"Family Tree",html:function(){
 },init:function(){
   function fav(url){ var m=String(url).match(/^https?:\/\/([^\/]+)/); return m?('<img src="https://www.google.com/s2/favicons?domain='+m[1]+'&sz=32" alt="" loading="lazy" style="width:16px;height:16px;vertical-align:-3px;margin-right:6px;border-radius:3px">'):"" }
   function node(label,note,url,live){
-    return '<div style="margin:7px 0"><b>'+(url?fav(url):"")+label+'</b><br><span class="small">'+note+'</span> '+(live?'<button class="btn small" data-ftlive="1">Show the results</button>':'<button class="btn small" data-ftopen="'+esc(url)+'">Search &amp; display</button>')+'</div>';
+    /* Owner's word, 2026-12-07: display the results, don't take them to the
+       results. Every branch shows its own search for the name right here in
+       the tree — no button, no viewer trip. Ontario is the one archive that
+       refuses to sit inside another page, so it is marked, honestly. */
+    var head='<div style="margin:7px 0"><b>'+(url?fav(url):"")+label+'</b><br><span class="small">'+note+'</span>';
+    if(live||!url)return head+'</div>';
+    if(url.indexOf("archives.gov.on.ca")>=0)return head+' <a class="btn small" href="'+esc(url)+'" target="_blank" rel="noopener">Open on their site</a><br><span class="small">This one archive won\u2019t sit inside another page \u2014 its own site is the door.</span></div>';
+    return head+'<div style="margin:6px 0 12px"><iframe src="'+esc(url)+'" loading="lazy" title="'+esc(label)+'" style="width:100%;height:400px;border:1px solid var(--line);border-radius:10px;background:#0a1826"></iframe><div class="small" style="margin-top:3px">Shown from the archive itself, already searched for this name. <a href="'+esc(url)+'" target="_blank" rel="noopener">Open it on their site</a> if it doesn\u2019t sit right here.</div></div></div>';
   }
   function branch(title,rows){
     return '<h4 style="margin:16px 0 4px;color:#38bdf8">'+title+'</h4><div style="border-left:2px solid var(--line);padding-left:14px;margin-left:6px">'+rows.join("")+'</div>';
@@ -4967,7 +4974,7 @@ SCREENS.family={title:"Family Tree",html:function(){
     var cap=name.charAt(0).toUpperCase()+name.slice(1);
     var host=$("#ftres"); if(!host)return;
     host.innerHTML='<h4 style="margin:18px 0 4px;color:#38bdf8">Results Clanker pulled for '+esc(cap)+'</h4>'+
-    '<p class="small">Pulled live just now — the books, documents and records the open libraries will hand to a web page, shown right here. The archives in the tree above guard their own results (they block other pages from pulling them), so for those, the Search &amp; display button runs the archive\u2019s own search with the name already in it, right here in Clanker\u2019s viewer \u2014 and if an archive won\u2019t sit inside another page, the viewer says so and offers its own site instead.</p>'+
+    '<p class="small">Pulled live just now — the books, documents and records the open libraries will hand to a web page, shown right here. Every archive branch in the tree above shows its own results for this name right there in the tree \u2014 nothing to click. The one archive that won\u2019t sit inside another page (Ontario) is marked in the tree, with its own site as the door.</p>'+
     '<h4 style="margin:14px 0 6px">📚 Family histories &amp; documents — Internet Archive</h4><div id="ftr-ia"><p class="small">Pulling…</p></div>'+
     '<h4 style="margin:14px 0 6px">📖 More books — Google Books &amp; Open Library</h4><div id="ftr-gb"><p class="small">Pulling…</p></div>'+
     '<h4 style="margin:14px 0 6px">🗞 America’s library — the Library of Congress</h4><div id="ftr-loc"><p class="small">Pulling…</p></div>';
@@ -5054,8 +5061,6 @@ function research(){
     out+='<div id="ftres"></div></div>';
     $("#ftout").innerHTML=out;
     ftResults(name, enc);
-    $$("[data-ftlive]").forEach(function(b){ b.addEventListener("click",function(){ var t=$("#ftres"); if(t)t.scrollIntoView({behavior:"smooth"}) }) });
-    $$("[data-ftopen]").forEach(function(b){ b.addEventListener("click",function(){ var row=b.parentNode; var lab=row?row.querySelector("b"):null; openWeb(lab?lab.textContent:"Archive search", b.getAttribute("data-ftopen")) }) });
   }
   $("#ftgo").addEventListener("click",research);
   $("#ftname").addEventListener("keydown",function(e){ if(e.key==="Enter")research() });
@@ -5933,6 +5938,7 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     ["Real line art, at last","The painters paint in colour and ignore the words \u2018line art\u2019 \u2014 proven the hard way this morning. A coloring page is now painted, then turned into real line art on the spot: black lines on white, ready to print and colour.","FIXED","ok"],
     ["Three dead buttons, fixed","The bottom \u2190 Back to Launchpad bar now ends EVERY screen (Music was skipping it), and a News Read button can no longer be killed by an apostrophe in its own headline \u2014 Monday's hockey headline was one of the casualties.","FIXED","ok"],
     ["Guide: English only, no world soccer, more shelves","Non-English channels are out of the Guide (French included), soccer is out unless a North American team is in it, and the Guide gains two shelves: 🎵 Music and 🗣 Talk Shows. Game Shows got deeper too — Game Show Network, The Price Is Right and more, every one gate-proven before it lists.","NEW","ok"],
+    ["Family Tree shows its results","No more Search & display buttons: type a surname and every archive branch in the tree shows its own results for the name right there on the page \u2014 the books and documents are pulled in below as before. Ontario\u2019s archive is the one that refuses to sit inside another page, so it is marked, with its own site as the door.","FIX","ok"],
     ["Creators & Librarian, decluttered","Every creator and every book section is a labelled dropdown now \u2014 real logos on the headers (channel pictures for creators, publisher logos on the book shelves), tap a name to open it, everything loads inside. Panels got depth and headings a cleaner edge throughout.","NEW","ok"],
     ["Guide: News shelf, faster favourites, clean chips","Straight-news channels (CP24, CTV News, CBC News, CNN and the rest) get their own NEWS shelf in the Live Guide now. Game-show and talk channels test FIRST at the gate instead of queuing behind 800 others, a channel that had one bad night is no longer banned forever (dead marks expire in a day), the 1010 pattern is off the chips, Graham Norton files under Talk Shows, and your PVR teams wear their own colours and logos.","FIX","ok"],
     ["Job Audio lives in SYSTEM now","As ordered: the Job Audio tile moved out of CREATE and into the SYSTEM group, next to Operating Systems.","FIX","ok"],
