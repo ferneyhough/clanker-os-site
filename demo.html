@@ -692,11 +692,11 @@ document.addEventListener("click",function(e){
 "use strict";
 /* ================= Launchpad inventory (from his app) ================= */
 var LP_GROUPS=[
- ["HOME",[["Learn","learn","Clank-It \u00b7 study plan \u00b7 quiz"],["Agents","agents","Tools \u00b7 channels \u00b7 tasks \u00b7 memory"],["Research","research","Checked reports & verdicts"],["Get Started","getstarted","First run & system requirements"],["What's New","whatsnew","Recent changes, newest first"],["API Catalogue","apicat","Pre-set free APIs per mode"]]],
+ ["HOME",[["Weather","weather","St. Thomas — now, the hours, the week"],["Learn","learn","Clank-It \u00b7 study plan \u00b7 quiz"],["Agents","agents","Tools \u00b7 channels \u00b7 tasks \u00b7 memory"],["Research","research","Checked reports & verdicts"],["Get Started","getstarted","First run & system requirements"],["What's New","whatsnew","Recent changes, newest first"],["API Catalogue","apicat","Pre-set free APIs per mode"]]],
  ["CREATE",[["Create","create","AI generators — pics, clips, code & more"],["AI Clips","genclips","Generate clips with AI"],["AI Code","gencode","Generate code with AI"],["Compilations","compile","Clips + music, one video"],["Models","models","View, move & cut 3D"],["Remaster","remaster","Disassemble \u2192 reassemble \u2192 rebrand"],["Sell & Publish","sell","Publish, sell, advertise & distribute what you make"],["Ideas Bank","ideas","Every idea you have had and not used yet — kept safe"],["Music Trainer","musictrainer","Ear training, in steps"],["Job Audio","audio","Mics, speakers & presets"]]],
  ["WATCH",[["VOD","media","Movies & Shows · public domain shelf"],["PVR","pvr","Record what plays · recordings live here"],["Streams","streams","Live services"],["Creators","creators","New from the people you follow"],["Live Guide","guide","Now, next & later"],["Sports","sports","Desk · live scores · sports channels"],["Music","music","Your generated songs & sources"],["News","news","Headlines & weather alerts"],["Radio","radio","AM · FM · Internet — live streams"]]],
  ["PLAY",[["Games","games","Minecraft & library"],["Record — Games","gamerecord","Gameplay clips & sessions"],["Mods","mods","Load orders"],["Kids","kids","Family games"]]],
- ["LIFE",[["Rooms","rooms","Group rooms & threads"],["Maps","maps","Places & drive times"],["Admin","admin","Code window, lockpick bench, file explorer & every tool"],["Finance","finance","Bills & watchlist"],["Health","health","Week plan \u00b7 grocery list \u00b7 fitness"],["Travel","travel","Trips & rides"],["Learn","learn","Clank-It \u00b7 study plan \u00b7 quiz"],["Shopping","shopping","Lists & price watch"],["Social","social","Feeds & posts"],["Stores","shopping","Your stores"],["Crypto","crypto","Market prices — no wallet, ever"],["Family Tree","family","Search a name — its tree from the archives"],["Canada","canada","Ask Canada \u00b7 census \u00b7 alerts"],["Records","records","Collections & all records"],["Librarian","librarian","Books & comics \u2014 covers, reader, suggestions"],["Grab","grab","Grab digital books & comics"],["Apps","apps","Installed apps, grouped"]]],
+ ["LIFE",[["Rooms","rooms","Group rooms & threads"],["Maps","maps","Places & drive times"],["Admin","admin","Code window, lockpick bench, file explorer & every tool"],["Finance","finance","Bills & watchlist"],["Health","health","Week plan \u00b7 grocery list \u00b7 fitness"],["Travel","travel","Trips & rides"],["Learn","learn","Clank-It \u00b7 study plan \u00b7 quiz"],["Shopping","shopping","Lists & price watch"],["Social","social","Feeds & posts"],["Stores","shopping","Your stores"],["Crypto","crypto","Market prices — no wallet, ever"],["Family Tree","family","Search a name — its tree from the archives"],["Canada","canada","Ask Canada \u00b7 census \u00b7 alerts"],["Records","records","Collections & all records"],["Librarian","librarian","Books & comics \u2014 covers, reader, suggestions"],["Apps","apps","Installed apps, grouped"]]],
  ["SYSTEM",[["Security & Lockpick","security","Vault · scans · Prompt Lab"],["Operating Systems","os","Machines Clanker can reach"],["Data Sources","datasources","Channels & memory — live source checks"],["Logs","logs","Recent activity from this session"],["Desktop","desktop","Every installed app in one grid"],["Modes","modes","The fifteen modes & their rules"]]]
 ];
 var LP_APPS=[["Edge","Browser · Microsoft"],["Outlook","Mail · Microsoft"],["Google Chrome","Browser · Google"],["Minecraft Launcher","Games"],["OBS","Streaming"],["Blender","3D work"],["VS Code","Code · Microsoft"],["Spotify","Music"],["VLC","Video"],["Steam","Games"],["Tor Browser","Private"],["Paint Studio","Pictures"]];
@@ -4427,11 +4427,34 @@ function research(){
   $("#ftgo").addEventListener("click",research);
   $("#ftname").addEventListener("keydown",function(e){ if(e.key==="Enter")research() });
 }};
+SCREENS.weather={title:"Weather",html:function(){
+  var h=head("Weather","St. Thomas — right now, the next 24 hours, and the week, from the weather wire.");
+  h+='<div class="panel"><h3>St. Thomas — right now</h3><p class="small" id="wxnow">Pulling the weather wire…</p><p class="small">Alerts are Environment Canada\u2019s word, never altered — <a href="https://weather.gc.ca/en/location/index.html?coords=42.779,-81.183" target="_blank" rel="noopener">the official St. Thomas page</a> carries them.</p></div>';
+  h+='<div class="panel"><h3>Full forecast — St. Thomas</h3><div id="wxhour" class="row" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px"><p class="small">Pulling the hours…</p></div><div id="wxdays" style="margin-top:6px"></div><p class="small">The full picture — the next 24 hours, then the week — rebuilt in the app from the weather wire, the way a forecast should read.</p></div>';
+  h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+  return h;
+},init:function(){
+  fetch("https://api.open-meteo.com/v1/forecast?latitude=42.78&longitude=-81.18&current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&forecast_days=7&timezone=America%2FToronto").then(function(r){return r.json()}).then(function(d){
+    var c=d.current, codes={0:"Clear",1:"Mainly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Fog",51:"Light drizzle",53:"Drizzle",55:"Drizzle",56:"Freezing drizzle",57:"Freezing drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Freezing rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow grains",80:"Showers",81:"Showers",82:"Heavy showers",85:"Snow showers",86:"Snow showers",95:"Thunderstorm",96:"Thunderstorm, hail",99:"Thunderstorm, hail"};
+    var icons={0:"☀️",1:"🌤️",2:"⛅",3:"☁️",45:"🌫️",48:"🌫️",51:"🌦️",53:"🌦️",55:"🌦️",56:"🌦️",57:"🌦️",61:"🌧️",63:"🌧️",65:"🌧️",66:"🌧️",67:"🌧️",71:"🌨️",73:"🌨️",75:"🌨️",77:"🌨️",80:"🌦️",81:"🌦️",82:"🌦️",85:"🌨️",86:"🌨️",95:"⛈️",96:"⛈️",99:"⛈️"};
+    $("#wxnow").innerHTML="<b>"+Math.round(c.temperature_2m)+"°C</b> · "+(codes[c.weather_code]||"—")+" · wind "+Math.round(c.wind_speed_10m)+" km/h · humidity "+Math.round(c.relative_humidity_2m)+"% · today "+Math.round(d.daily.temperature_2m_min[0])+"° to "+Math.round(d.daily.temperature_2m_max[0])+"°";
+    var H=d.hourly, nowI=0;
+    for(var i=0;i<H.time.length;i++){ if(new Date(H.time[i])<=new Date())nowI=i }
+    var hh="";
+    for(var j=nowI;j<Math.min(nowI+24,H.time.length);j++){
+      var hr=new Date(H.time[j]).toLocaleString("en-CA",{timeZone:"America/Toronto",hour:"numeric"});
+      hh+='<div style="flex:0 0 auto;text-align:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;min-width:74px"><div class="small">'+esc(hr)+'</div><div style="font-size:19px">'+(icons[H.weather_code[j]]||"")+'</div><div><b>'+Math.round(H.temperature_2m[j])+'°</b></div><div class="small">'+(codes[H.weather_code[j]]||"")+'</div><div class="small" style="color:#6fd3ff">💧 '+(H.precipitation_probability[j]==null?"—":H.precipitation_probability[j]+"%")+'</div></div>';
+    }
+    $("#wxhour").innerHTML=hh;
+    var D=d.daily;
+    $("#wxdays").innerHTML=D.time.map(function(t,i){
+      var dn=new Date(t+"T12:00:00").toLocaleDateString("en-CA",{timeZone:"America/Toronto",weekday:"long"});
+      return '<div class="listrow"><div class="grow"><b>'+(i===0?"Today":dn)+'</b><small>'+(icons[D.weather_code[i]]||"")+' '+(codes[D.weather_code[i]]||"")+' · 💧 '+(D.precipitation_probability_max[i]==null?"—":D.precipitation_probability_max[i]+"%")+' · wind to '+Math.round(D.wind_speed_10m_max[i])+' km/h</small></div><span><b>'+Math.round(D.temperature_2m_max[i])+'°</b> <span class="dim">/ '+Math.round(D.temperature_2m_min[i])+'°</span></span></div>' }).join("");
+  }).catch(function(){ $("#wxnow").textContent="The weather wire didn't answer — the official page link above always works." });
+}};
 SCREENS.canada={title:"Canada",html:function(){
   var h=head("Canada","Canadian sources, built in — Statistics Canada, Environment Canada, Library and Archives Canada, Nova Scotia Archives.");
-  h+='<div class="panel"><h3>St. Thomas — right now</h3><p class="small" id="canwx">Pulling the weather wire…</p><p class="small">Alerts are Environment Canada\'s word, never altered — <a href="https://weather.gc.ca/en/location/index.html?coords=42.779,-81.183" target="_blank" rel="noopener">the official St. Thomas page</a> carries them.</p></div>';
-  h+='<div class="panel"><h3>Full forecast — St. Thomas</h3><div id="canhour" class="row" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px"><p class="small">Pulling the hours…</p></div><div id="candays" style="margin-top:6px"></div><p class="small">The full picture — the next 24 hours, then the week — rebuilt in the app from the weather wire, the way a forecast should read.</p></div>';
-  h+='<div class="panel"><h3>Ask Canada</h3><div class="row"><input type="text" id="canq" placeholder="Ask about a Canadian service, benefit, record…" style="flex:1;min-width:200px"><button class="btn primary" id="canqgo">Search Canada.ca</button></div><p class="small">Searches the government\'s own site. It opens in its own tab — Canada.ca won\'t sit inside another app.</p></div>';
+  h+='<div class="panel"><h3>Ask Canada</h3><div class="row"><input type="text" id="canq" placeholder="Ask about Canada — a place, a service, a bit of history…" style="flex:1;min-width:200px"><button class="btn primary" id="canqgo">Search</button></div><div id="canres" style="margin-top:10px"></div><div id="canread" style="margin-top:10px"></div><p class="small">Results open right here. For a government form itself, Canada.ca keeps its own doors — <a href="https://www.canada.ca/en.html" target="_blank" rel="noopener">Canada.ca</a> — and the sources below open their own sites.</p></div>';
   h+='<div class="panel"><h3>The sources</h3>'+
   '<div class="listrow"><div class="grow"><b>Statistics Canada</b><small>Census and data tables — free</small></div><a class="btn small" href="https://www150.statcan.gc.ca" target="_blank" rel="noopener">Open</a></div>'+
   '<div class="listrow"><div class="grow"><b>Environment Canada</b><small>Weather and alerts — the St. Thomas page</small></div><a class="btn small" href="https://weather.gc.ca/en/location/index.html?coords=42.779,-81.183" target="_blank" rel="noopener">Open</a></div>'+
@@ -4440,27 +4463,25 @@ SCREENS.canada={title:"Canada",html:function(){
   h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
   return h;
 },init:function(){
-  fetch("https://api.open-meteo.com/v1/forecast?latitude=42.78&longitude=-81.18&current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&forecast_days=7&timezone=America%2FToronto").then(function(r){return r.json()}).then(function(d){
-    var c=d.current, codes={0:"Clear",1:"Mainly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Fog",51:"Light drizzle",53:"Drizzle",55:"Drizzle",56:"Freezing drizzle",57:"Freezing drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Freezing rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow grains",80:"Showers",81:"Showers",82:"Heavy showers",85:"Snow showers",86:"Snow showers",95:"Thunderstorm",96:"Thunderstorm, hail",99:"Thunderstorm, hail"};
-    var icons={0:"☀️",1:"🌤️",2:"⛅",3:"☁️",45:"🌫️",48:"🌫️",51:"🌦️",53:"🌦️",55:"🌦️",56:"🌦️",57:"🌦️",61:"🌧️",63:"🌧️",65:"🌧️",66:"🌧️",67:"🌧️",71:"🌨️",73:"🌨️",75:"🌨️",77:"🌨️",80:"🌦️",81:"🌦️",82:"🌦️",85:"🌨️",86:"🌨️",95:"⛈️",96:"⛈️",99:"⛈️"};
-    $("#canwx").innerHTML="<b>"+Math.round(c.temperature_2m)+"°C</b> · "+(codes[c.weather_code]||"—")+" · wind "+Math.round(c.wind_speed_10m)+" km/h · humidity "+Math.round(c.relative_humidity_2m)+"% · today "+Math.round(d.daily.temperature_2m_min[0])+"° to "+Math.round(d.daily.temperature_2m_max[0])+"°";
-    var H=d.hourly, nowI=0;
-    for(var i=0;i<H.time.length;i++){ if(new Date(H.time[i])<=new Date())nowI=i }
-    var hh="";
-    for(var j=nowI;j<Math.min(nowI+24,H.time.length);j++){
-      var hr=new Date(H.time[j]).toLocaleString("en-CA",{timeZone:"America/Toronto",hour:"numeric"});
-      hh+='<div style="flex:0 0 auto;text-align:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;min-width:74px"><div class="small">'+esc(hr)+'</div><div style="font-size:19px">'+(icons[H.weather_code[j]]||"")+'</div><div><b>'+Math.round(H.temperature_2m[j])+'°</b></div><div class="small">'+(codes[H.weather_code[j]]||"")+'</div><div class="small" style="color:#6fd3ff">💧 '+(H.precipitation_probability[j]==null?"—":H.precipitation_probability[j]+"%")+'</div></div>';
-    }
-    $("#canhour").innerHTML=hh;
-    var D=d.daily;
-    $("#candays").innerHTML=D.time.map(function(t,i){
-      var dn=new Date(t+"T12:00:00").toLocaleDateString("en-CA",{timeZone:"America/Toronto",weekday:"long"});
-      return '<div class="listrow"><div class="grow"><b>'+(i===0?"Today":dn)+'</b><small>'+(icons[D.weather_code[i]]||"")+' '+(codes[D.weather_code[i]]||"")+' · 💧 '+(D.precipitation_probability_max[i]==null?"—":D.precipitation_probability_max[i]+"%")+' · wind to '+Math.round(D.wind_speed_10m_max[i])+' km/h</small></div><span><b>'+Math.round(D.temperature_2m_max[i])+'°</b> <span class="dim">/ '+Math.round(D.temperature_2m_min[i])+'°</span></span></div>' }).join("");
-  }).catch(function(){ $("#canwx").textContent="The weather wire didn't answer — the official page link below always works." });
-  $("#canqgo").addEventListener("click",function(){
-    var q=($("#canq").value||"").trim(); if(!q)return;
-    window.open("https://www.google.com/search?q=site%3Acanada.ca+"+encodeURIComponent(q),"_blank","noopener");
-  });
+
+  function canSearch(q){
+    var box=$("#canres"); box.innerHTML='<p class="small">Searching…</p>'; $("#canread").innerHTML="";
+    var sq=/canada|ontario|quebec|alberta|british columbia|manitoba|saskatchewan|nova scotia|new brunswick|newfoundland|prince edward|yukon|nunavut|northwest territories|canadian/i.test(q)?q:q+" Canada";
+    fetchT("https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch="+encodeURIComponent(sq)+"&srlimit=8&format=json&origin=*",12000).then(function(t){
+      var items=((JSON.parse(t).query||{}).search)||[];
+      box.innerHTML=items.length?items.map(function(it){ var sn=it.snippet.replace(/<[^>]+>/g,""); return '<div class="listrow"><div class="grow"><b>'+esc(it.title)+'</b><small>'+esc(sn)+'</small></div><button class="btn small" data-canread="'+esc(it.title)+'">Read here</button></div>' }).join(""):'<p class="small">Nothing came back under that — try different words.</p>';
+      $$("#canres [data-canread]").forEach(function(b){ b.addEventListener("click",function(){ canRead(b.getAttribute("data-canread")) }) });
+    }).catch(function(){ box.innerHTML='<p class="small">The search wire didn\u2019t answer just now.</p>' });
+  }
+  function canRead(title){
+    var box=$("#canread"); box.innerHTML='<p class="small">Pulling it in…</p>'; box.scrollIntoView({block:"start"});
+    fetchT("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(title),12000).then(function(t){
+      var j=JSON.parse(t);
+      box.innerHTML='<div class="panel"><h3>'+esc(j.title||title)+'</h3>'+(j.extract?'<p style="line-height:1.6">'+esc(j.extract)+'</p>':'<p class="small">No summary on that page.</p>')+'<p class="row" style="margin-top:8px"><a class="btn small" href="'+esc((j.content_urls&&j.content_urls.desktop&&j.content_urls.desktop.page)||("https://en.wikipedia.org/wiki/"+encodeURIComponent(title)))+'" target="_blank" rel="noopener">The full page on Wikipedia</a><button class="btn small" onclick="this.closest(\'.panel\').remove()">Close</button></p></div>';
+    }).catch(function(){ box.innerHTML='<p class="small">That page wouldn\u2019t come in — try another result.</p>' });
+  }
+  $("#canqgo").addEventListener("click",function(){ var q=($("#canq").value||"").trim(); if(q)canSearch(q) });
+  $("#canq").addEventListener("keydown",function(e){ if(e.key==="Enter"){ var q=($("#canq").value||"").trim(); if(q)canSearch(q) } });
 }};
 SCREENS.records={title:"Records",html:function(){
   /* Owner asked (2026-12-06) "wtf are records even" — fair. THIS is
@@ -4724,13 +4745,14 @@ SCREENS.librarian={title:"Librarian",html:function(){
      the public-domain shelves are free to read whole. */
   return head("Librarian","The library. Every book with its cover, the public-domain ones readable right here in Clanker — and suggestions built from what’s already on your shelf.")+
   '<div class="panel"><h3>Find a book or comic</h3><div class="row"><input type="text" id="lbq" placeholder="Title, author, or a subject — try dracula, sherlock holmes, space" style="flex:1;min-width:220px"><button class="btn primary" id="lbgo">Search the stacks</button></div><div id="lbres" style="margin-top:12px"></div></div>'+
-  '<div class="panel"><h3>Browse the sections — English</h3><h4 style="margin:10px 0 6px">📚 Books</h4><div id="lbsec-books"><p class="small">Pulling the books shelf…</p></div><h4 style="margin:14px 0 6px">🦸 Comics</h4><div id="lbsec-comics"><p class="small">Pulling the comics shelf…</p></div><h4 style="margin:14px 0 6px">🎌 Manga — in English</h4><div id="lbsec-manga"><p class="small">Pulling the manga shelf…</p></div><p class="small" style="margin-top:10px">The most-read English copies on the Archive, covers and all — Grab puts one on your shelf, Read opens it right here.</p></div>'+
+  '<div class="panel"><h3>Browse the sections — English</h3><h4 style="margin:10px 0 6px">📚 Books — Popular</h4><div id="lbsec-books"><p class="small">Pulling the books shelf…</p></div><h4 style="margin:14px 0 6px">🦸 Comics</h4><div id="lbsec-comics"><p class="small">Pulling the comics shelf…</p></div><h4 style="margin:14px 0 6px">📕 Graphic Novels</h4><div id="lbsec-gn"><p class="small">Pulling the graphic novels shelf…</p></div><h4 style="margin:14px 0 6px">🎌 Manga — in English</h4><div id="lbsec-manga"><p class="small">Pulling the manga shelf…</p></div><p class="small" style="margin-top:10px">The most-read English copies on the Archive, covers and all — Grab puts one on your shelf, Read opens it right here.</p></div>'+
   '<div class="panel"><h3>Your shelf</h3><div id="lbshelf"></div></div>'+
   '<div class="panel"><h3>Because of your shelf</h3><div id="lbsug" class="small">Grab a book or two and Clanker suggests from what your shelf leans toward.</div></div>'+
   '<div class="panel"><h3>Start with the classics</h3><div id="lbclass" class="small">Pulling the classics shelf…</div></div>'+
   '<div class="panel"><h3>Reader</h3><div id="lbread"><p class="small">Open a book from any shelf — the ones with a reading copy at the Archive open right here, page text and all. Comics open in the Archive’s own book reader, inside Clanker.</p></div></div>'+
   '<div class="panel"><h3>Index files from this device</h3><div class="row"><input type="file" id="lbfile" multiple><input type="text" id="lbfilter" placeholder="Filter the index" style="flex:1;min-width:160px"></div><div id="lbidx" style="margin-top:10px"></div></div>'+
   '<div class="panel"><h3>🦸 DC Comics — the big library</h3><div class="row"><img src="https://archive.org/download/DCComicsCollectedEditionsGraphicNovelsLibrary/DC%20Comics%3A%20Collected%20Editions%20%26%20Graphic%20Novels%20Library_disc_thumb.jpg" alt="" style="width:110px;height:110px;object-fit:cover;border-radius:10px"><div class="grow"><b>Collected Editions &amp; Graphic Novels Library</b><p class="small">A whole DC library packed as one disc image on the Archive — 662 MB of collected editions and graphic novels. On the PC it mounts like a disc and the library is just there. A disc image can’t be opened inside a web page, so here it’s a download: take it in your browser and it’s yours.</p><p class="row"><a class="btn small primary" href="https://archive.org/download/DCComicsCollectedEditionsGraphicNovelsLibrary/DC%20Comics%3A%20Collected%20Editions%20%26%20Graphic%20Novels%20Library.iso" target="_blank" rel="noopener">Download the library</a><a class="btn small" href="https://archive.org/details/DCComicsCollectedEditionsGraphicNovelsLibrary" target="_blank" rel="noopener">Open it on the Archive</a></p></div></div></div>'+
+  '<div class="panel"><h3>📥 Grab — part of the Librarian now</h3><p class="small">The whole Grab desk lives here: free books, comics and graphic novels, Planet eBook and Webtoons. Grab onto your shelf, read above.</p></div><div id="grabfold"></div>'+
   '<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
 },init:function(){
   function cover(b,sz){ return b.cover?'<img src="'+b.cover+'" alt="" style="width:100%;height:'+(sz||150)+'px;object-fit:cover" onerror="this.style.display=\'none\'">':'<div style="height:'+(sz||150)+'px;display:flex;align-items:center;justify-content:center;font-size:34px;background:linear-gradient(135deg,#17344d,#0a1826)">📚</div>' }
@@ -4745,6 +4767,7 @@ SCREENS.librarian={title:"Librarian",html:function(){
     $$("#lbshelf [data-read]").forEach(function(x){ x.addEventListener("click",function(){ read((store("shelf")||[])[+x.getAttribute("data-read")]) }) });
   }
   function read(b){
+    if(window._bkStop)window._bkStop();
     var box=$("#lbread");
     if(!b||!b.ia){ box.innerHTML='<p class="small">That one has no reading copy at the Archive — the cover and record are here, the reading copy isn’t free to open.</p>'; return }
     var ia=b.ia, R={n:0,pages:0,mode:"pages",txt:null,tpages:null};
@@ -4753,7 +4776,8 @@ SCREENS.librarian={title:"Librarian",html:function(){
     '<button class="btn" id="bkprev" style="position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:2">❮</button>'+
     '<div id="bkpage" style="background:#f4ecd9;color:#1c1a14;border-radius:4px 10px 10px 4px;box-shadow:8px 8px 28px rgba(0,0,0,.6), inset 5px 0 12px rgba(0,0,0,.22);min-height:420px;padding:18px 22px;overflow:hidden"><p class="small" style="color:#5a5344">Opening the book…</p></div>'+
     '<button class="btn" id="bknext" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);z-index:2">❯</button></div>'+
-    '<div class="row" style="margin-top:8px"><button class="btn small" id="bkmode">Read as text</button><input type="range" id="bkslide" min="0" value="0" style="flex:1"><span class="small" id="bkcount"></span></div>'+
+    '<div class="row" style="margin-top:8px"><button class="btn small" id="bkmode">Read as text</button><input type="range" id="bkslide" min="0" value="0" style="flex:1"><span class="small" id="bkcount"></span><span id="bkdlwrap" class="row"></span><button class="btn small" id="bklisten">🔊 Read it to me</button></div>'+
+    '<p class="small">⬇ downloads the book file itself, to keep. 🔊 Read it to me reads the pages aloud and turns them as it goes — this browser\u2019s voice here; in the real app, George does the reading.</p>'+
     '<p class="small" id="bknote">Turn the pages with the ❮ ❯ arrows, the slider, the arrow keys — or click the left / right side of the page, like turning a real one. Books and comics both read this way: these are the book’s actual pages.</p>';
     box.scrollIntoView({behavior:"smooth"});
     function pageURL(n){ return "https://archive.org/download/"+ia+"/page/n"+n+".jpg" }
@@ -4813,6 +4837,20 @@ SCREENS.librarian={title:"Librarian",html:function(){
     $("#bkpage").addEventListener("click",function(e){ if(R.mode!=="pages")return; var r=this.getBoundingClientRect(); if(e.clientX<r.left+r.width*0.5)turn(-1); else turn(1) });
     $("#bkslide").addEventListener("input",function(){ R.n=+this.value; show(0) });
     $("#bkmode").addEventListener("click",function(){ R.mode=R.mode==="pages"?"text":"pages"; this.textContent=R.mode==="pages"?"Read as text":"See the pages"; if(R.mode==="text")loadTxt(function(){ show(0) }); else show(0) });
+    fetch("https://archive.org/metadata/"+ia).then(function(r){ return r.json() }).then(function(m){ var w=$("#bkdlwrap"); if(!w)return; var fs=(m.files||[]); var pdf=fs.filter(function(f){ return /\.pdf$/i.test(f.name||"") })[0]; var ep=fs.filter(function(f){ return /\.epub$/i.test(f.name||"") })[0]; var hh=""; if(pdf)hh+='<a class="btn small" href="https://archive.org/download/'+ia+'/'+encodeURIComponent(pdf.name)+'" download>⬇ PDF</a>'; if(ep)hh+='<a class="btn small" href="https://archive.org/download/'+ia+'/'+encodeURIComponent(ep.name)+'" download>⬇ EPUB</a>'; w.innerHTML=hh||'<span class="small">No downloadable file on this copy — reading here still works.</span>' }).catch(function(){});
+    var SP={on:false,off:0};
+    function stopSpeak(){ SP.on=false; try{ speechSynthesis.cancel() }catch(e){} var b2=$("#bklisten"); if(b2)b2.textContent="🔊 Read it to me" }
+    window._bkStop=stopSpeak;
+    function speakNext(){
+      if(!SP.on)return;
+      var t=((R.tpages||[])[R.n]||"").slice(SP.off,SP.off+1400);
+      if(!t.trim()){ if(R.pages&&R.n<R.pages-1){ R.n++; SP.off=0; show(0); setTimeout(speakNext,300) } else stopSpeak(); return }
+      var u=new SpeechSynthesisUtterance(t);
+      u.onend=function(){ if(!SP.on)return; SP.off+=1400; setTimeout(speakNext,120) };
+      u.onerror=function(){ if(SP.on){ SP.off+=1400; setTimeout(speakNext,120) } };
+      speechSynthesis.speak(u);
+    }
+    $("#bklisten").addEventListener("click",function(){ if(SP.on){ stopSpeak(); return } if(!("speechSynthesis" in window)){ this.textContent="No voice on this browser"; return } SP.on=true; SP.off=0; this.textContent="⏹ Stop reading"; loadTxt(function(){ speakNext() }) });
     if(window._bkKeys)document.removeEventListener("keydown",window._bkKeys);
     window._bkKeys=function(e){ if(!$("#bkpage"))return; var t=e.target; if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"))return; if(e.key==="ArrowRight")turn(1); if(e.key==="ArrowLeft")turn(-1) };
     document.addEventListener("keydown",window._bkKeys);
@@ -4854,16 +4892,19 @@ SCREENS.librarian={title:"Librarian",html:function(){
       bindCards("#lbres");
     });
   }
-  function fillSection(el,fullq){
+  function fillSection(el,fullq,drop){
     var box=$(el); if(!box)return;
-    iaQuery(fullq,6,"downloads desc").then(function(books){
+    iaQuery(fullq,18,"downloads desc").then(function(books){
+      if(drop)books=books.filter(function(b){ return !drop.test(b.title) });
+      books=books.slice(0,6);
       box.innerHTML=books.length?'<div class="grid g3">'+books.map(function(b){ return card(b,grabBtn(b)) }).join("")+'</div>':'<p class="small">That shelf didn’t answer just now.</p>';
       bindCards(el);
     });
   }
-  fillSection("#lbsec-books","mediatype:texts AND language:(eng OR English) AND downloads:[2000 TO *] AND subject:(Fiction OR Literature) AND NOT subject:Manga AND NOT collection:comics");
-  fillSection("#lbsec-comics","collection:comics AND mediatype:texts AND language:(eng OR English) AND NOT subject:Manga");
-  fillSection("#lbsec-manga","(title:(Naruto OR Bleach OR Berserk OR Pokemon OR \"Dragon Ball\" OR \"One Piece\" OR \"My Hero Academia\")) AND mediatype:texts AND language:(eng OR English)");
+  fillSection("#lbsec-books","mediatype:texts AND language:(eng OR English) AND downloads:[2000 TO *] AND subject:(Fiction OR Literature) AND NOT subject:Manga AND NOT collection:comics",/manga|comic|graphic novel|epub collection/i);
+  fillSection("#lbsec-comics","collection:comics AND mediatype:texts AND language:(eng OR English) AND NOT subject:Manga",/^NOVEL:|^MANGA:|eternauta/i);
+  fillSection("#lbsec-gn","subject:\"Graphic novels\" AND mediatype:texts AND language:(eng OR English)",/^NOVEL:/i);
+  fillSection("#lbsec-manga","(title:(Naruto OR Bleach OR Berserk OR Pokemon OR \"Dragon Ball\" OR \"One Piece\" OR \"My Hero Academia\")) AND mediatype:texts AND language:(eng OR English)",/ROM|\(U\)|\(USA\)|walkthrough|emulator/i);
   $("#lbgo").addEventListener("click",function(){ var q=$("#lbq").value.trim(); if(q)search(q) });
   $("#lbq").addEventListener("keydown",function(e){ if(e.key==="Enter"){ var q=$("#lbq").value.trim(); if(q)search(q) } });
   function suggest(){
@@ -4894,6 +4935,7 @@ SCREENS.librarian={title:"Librarian",html:function(){
   $("#lbfilter").addEventListener("input",renderIdx);
   renderIdx();
   var rn=store("readnext"); if(rn){ store("readnext",null); read(rn) }
+  try{ var gf=$("#grabfold"); if(gf&&SCREENS.grab){ gf.innerHTML=SCREENS.grab.html(); var t1=gf.querySelector("h2.ptitle"); if(t1)t1.remove(); var t2=gf.querySelector("p.psub"); if(t2)t2.remove(); gf.querySelectorAll("[data-go='launchpad']").forEach(function(b){ var pp=b.parentElement; if(pp&&pp.tagName==="P")pp.remove() }); SCREENS.grab.init() } }catch(e){}
 }};
 SCREENS.remaster=mirrorScreen("Job REMASTER","Disassemble \u2192 reassemble \u2192 rebrand. Mechanics and methods in; names, brands, art and proprietary code out. Rebuild must run clean with zero original-name hits.",[
  ["Step by step","Take it apart piece by piece, rebuild it working, then rebrand: takeable is mechanics, methods, open-source code and open-licence data; names, brands, art and characters stay behind. A rebrand needs a mapping — the full run auto-maps discovered brand candidates to the new brand."]]);
@@ -5072,6 +5114,8 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     ["Books, comics and manga — in sections","The Librarian opens with three English shelves now \u2014 Books, Comics and Manga, the most-read copies with their covers \u2014 and a search pulls the Archive's own shelves too, not just Open Library, so a search for comics finds the real stacks.","NEW","ok"],
     ["Real line art, at last","The painters paint in colour and ignore the words \u2018line art\u2019 \u2014 proven the hard way this morning. A coloring page is now painted, then turned into real line art on the spot: black lines on white, ready to print and colour.","FIXED","ok"],
     ["Three dead buttons, fixed","The bottom \u2190 Back to Launchpad bar now ends EVERY screen (Music was skipping it), and a News Read button can no longer be killed by an apostrophe in its own headline \u2014 Monday's hockey headline was one of the casualties.","FIXED","ok"],
+    ["The Librarian, rebuilt","Books in sections now — Popular, the Classics, Comics, Graphic Novels with a shelf of their own, and Manga in English. Every book can be downloaded as a real file, and Read it to me reads it aloud, turning the pages as it goes. And Grab lives in the Librarian now — the whole desk, folded in.","NEW","ok"],
+    ["Weather has its own home","Weather moved out of Canada into its own launcher tile — St. Thomas now, the hours and the week. Canada is a search now: ask, and the answers open right here.","FIXED","ok"],
     ["Your liked songs, in a player","Music opens with your YouTube Music Liked playlist \u2014 766 songs \u2014 in a player right on the screen. On your own browser, signed in as you, it just plays.","NEW","ok"],
     ["And a dozen smaller repairs","The bill board's dates read right, the Bank rate reads from a wire that answers, Radio's Stop stops everything, Shopping search filters, Sports channels don't repeat, standings show the whole table, book reading hunts a fuller edition when a copy is a stub, and the map finds attractions through a second door when the first is slow.","FIXED","ok"]
   ])+'</div>';
