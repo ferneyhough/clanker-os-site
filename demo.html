@@ -654,7 +654,7 @@ function show(id){
     bk.style.cssText="margin-bottom:10px";
     c.insertBefore(bk,c.firstChild);
   }
-  if(id!=="launchpad"&&!c.querySelector('[data-go="launchpad"]')){
+  if(id!=="launchpad"){
     var bb=document.createElement("div");
     bb.innerHTML='<p style="margin-top:14px"><button class="btn" data-go="launchpad">\u2190 Back to Launchpad</button></p>';
     c.appendChild(bb);
@@ -1999,7 +1999,7 @@ SCREENS.news={title:"News",html:function(){
       out.push({t:g("title"), l:g("link"), d:g("pubDate"), s:(it.querySelector("source")||{}).textContent||""}) }
     return out;
   }
-  window._nRead=function(url,title){
+  window._nRead=function(url,title){ try{ title=decodeURIComponent(title) }catch(e){}
     var box=$("#nreader"); box.style.display=""; box.innerHTML='<h3>'+esc(title)+'</h3><p class="small">Pulling the article in…</p>';
     box.scrollIntoView({block:"start"});
     px(url).then(function(t){
@@ -2015,7 +2015,7 @@ SCREENS.news={title:"News",html:function(){
   function rows(el,items,paper){
     $(el).innerHTML=items.length?items.map(function(o){
       var when=o.d?new Date(o.d).toLocaleString("en-CA",{timeZone:"America/Toronto",weekday:"short",hour:"numeric",minute:"2-digit"}):"";
-      return '<div class="listrow"><div class="grow"><b>'+esc(o.t)+'</b><small>'+esc(paper)+(when?" · "+esc(when):"")+'</small></div><button class="btn small" onclick="_nRead(\''+esc(o.l)+'\',\''+esc(o.t).replace(/'/g,"\\'")+'\')">Read</button></div>' }).join("")
+      return '<div class="listrow"><div class="grow"><b>'+esc(o.t)+'</b><small>'+esc(paper)+(when?" · "+esc(when):"")+'</small></div><button class="btn small" onclick="_nRead(\''+esc(o.l)+'\',\''+encodeURIComponent(o.t)+'\')">Read</button></div>' }).join("")
       :'<p class="small">The wire answered empty just now — reload to try again.</p>';
   }
   var GATEK={ "#nlocal1":"p1", "#nlocal2":"p2", "#nlocal3":"p3" };
@@ -2029,7 +2029,7 @@ SCREENS.news={title:"News",html:function(){
   ((WIRES.news&&WIRES.news.tv&&WIRES.news.tv.length)?Promise.resolve(WIRES.news.tv):Promise.allSettled([gnews('site:ctvnews.ca "St. Thomas"'),gnews('site:cbc.ca "St. Thomas"')]).then(function(rs){ var all=[]; rs.forEach(function(r){ if(r.status==="fulfilled")all=all.concat(r.value) }); var seen={}, out=[]; all.forEach(function(o){ if(!seen[o.l]){ seen[o.l]=1; out.push(o) } }); return out })).then(function(items){
     $("#ntv").innerHTML=items.length?items.map(function(o){
       var when=o.d?new Date(o.d).toLocaleString("en-CA",{timeZone:"America/Toronto",weekday:"short",hour:"numeric",minute:"2-digit"}):"";
-      return '<div class="panel" style="margin:8px 0;padding:12px"><b>'+esc(o.t)+'</b><p class="small">'+esc(o.s||"TV news")+(when?" · "+esc(when):"")+'</p><p class="row"><button class="btn small" onclick="_nRead(\''+esc(o.l)+'\',\''+esc(o.t).replace(/'/g,"\\'")+'\')">Read the article</button><a class="btn small primary" href="'+esc(o.l)+'" target="_blank" rel="noopener">▶ Watch</a></p></div>' }).join("")
+      return '<div class="panel" style="margin:8px 0;padding:12px"><b>'+esc(o.t)+'</b><p class="small">'+esc(o.s||"TV news")+(when?" · "+esc(when):"")+'</p><p class="row"><button class="btn small" onclick="_nRead(\''+esc(o.l)+'\',\''+encodeURIComponent(o.t)+'\')">Read the article</button><a class="btn small primary" href="'+esc(o.l)+'" target="_blank" rel="noopener">▶ Watch</a></p></div>' }).join("")
       :'<p class="small">No TV stories naming the area right now — that’s the honest wire.</p>';
   }).catch(function(){ $("#ntv").innerHTML='<p class="small">The TV wire didn\'t answer just now.</p>' });
   if(WIRES.news&&WIRES.news.home&&WIRES.news.home.length)rows("#nhome",WIRES.news.home,"St. Thomas & area");
@@ -2051,10 +2051,10 @@ SCREENS.news={title:"News",html:function(){
   }).catch(function(){ $("#nwx").innerHTML='<p class="small">Environment Canada\'s wire didn\'t answer.</p>' });
   fetch("https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/news?limit=8").then(function(r){return r.json()}).then(function(d){
     var arts=d.articles||[];
-    $("#nhl").innerHTML=arts.map(function(a){ var link=(a.links&&a.links.web)?a.links.web.href:"#"; return '<div class="listrow"><div class="grow"><b>'+esc(a.headline)+'</b><small>'+esc((a.description||"").slice(0,140))+'</small></div><button class="btn small" onclick="_nRead(\''+esc(link)+'\',\''+esc(a.headline).replace(/'/g,"\\'")+'\')">Read</button></div>' }).join("")||'<p class="small">No headlines right now.</p>';
+    $("#nhl").innerHTML=arts.map(function(a){ var link=(a.links&&a.links.web)?a.links.web.href:"#"; return '<div class="listrow"><div class="grow"><b>'+esc(a.headline)+'</b><small>'+esc((a.description||"").slice(0,140))+'</small></div><button class="btn small" onclick="_nRead(\''+esc(link)+'\',\''+encodeURIComponent(a.headline)+'\')">Read</button></div>' }).join("")||'<p class="small">No headlines right now.</p>';
   }).catch(function(){ $("#nhl").innerHTML='<p class="small">The sports wire didn\'t answer.</p>' });
   (WIRES.news&&WIRES.news.cbc&&WIRES.news.cbc.length?Promise.resolve(WIRES.news.cbc):px("https://rss.cbc.ca/lineup/topstories.xml").then(rssItems)).then(function(items){
-    $("#ntop").innerHTML=items.length?items.map(function(o){ return '<div class="listrow"><div class="grow"><b>'+esc(o.t)+'</b><small>CBC — top stories</small></div><button class="btn small" onclick="_nRead(\''+esc(o.l)+'\',\''+esc(o.t).replace(/'/g,"\\'")+'\')">Read</button></div>' }).join(""):'<p class="small">The news wire answered empty.</p>';
+    $("#ntop").innerHTML=items.length?items.map(function(o){ return '<div class="listrow"><div class="grow"><b>'+esc(o.t)+'</b><small>CBC — top stories</small></div><button class="btn small" onclick="_nRead(\''+esc(o.l)+'\',\''+encodeURIComponent(o.t)+'\')">Read</button></div>' }).join(""):'<p class="small">The news wire answered empty.</p>';
   }).catch(function(){ $("#ntop").innerHTML='<p class="small">The top-stories wire didn\'t answer — the local papers above are live.</p>' });
 }};
 
@@ -2510,6 +2510,25 @@ SCREENS.genpics={title:"Pictures",html:function(){
     var host=b; while(host&&!host.querySelector("img"))host=host.parentElement;
     var img=host?host.querySelector("img"):null; if(img)printImg(img.src);
   });
+  function picBlobUrl(url){ return fetch(url).then(function(r){ if(!r.ok)throw 0; return r.blob() }).then(function(b){ return URL.createObjectURL(b) }).catch(function(){ return fetch("https://api.allorigins.win/raw?url="+encodeURIComponent(url)).then(function(r){ return r.blob() }).then(function(b){ return URL.createObjectURL(b) }) }) }
+  function picLoadImg(u){ return new Promise(function(res,rej){ var im=new Image(); im.crossOrigin="anonymous"; im.onload=function(){ res(im) }; im.onerror=function(){ var im2=new Image(); im2.onload=function(){ res(im2) }; im2.onerror=rej; picBlobUrl(u).then(function(b){ im2.src=b }).catch(rej) }; im.src=u }) }
+  function picLineArt(url){
+    return picLoadImg(url).then(function(img){
+      var W=520, H=Math.max(60,Math.round(W*img.height/img.width));
+      var cv=document.createElement("canvas"); cv.width=W; cv.height=H; var cx=cv.getContext("2d"); cx.drawImage(img,0,0,W,H);
+      var data=cx.getImageData(0,0,W,H).data, buckets={};
+      for(var p=0;p<W*H;p++){ var r=data[p*4],g=data[p*4+1],b=data[p*4+2]; var k=(r>>6)*16+(g>>6)*4+(b>>6); if(!buckets[k])buckets[k]={n:0,r:0,g:0,b:0}; var bk=buckets[k]; bk.n++; bk.r+=r; bk.g+=g; bk.b+=b }
+      var pal=Object.keys(buckets).map(function(k){ var bk=buckets[k]; return {n:bk.n,c:[bk.r/bk.n,bk.g/bk.n,bk.b/bk.n]} }).sort(function(a,b){ return b.n-a.n }).slice(0,10).map(function(x){ return x.c });
+      var lab=new Int16Array(W*H);
+      for(var p2=0;p2<W*H;p2++){ var r2=data[p2*4],g2=data[p2*4+1],b2=data[p2*4+2],bi=0,bd=1e12; for(var i2=0;i2<pal.length;i2++){ var dd=(r2-pal[i2][0])*(r2-pal[i2][0])+(g2-pal[i2][1])*(g2-pal[i2][1])+(b2-pal[i2][2])*(b2-pal[i2][2]); if(dd<bd){ bd=dd; bi=i2 } } lab[p2]=bi }
+      var out=document.createElement("canvas"); out.width=W; out.height=H; var ox=out.getContext("2d");
+      ox.fillStyle="#fff"; ox.fillRect(0,0,W,H);
+      var idata=ox.getImageData(0,0,W,H), px=idata.data;
+      for(var p3=0;p3<W*H;p3++){ var diff=false; if(p3%W<W-1&&lab[p3+1]!==lab[p3])diff=true; if(p3+W<W*H&&lab[p3+W]!==lab[p3])diff=true; if(diff){ px[p3*4]=40; px[p3*4+1]=40; px[p3*4+2]=40; px[p3*4+3]=255 } }
+      ox.putImageData(idata,0,0);
+      return out.toDataURL("image/png");
+    });
+  }
   /* Three painters deep, so a resting painter is never a dead end:
      1) the fast free painter, 2) the backup painter (a community queue — slower),
      3) the free picture library (a real found picture, labelled as found). */
@@ -2554,10 +2573,18 @@ SCREENS.genpics={title:"Pictures",html:function(){
     out.innerHTML='<img src="'+url+'" style="width:100%;border-radius:10px;border:1px solid var(--line)" alt="picture"><p class="row" style="margin-top:10px"><a class="btn small" href="'+url+'" download="picture.jpg">Save the picture</a><span class="small">"'+esc(base)+'" — '+(found?'a real picture found in the free picture library — not a painting':esc(label))+'</span></p>';
     logAct("Picture ("+label+"): "+base.slice(0,40));
     if(style==="COLORING"){
-      /* The paint itself was the regeneration — fresh line art from the
-         words, presented as the coloring page. No filter pass on top. */
-      cst.textContent="coloring page made ✓ — painted fresh as line art"; cst.className="tag ok";
-      cout.innerHTML='<img src="'+url+'" style="width:100%;border-radius:10px;border:1px solid var(--line);background:#fff" alt="coloring page"><p class="row" style="margin-top:10px"><a class="btn small primary" href="'+url+'" download="coloring-page.png">Save it — print it and color away</a><button class="btn small" data-printpic="1">🖨 Print it</button><span class="small">Painted fresh as a coloring page from your words — not a filter over a painting.</span></p>';
+      /* The painter paints in colour and ignores "line art" in the
+         prompt (proven 2026-12-07: colour on black, shaded grey on
+         black). So the page is painted first, then turned into real
+         line art right here — region boundaries on white. */
+      cst.textContent="turning it into a coloring page…"; cst.className="tag warn";
+      picLineArt(url).then(function(la){
+        cst.textContent="coloring page made ✓ — clean lines on white"; cst.className="tag ok";
+        cout.innerHTML='<img src="'+la+'" style="width:100%;border-radius:10px;border:1px solid var(--line);background:#fff" alt="coloring page"><p class="row" style="margin-top:10px"><a class="btn small primary" href="'+la+'" download="coloring-page.png">Save it — print it and color away</a><button class="btn small" data-printpic="1">🖨 Print it</button><span class="small">Painted from your words, then turned into a coloring page — black lines on white, ready to colour in.</span></p>';
+      }).catch(function(){
+        cst.textContent="the line-art maker didn't answer — here's the painting itself"; cst.className="tag warn";
+        cout.innerHTML='<img src="'+url+'" style="width:100%;border-radius:10px;border:1px solid var(--line);background:#fff" alt="painting"><p class="small" style="margin-top:8px">The painting came back, but turning it into line art failed this time — press the coloring button again in a moment.</p>';
+      });
     }
   }
   btn.addEventListener("click",function(){
@@ -2593,12 +2620,13 @@ SCREENS.genpics={title:"Pictures",html:function(){
       var f0=firstPaint(p0,function(m){ cst.textContent=m; cst.className="tag warn" });
       f0.catch(function(){ return engineHorde(p0) }).then(function(url){
         LASTPIC=url; setCraft(url,"the picture you just painted",base0);
-        cst.textContent="coloring page made ✓"; cst.className="tag ok";
-        cout.innerHTML='<img src="'+url+'" style="width:100%;border-radius:10px;border:1px solid var(--line);background:#fff" alt="coloring page"><p class="row" style="margin-top:10px"><a class="btn small primary" href="'+url+'" download="coloring-page.png">Save it — print it and color away</a><button class="btn small" data-printpic="1">🖨 Print it</button><span class="small">Painted fresh as a coloring page — clean outlines, white spaces, ready to colour.</span></p>';
+        cst.textContent="turning it into a coloring page…"; cst.className="tag warn"; return picLineArt(url) }).then(function(url){
+        cst.textContent="coloring page made ✓ — clean lines on white"; cst.className="tag ok";
+        cout.innerHTML='<img src="'+url+'" style="width:100%;border-radius:10px;border:1px solid var(--line);background:#fff" alt="coloring page"><p class="row" style="margin-top:10px"><a class="btn small primary" href="'+url+'" download="coloring-page.png">Save it — print it and color away</a><button class="btn small" data-printpic="1">🖨 Print it</button><span class="small">Painted from your words, then turned into a coloring page — black lines on white, ready to colour.</span></p>';
         logAct("Coloring page (click-and-go): "+base0.slice(0,40));
       }).catch(function(){
         cst.textContent="the painters are resting — press it again in a bit"; cst.className="tag bad";
-        cout.innerHTML='<p class="bad">Both painters are resting right now. Wait a minute and press the button again — it never locks you out.</p>';
+        cout.innerHTML='<p class="bad">That run didn’t finish — painter or line-art maker. Wait a minute and press the button again — it never locks you out.</p>';
       });
       return;
     }
@@ -2607,13 +2635,13 @@ SCREENS.genpics={title:"Pictures",html:function(){
       cst.textContent="repainting it as a coloring page — fresh line art, not a filter…"; cst.className="tag warn";
       cout.innerHTML='<p class="small">Repainting \u201c'+esc(CRAFTPR)+'\u201d as a coloring page…</p>';
       var first=firstPaint(p,function(m){ cst.textContent=m; cst.className="tag warn" });
-      first.catch(function(){ return engineHorde(p) }).then(function(url){
-        cst.textContent="coloring page made ✓ — regenerated as line art"; cst.className="tag ok";
-        cout.innerHTML='<img src="'+url+'" style="width:100%;border-radius:10px;border:1px solid var(--line);background:#fff" alt="coloring page"><p class="row" style="margin-top:10px"><a class="btn small primary" href="'+url+'" download="coloring-page.png">Save it — print it and color away</a><button class="btn small" data-printpic="1">🖨 Print it</button><span class="small">This is a fresh painting of your words as a coloring page — clean outlines and white spaces, made to be colored. The painting itself is still up top.</span></p>';
+      first.catch(function(){ return engineHorde(p) }).then(function(url){ cst.textContent="turning it into a coloring page…"; cst.className="tag warn"; return picLineArt(url) }).then(function(url){
+        cst.textContent="coloring page made ✓ — clean lines on white"; cst.className="tag ok";
+        cout.innerHTML='<img src="'+url+'" style="width:100%;border-radius:10px;border:1px solid var(--line);background:#fff" alt="coloring page"><p class="row" style="margin-top:10px"><a class="btn small primary" href="'+url+'" download="coloring-page.png">Save it — print it and color away</a><button class="btn small" data-printpic="1">🖨 Print it</button><span class="small">Painted from your words, then turned into a coloring page — black lines on white, made to be colored. The painting itself is still up top.</span></p>';
         logAct("Coloring page regenerated from: "+CRAFTPR.slice(0,40));
       }).catch(function(){
         cst.textContent="both painters are resting — try again in a bit"; cst.className="tag bad";
-        cout.innerHTML='<p class="bad">The painters didn\u2019t answer, so there\u2019s no regenerated page to show — and a filtered copy of the painting isn\u2019t good enough to hand you. Give it a minute and press the button again.</p>';
+        cout.innerHTML='<p class="bad">That run didn\u2019t finish — painter or line-art maker. Give it a minute and press the button again.</p>';
       });
       return;
     }
@@ -4695,6 +4723,7 @@ SCREENS.librarian={title:"Librarian",html:function(){
      the public-domain shelves are free to read whole. */
   return head("Librarian","The library. Every book with its cover, the public-domain ones readable right here in Clanker — and suggestions built from what’s already on your shelf.")+
   '<div class="panel"><h3>Find a book or comic</h3><div class="row"><input type="text" id="lbq" placeholder="Title, author, or a subject — try dracula, sherlock holmes, space" style="flex:1;min-width:220px"><button class="btn primary" id="lbgo">Search the stacks</button></div><div id="lbres" style="margin-top:12px"></div></div>'+
+  '<div class="panel"><h3>Browse the sections — English</h3><h4 style="margin:10px 0 6px">📚 Books</h4><div id="lbsec-books"><p class="small">Pulling the books shelf…</p></div><h4 style="margin:14px 0 6px">🦸 Comics</h4><div id="lbsec-comics"><p class="small">Pulling the comics shelf…</p></div><h4 style="margin:14px 0 6px">🎌 Manga — in English</h4><div id="lbsec-manga"><p class="small">Pulling the manga shelf…</p></div><p class="small" style="margin-top:10px">The most-read English copies on the Archive, covers and all — Grab puts one on your shelf, Read opens it right here.</p></div>'+
   '<div class="panel"><h3>Your shelf</h3><div id="lbshelf"></div></div>'+
   '<div class="panel"><h3>Because of your shelf</h3><div id="lbsug" class="small">Grab a book or two and Clanker suggests from what your shelf leans toward.</div></div>'+
   '<div class="panel"><h3>Start with the classics</h3><div id="lbclass" class="small">Pulling the classics shelf…</div></div>'+
@@ -4802,14 +4831,38 @@ SCREENS.librarian={title:"Librarian",html:function(){
       return { title:d.title, author:(d.author_name||[])[0]||"", year:d.first_publish_year||"", cover:d.cover_i?"https://covers.openlibrary.org/b/id/"+d.cover_i+"-L.jpg":"", ia:(d.ia||[])[0]||"", subjects:(d.subject||[]).slice(0,4), kind:"book" };
     });
   }
+  function iaDocs(j){
+    return ((j.response||{}).docs||[]).filter(function(d){ return d.title&&d.identifier }).map(function(d){
+      return { title:d.title, author:(Array.isArray(d.creator)?(d.creator[0]||""):(d.creator||"")), year:d.year||"", cover:"https://archive.org/services/img/"+d.identifier, ia:d.identifier, subjects:[], kind:"book" };
+    });
+  }
+  function iaQuery(fullq,rows,sort){
+    var u="https://archive.org/advancedsearch.php?q="+encodeURIComponent(fullq)+"&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=year&rows="+(rows||12)+"&output=json"+(sort?"&sort[]="+encodeURIComponent(sort):"");
+    return fetchT(u,15000).then(function(t){ return iaDocs(JSON.parse(t)) }).catch(function(){ return [] });
+  }
   function search(q){
     $("#lbres").innerHTML='<p class="small">Searching the stacks…</p>';
-    fetchT("https://openlibrary.org/search.json?q="+encodeURIComponent(q)+"&limit=24&fields=title,author_name,first_publish_year,cover_i,ia,subject",12000).then(function(t){
-      var books=olDocs(JSON.parse(t));
-      $("#lbres").innerHTML=books.length?'<div class="grid g3">'+books.map(function(b){ return card(b,grabBtn(b)) }).join("")+'</div>':'<p class="small">Nothing in the stacks under that — try another title or author.</p>';
+    Promise.all([
+      iaQuery("("+q+") AND mediatype:texts AND language:(eng OR English)",12),
+      fetchT("https://openlibrary.org/search.json?q="+encodeURIComponent(q)+"&limit=24&fields=title,author_name,first_publish_year,cover_i,ia,subject",12000).then(function(t){ return olDocs(JSON.parse(t)) }).catch(function(){ return [] })
+    ]).then(function(rs){
+      var ia=rs[0], ol=rs[1].filter(function(b){ return !ia.some(function(a){ return a.title.toLowerCase()===b.title.toLowerCase() }) }).slice(0,6), h="";
+      if(ia.length)h+='<h4 style="margin:4px 0 8px">From the Archive — read right here</h4><div class="grid g3">'+ia.map(function(b){ return card(b,grabBtn(b)) }).join("")+'</div>';
+      if(ol.length)h+='<h4 style="margin:14px 0 8px">More from Open Library</h4><div class="grid g3">'+ol.map(function(b){ return card(b,grabBtn(b)) }).join("")+'</div>';
+      $("#lbres").innerHTML=h||'<p class="small">Nothing in the stacks under that — try another title or author.</p>';
       bindCards("#lbres");
-    }).catch(function(){ $("#lbres").innerHTML='<p class="small">The stacks didn’t answer just now.</p>' });
+    });
   }
+  function fillSection(el,fullq){
+    var box=$(el); if(!box)return;
+    iaQuery(fullq,6,"downloads desc").then(function(books){
+      box.innerHTML=books.length?'<div class="grid g3">'+books.map(function(b){ return card(b,grabBtn(b)) }).join("")+'</div>':'<p class="small">That shelf didn’t answer just now.</p>';
+      bindCards(el);
+    });
+  }
+  fillSection("#lbsec-books","mediatype:texts AND language:(eng OR English) AND downloads:[2000 TO *] AND subject:(Fiction OR Literature) AND NOT subject:Manga AND NOT collection:comics");
+  fillSection("#lbsec-comics","collection:comics AND mediatype:texts AND language:(eng OR English) AND NOT subject:Manga");
+  fillSection("#lbsec-manga","(title:(Naruto OR Bleach OR Berserk OR Pokemon OR \"Dragon Ball\" OR \"One Piece\" OR \"My Hero Academia\")) AND mediatype:texts AND language:(eng OR English)");
   $("#lbgo").addEventListener("click",function(){ var q=$("#lbq").value.trim(); if(q)search(q) });
   $("#lbq").addEventListener("keydown",function(e){ if(e.key==="Enter"){ var q=$("#lbq").value.trim(); if(q)search(q) } });
   function suggest(){
@@ -5015,6 +5068,9 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     ["A back button at the bottom too","Every screen ends with a \u2190 Back to Launchpad button, on top of the one at the top \u2014 and the Launchpad still remembers your scroll spot.","NEW","ok"],
     ["A found photo is not a painting","Ask Pictures for a coloring page while the painters were busy and it served a photograph of somebody's drawing, stamped \u201cpainted.\u201d Fixed: a found picture is labelled found, never painted \u2014 and coloring pages come only from the painters; if they're resting, it says so instead of faking one.","FIXED","ok"],
     ["Pictures, made Mom-simple","One click is the whole job now: if the painter is on its short breather, the click counts it down and paints on its own the moment it's ready \u2014 no dead button, no try-again dance. And a finished coloring page has a Print button that prints the page itself.","FIXED","ok"],
+    ["Books, comics and manga — in sections","The Librarian opens with three English shelves now \u2014 Books, Comics and Manga, the most-read copies with their covers \u2014 and a search pulls the Archive's own shelves too, not just Open Library, so a search for comics finds the real stacks.","NEW","ok"],
+    ["Real line art, at last","The painters paint in colour and ignore the words \u2018line art\u2019 \u2014 proven the hard way this morning. A coloring page is now painted, then turned into real line art on the spot: black lines on white, ready to print and colour.","FIXED","ok"],
+    ["Three dead buttons, fixed","The bottom \u2190 Back to Launchpad bar now ends EVERY screen (Music was skipping it), and a News Read button can no longer be killed by an apostrophe in its own headline \u2014 Monday's hockey headline was one of the casualties.","FIXED","ok"],
     ["And a dozen smaller repairs","The bill board's dates read right, the Bank rate reads from a wire that answers, Radio's Stop stops everything, Shopping search filters, Sports channels don't repeat, standings show the whole table, book reading hunts a fuller edition when a copy is a stub, and the map finds attractions through a second door when the first is slow.","FIXED","ok"]
   ])+'</div>';
   h+='<div class="panel"><h3>Overnight — the three passes</h3>'+rows([
