@@ -556,9 +556,10 @@ function prefetchWires(){
     fetchT("https://getcomics.org/wp-json/wp/v2/posts?per_page=12&_embed=1",15000).then(function(t){ WIRES.grabGC=t }),
     fetchT("https://www.planetebook.com/wp-json/wp/v2/posts?per_page=12&_embed=1",15000).then(function(t){ WIRES.grabPE=t }),
     fetchT("https://www.cheapshark.com/api/1.0/deals?upperPrice=0&pageSize=9",12000).then(function(t){ WIRES.dealsFree=t }),
+    fetchT("creators.json",9000).then(function(t){ var j=JSON.parse(t); ["rogan","whyfiles","ninjas","ninjaspod"].forEach(function(k){ if(j[k]&&j[k].length)WIRES.creators[k]=j[k] }) }).catch(function(){}),
     pxRaceD("https://www.youtube.com/feeds/videos.xml?channel_id=UCzQUP1qoWDoEbmsQxvdjxgQ").then(function(t){ var x=ytParse(t); if(x.length)WIRES.creators.rogan=x }),
     pxRaceD("https://www.youtube.com/feeds/videos.xml?channel_id=UCIFk2uvCNcEmZ77g0ESKLcQ").then(function(t){ var x=ytParse(t); if(x.length)WIRES.creators.whyfiles=x }),
-    pxRaceD("https://www.youtube.com/feeds/videos.xml?channel_id=UCfFDOqrr0PuNE2GV4bBIzMw").then(function(t){ var x=ytParse(t); if(x.length)WIRES.creators.ninjas=x }),
+    pxRaceD("https://www.youtube.com/feeds/videos.xml?channel_id=UCGo0VEAAJW0o0FZdQ-wmTmQ").then(function(t){ var x=ytParse(t); if(x.length)WIRES.creators.ninjas=x }),
     pxRaceD("https://feeds.megaphone.fm/ninjasarebutterflies").then(function(t){ var x=podParse(t); if(x.length)WIRES.creators.ninjaspod=x })
   ];
   return Promise.allSettled(jobs).then(function(rs){
@@ -1849,7 +1850,7 @@ SCREENS.creators={title:"Creators",html:function(){
   h+='<div class="panel"><h3>\u2795 Add your own</h3><p class="small">Paste a YouTube channel ID (it starts with UC \u2014 it\u2019s in the channel\u2019s own links) and Clanker adds it to your feed on this device.</p><div class="row"><input type="text" id="crownname" placeholder="Name \u2014 e.g. My favourite channel" style="flex:1;min-width:160px"><input type="text" id="crownid" placeholder="Channel ID \u2014 UC\u2026" style="flex:1;min-width:160px"><button class="btn primary" id="crownadd">Add</button></div><div id="crownhere"></div></div>';
   return h;
 },init:function(){
-  var FEEDS={rogan:"UCzQUP1qoWDoEbmsQxvdjxgQ",whyfiles:"UCIFk2uvCNcEmZ77g0ESKLcQ",ninjas:"UCfFDOqrr0PuNE2GV4bBIzMw"};
+  var FEEDS={rogan:"UCzQUP1qoWDoEbmsQxvdjxgQ",whyfiles:"UCIFk2uvCNcEmZ77g0ESKLcQ",ninjas:"UCGo0VEAAJW0o0FZdQ-wmTmQ"};
   function when(d){ try{ return new Date(d).toLocaleDateString("en-CA",{month:"short",day:"numeric",year:"numeric"}) }catch(e){ return "" } }
   function play(id,title){
     var st=$("#crstage"); st.style.display="block";
