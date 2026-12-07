@@ -270,7 +270,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-2157";
+var CK_BUILD="v20261206-2201";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -3411,7 +3411,9 @@ SCREENS.grab={title:"Grab",html:function(){
   '<div class="panel"><h3>📚 Grab a book</h3><div class="row"><input type="text" id="gbq" placeholder="A book, an author — try mark twain, jane austen, h. g. wells" style="flex:1;min-width:220px"><button class="btn primary" id="gbgo">Find books</button></div><div id="gbres" style="margin-top:12px"></div></div>'+
   '<div class="panel"><h3>💥 Grab a comic or graphic novel</h3><div class="row"><input type="text" id="gcq" placeholder="A hero, a title, a publisher — try horror, science fiction, romance" style="flex:1;min-width:220px"><button class="btn primary" id="gcgo">Find comics</button></div><div id="gcres" style="margin-top:12px"><p class="small">Pulling a starter shelf of public-domain comics…</p></div></div>'+
   '<div class="panel"><h3>Your shelf so far</h3><div id="gbshelf"></div><p><button class="btn" data-go="librarian">Open the Librarian — read them there</button></p></div>'+
-  '<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+    h+='<div class="panel"><h3>💥 Free comics — GetComics</h3><p class="small">The newest free comics from getcomics.org, listed live. Download takes you to the comic’s page in your browser; “Read in demo” pulls the comic’s file down and opens it right here, page by page — when the file host lets the demo reach it.</p><div class="row"><input type="text" id="ggq" placeholder="Search GetComics — Batman, X-Men, Walking Dead…" style="flex:1;min-width:180px"><button class="btn primary" id="gggo">Search</button><button class="btn" id="gglatest">Latest</button></div><div id="gglist" style="margin-top:10px"></div><div id="gbread" style="margin-top:10px"></div></div>';
+  h+='<div class="panel"><h3>🌌 New torrents — TorrentGalaxy</h3><p class="small">Your torrent home. What’s trending there right now, plus your way of searching it — keywords, a category, a time window — built the TorrentGalaxy way and opened in your browser, where the magnets live.</p><div class="row"><input type="text" id="tgq" placeholder="Keywords — Magazine, a title, a release group…" style="flex:1;min-width:170px"><select id="tgcat"><option value="">Any category</option><option>Movies</option><option>TV</option><option>Games</option><option>Books</option><option>Anime</option><option>Apps</option><option>Docus</option></select><select id="tgwhen"><option value="">Any time</option><option value="2D">Last 2 days</option></select><button class="btn primary" id="tggo">Search TGx</button></div><p class="row" style="margin-top:8px"><button class="btn small" data-tg="https://torrentgalaxy.net/get-posts/keywords:Magazine:category:Books:time:2D/">📰 Magazines — last 2 days</button><button class="btn small" data-tg="https://torrentgalaxy.net/get-posts/category:Movies/">Movies</button><button class="btn small" data-tg="https://torrentgalaxy.net/get-posts/category:TV/">TV</button><button class="btn small" data-tg="https://torrentgalaxy.net/get-posts/category:Games/">Games</button><button class="btn small" data-tg="https://torrentgalaxy.net/">Newest of everything</button></p><div id="tgtrend" style="margin-top:10px"></div></div>';
+'<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
 },init:function(){
   function card(b,btn){
     var cov=b.cover?'<img src="'+b.cover+'" alt="" style="width:100%;height:150px;object-fit:cover" onerror="this.style.display=\'none\'">':'<div style="height:150px;display:flex;align-items:center;justify-content:center;font-size:34px;background:linear-gradient(135deg,#17344d,#0a1826)">'+(b.kind==="comic"?"💥":"📚")+'</div>';
@@ -3449,6 +3451,117 @@ SCREENS.grab={title:"Grab",html:function(){
   $("#gbgo").addEventListener("click",function(){ var q=$("#gbq").value.trim(); if(q)books(q) });
   $("#gcgo").addEventListener("click",function(){ var q=$("#gcq").value.trim(); if(q)comics(q) });
   comics("comic");
+  /* GetComics — list, download, read in demo */
+  function ggDecode(s){ var d=document.createElement("div"); d.innerHTML=s||""; return d.textContent||"" }
+  function ggRender(posts){
+    var box=$("#gglist"); if(!box)return;
+    if(!posts.length){ box.innerHTML='<p class="small">GetComics answered with nothing — try other words.</p>'; return }
+    box.innerHTML='<div class="grid g3">'+posts.map(function(p){
+      var cov=""; try{ cov=p._embedded["wp:featuredmedia"][0].source_url }catch(e){}
+      return '<div class="panel" style="padding:10px">'+(cov?'<img src="'+cov+'" alt="" loading="lazy" style="width:100%;height:190px;object-fit:cover;object-position:top;border-radius:8px">':'')+'<b style="display:block;margin-top:6px;font-size:13.5px;line-height:1.35">'+esc(ggDecode(p.title.rendered))+'</b><small>'+esc((p.date||"").slice(0,10))+'</small><p style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" data-gcread="'+p.id+'">Read in demo</button><a class="btn small" href="'+p.link+'" target="_blank" rel="noopener">Download page</a></p></div>';
+    }).join("")+'</div>';
+    $$("[data-gcread]",box).forEach(function(b){ b.addEventListener("click",function(){ gcRead(+b.getAttribute("data-gcread"),"") }) });
+  }
+  function ggLoad(url){
+    var box=$("#gglist"); if(box)box.innerHTML='<p class="small">Asking GetComics…</p>';
+    fetchT(url,15000).then(function(t){ ggRender(JSON.parse(t)) }).catch(function(){ if(box)box.innerHTML='<p class="small">GetComics didn’t answer — give it a moment and try again.</p>' });
+  }
+  function fetchBin(url){
+    return fetch(url).then(function(r){ if(!r.ok)throw 0; return r.arrayBuffer() }).catch(function(){
+      return fetch("https://api.allorigins.win/raw?url="+encodeURIComponent(url)).then(function(r){ if(!r.ok)throw 0; return r.arrayBuffer() });
+    });
+  }
+  function unzipCbz(buf){
+    var dv=new DataView(buf), u8=new Uint8Array(buf), eocd=-1;
+    for(var i=buf.byteLength-22;i>=0&&i>buf.byteLength-22-66000;i--){ if(dv.getUint32(i,true)===0x06054b50){ eocd=i; break } }
+    if(eocd<0)return Promise.reject("noz");
+    var count=dv.getUint16(eocd+10,true), p=dv.getUint32(eocd+16,true), entries=[];
+    for(var n=0;n<count;n++){
+      if(dv.getUint32(p,true)!==0x02014b50)break;
+      var nlen=dv.getUint16(p+28,true), elen=dv.getUint16(p+30,true), clen=dv.getUint16(p+32,true);
+      entries.push({name:new TextDecoder().decode(u8.subarray(p+46,p+46+nlen)), method:dv.getUint16(p+10,true), csize:dv.getUint32(p+20,true), lho:dv.getUint32(p+42,true)});
+      p+=46+nlen+elen+clen;
+    }
+    var imgs=entries.filter(function(e){ return /\.(jpe?g|png|webp|gif|avif)$/i.test(e.name) }).sort(function(a,b){ return a.name<b.name?-1:1 });
+    if(!imgs.length)return Promise.reject("noimg");
+    return Promise.all(imgs.map(function(e){
+      var lnlen=dv.getUint16(e.lho+26,true), lelen=dv.getUint16(e.lho+28,true), start=e.lho+30+lnlen+lelen;
+      var data=u8.subarray(start,start+e.csize);
+      if(e.method===0)return Promise.resolve(URL.createObjectURL(new Blob([data])));
+      if(e.method===8&&window.DecompressionStream){
+        return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer().then(function(ab){ return URL.createObjectURL(new Blob([ab])) }).catch(function(){ return null });
+      }
+      return Promise.resolve(null);
+    })).then(function(u){ return u.filter(Boolean) });
+  }
+  function gcOpenBook(title,pages){
+    var box=$("#gbread"), n=0;
+    box.innerHTML='<b>'+esc(title)+'</b> <span class="small">— reading in Clanker</span>'+
+    '<div style="position:relative;margin-top:10px;background:linear-gradient(90deg,#08111a,#122433 10%,#08111a);border:1px solid var(--line);border-radius:12px;padding:16px 52px">'+
+    '<button class="btn" id="gbprev" style="position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:2">❮</button>'+
+    '<div id="gbpage" style="background:#f4ecd9;border-radius:4px 10px 10px 4px;box-shadow:8px 8px 28px rgba(0,0,0,.6);min-height:380px;padding:6px;overflow:hidden"></div>'+
+    '<button class="btn" id="gbnext" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);z-index:2">❯</button></div>'+
+    '<div class="row" style="margin-top:8px"><input type="range" id="gbslide" min="0" max="'+(pages.length-1)+'" value="0" style="flex:1"><span class="small" id="gbcount"></span></div>'+
+    '<p class="small">Turn with the arrows, the slider, or by clicking the page’s left / right side.</p>';
+    box.scrollIntoView({behavior:"smooth"});
+    function show(d){
+      var pg=$("#gbpage"); if(!pg)return;
+      $("#gbcount").textContent="Page "+(n+1)+" of "+pages.length;
+      var sl=$("#gbslide"); if(sl&&+sl.value!==n)sl.value=n;
+      var img=new Image(); img.src=pages[n]; img.alt="Page "+(n+1);
+      img.style.cssText="max-width:100%;max-height:680px;display:block;margin:0 auto;border-radius:3px 8px 8px 3px";
+      img.onload=function(){ pg.innerHTML=""; pg.appendChild(img); if(pg.animate)pg.animate([{transform:"perspective(1400px) rotateY("+(d<0?"-7deg":"7deg")+")",opacity:.35},{transform:"perspective(1400px) rotateY(0deg)",opacity:1}],{duration:260,easing:"ease-out"}) };
+      [n+1,n-1].forEach(function(k){ if(k>=0&&k<pages.length){ var p=new Image(); p.src=pages[k] } });
+    }
+    function turn(d){ var m=n+d; if(m<0||m>=pages.length)return; n=m; show(d) }
+    $("#gbprev").addEventListener("click",function(){ turn(-1) });
+    $("#gbnext").addEventListener("click",function(){ turn(1) });
+    $("#gbpage").addEventListener("click",function(e){ var r=this.getBoundingClientRect(); if(e.clientX<r.left+r.width*0.5)turn(-1); else turn(1) });
+    $("#gbslide").addEventListener("input",function(){ n=+this.value; show(0) });
+    show(0);
+  }
+  function gcRead(id){
+    var box=$("#gbread");
+    box.innerHTML='<p class="small">Fetching the comic from GetComics…</p>';
+    box.scrollIntoView({behavior:"smooth"});
+    fetchT("https://getcomics.org/wp-json/wp/v2/posts/"+id,15000).then(function(t){
+      var p=JSON.parse(t), title=ggDecode(p.title.rendered);
+      var div=document.createElement("div"); div.innerHTML=p.content.rendered||"";
+      var hrefs=Array.prototype.map.call(div.querySelectorAll("a[href]"),function(a){ return a.href });
+      var scored=hrefs.map(function(h){ var s=0; if(/\.cbz(\?|$)/i.test(h))s+=5; if(/\.zip(\?|$)/i.test(h))s+=3; if(/getcomics/i.test(h))s+=2; if(/mega\.nz|mediafire|zippyshare|uploadgig|rapidgator|nitroflare/i.test(h))s+=1; return {h:h,s:s} }).filter(function(x){ return x.s>0 }).sort(function(a,b){ return b.s-a.s });
+      if(!scored.length)throw "nolink";
+      box.innerHTML='<p class="small">Found the download — pulling <b>'+esc(title)+'</b> down to read here…</p>';
+      return fetchBin(scored[0].h).then(function(buf){ return unzipCbz(buf) }).then(function(pages){
+        if(!pages.length)throw "nopages";
+        gcOpenBook(title,pages);
+      });
+    }).catch(function(){
+      box.innerHTML='<p class="small">That comic’s file lives on a host that won’t hand it to the demo directly — that’s the host’s rule, not a dead end: the <b>Download page</b> button on its card opens GetComics in your browser, where the download works the normal way. Comics whose files the demo can reach open right here.</p>';
+    });
+  }
+  if($("#gggo"))$("#gggo").addEventListener("click",function(){ var q=($("#ggq").value||"").trim(); if(q)ggLoad("https://getcomics.org/wp-json/wp/v2/posts?per_page=12&_embed=1&search="+encodeURIComponent(q)) });
+  if($("#gglatest"))$("#gglatest").addEventListener("click",function(){ ggLoad("https://getcomics.org/wp-json/wp/v2/posts?per_page=12&_embed=1") });
+  ggLoad("https://getcomics.org/wp-json/wp/v2/posts?per_page=12&_embed=1");
+  /* TorrentGalaxy — trending rails + the get-posts search, his way */
+  function tgRender(d){
+    var box=$("#tgtrend"); if(!box||!d)return;
+    function rail(name,items){
+      if(!items||!items.length)return "";
+      return '<b>'+name+'</b><div class="row" style="flex-wrap:nowrap;overflow-x:auto;padding:6px 0 10px">'+items.slice(0,10).map(function(it){
+        return '<a href="https://torrentgalaxy.net'+it.url+'" target="_blank" rel="noopener" style="flex:0 0 104px;text-decoration:none"><img src="'+it.poster+'" alt="" loading="lazy" style="width:104px;height:150px;object-fit:cover;border-radius:8px"><small style="display:block;margin-top:4px;line-height:1.3">'+esc(it.name)+(it.rating&&it.rating!=="0"?' · ★ '+esc(it.rating):"")+'</small></a>';
+      }).join("")+'</div>';
+    }
+    box.innerHTML=rail("Trending TV on TGx",d.tv)+rail("Trending movies on TGx",d.movies)+rail("More trending",d.movie);
+  }
+  fetchT("https://torrentgalaxy.net/api/v1/tgx-l-recommendation-list/",12000).catch(function(){ return pxRace("https://torrentgalaxy.net/api/v1/tgx-l-recommendation-list/") }).then(function(t){ tgRender(JSON.parse(t)) }).catch(function(){ var b=$("#tgtrend"); if(b)b.innerHTML='<p class="small">The TGx trending wire didn’t answer — the search and category buttons above still take you straight there.</p>' });
+  if($("#tggo"))$("#tggo").addEventListener("click",function(){
+    var q=($("#tgq").value||"").trim(), cat=$("#tgcat").value, when=$("#tgwhen").value, u="https://torrentgalaxy.net/get-posts/";
+    if(q)u+="keywords:"+encodeURIComponent(q)+":";
+    if(cat)u+="category:"+cat+":";
+    if(when)u+="time:"+when+"/";
+    window.open(u,"_blank","noopener");
+  });
+  $$("[data-tg]").forEach(function(b){ b.addEventListener("click",function(){ window.open(b.getAttribute("data-tg"),"_blank","noopener") }) });
   renderShelf();
 }};
 
@@ -3704,7 +3817,7 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     return list.map(function(r){ return '<div class="listrow"><div class="grow"><b>'+r[0]+'</b><small>'+r[1]+'</small></div>'+(r[2]?'<span class="tag '+(r[3]||'')+'">'+r[2]+'</span>':"")+'</div>' }).join("");
   }
   var h=head("What's New","Everything that landed, newest first — and everything planned, labelled as planned. If it says LIVE it’s in the build you’re looking at.");
-  h+='<div class="panel"><h3>Tonight — build v20261206-2157</h3>'+rows([
+  h+='<div class="panel"><h3>Tonight — build v20261206-2201</h3>'+rows([
     ["The load gate pulls everything","News, weather and sports are pulled while the boot checks run — racing three proxies so one dead wire can’t hang a page — and screens render from the gate instead of spinning.", "LIVE","ok"],
     ["VOD rebuilt","16 real public-domain films with posters, Continue Watching from your history, the Prime rail, a TVMaze series rail — and your local files and links kept.", "LIVE","ok"],
     ["Admin is the code window now","Console, auto-run scripts, a live code runner, script tools, the lockpick bench with its pin trainer, the wake checks and the onion desk — one proper panel.", "LIVE","ok"],
