@@ -318,7 +318,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261207-0818";
+var CK_BUILD="v20261207-0820";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -528,7 +528,8 @@ function prefetchWires(){
     gnews("site:lfpress.com").then(function(x){ WIRES.news.p2=x }),
     gnews("site:torontosun.com").then(function(x){ WIRES.news.p3=x }),
     gnews('"St. Thomas Police"').then(function(x){ WIRES.news.stps=x }),
-    gnews('(St. Thomas OR Elgin OR Aylmer OR "Port Stanley") (site:ctvnews.ca OR site:cbc.ca OR site:globalnews.ca OR site:citynews.ca)').then(function(x){ WIRES.news.tv=x }),
+    Promise.allSettled([gnews('site:ctvnews.ca "St. Thomas"'),gnews('site:cbc.ca "St. Thomas"')]).then(function(rs){ var all=[]; rs.forEach(function(r){ if(r.status==="fulfilled")all=all.concat(r.value) }); WIRES.news.tv=all }),
+    gnews('"St. Thomas" Ontario').then(function(x){ WIRES.news.home=x }),
     pxRace("https://www.cbc.ca/cmlink/rss-topstories").then(function(t){ WIRES.news.cbc=rssParse(t) }),
     fetchT("https://api.open-meteo.com/v1/forecast?latitude=42.78&longitude=-81.18&current=temperature_2m&timezone=America%2FToronto").then(function(t){ WIRES.wx=JSON.parse(t) }),
     fetchT("https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/news?limit=8").then(function(t){ WIRES.nhl=JSON.parse(t) }),
@@ -1826,6 +1827,7 @@ SCREENS.news={title:"News",html:function(){
   '<div class="panel"><h3>Weather alerts — Ontario</h3><div id="nwx"><p class="small">Checking Environment Canada…</p></div></div>'+
   '<div class="panel"><h3>St. Thomas Police — reports</h3><div id="nstps"><p class="small">Pulling the latest reports…</p></div><p class="row" style="margin-top:8px"><a class="btn small" href="https://www.facebook.com/StThomasPoliceService" data-ext>STPS on Facebook</a><a class="btn small" href="https://www.stthomaspolice.ca/" data-ext>Their site</a></p><p class="small">The reports the St. Thomas Police Service posts — their Facebook page is where they land first; the headlines above gather them here.</p></div>'+
   '<div class="panel"><h3>📅 On this day in history</h3><div data-autoload="p1OnThisDay"><p class="small">Looking back…</p></div></div>'+
+  '<div class="panel"><h3>St. Thomas &amp; area — the latest</h3><div id="nhome"><p class="small">Pulling the local wire…</p></div><p class="small">Every outlet the wire carries, newest first — if it happened around home, it lands here.</p></div>'+
   '<div class="panel"><h3>Your area on TV</h3><div id="ntv"><p class="small">Looking for TV stories that name the area…</p></div><p class="small">TV news stories whose headlines name St. Thomas, Elgin, Aylmer or Port Stanley — each one its own little article, and the ▶ Watch button opens the story on the station’s own player, video and all.</p></div>'+
   '<div class="panel"><h3>St. Thomas Times-Journal</h3><div id="nlocal1"><p class="small">Pulling the paper…</p></div></div>'+
   '<div class="panel"><h3>London Free Press</h3><div id="nlocal2"><p class="small">Pulling the paper…</p></div></div>'+
@@ -1868,12 +1870,14 @@ SCREENS.news={title:"News",html:function(){
   }
   if(WIRES.news&&WIRES.news.stps&&WIRES.news.stps.length)rows("#nstps",WIRES.news.stps,"St. Thomas Police Service");
   else gnews('"St. Thomas Police"').then(function(items){ rows("#nstps",items,"St. Thomas Police Service") }).catch(function(){ $("#nstps").innerHTML='<p class="small">The police wire didn\'t answer just now — their Facebook page below always has them.</p>' });
-  (WIRES.news&&WIRES.news.tv?Promise.resolve(WIRES.news.tv):gnews('(St. Thomas OR Elgin OR Aylmer OR "Port Stanley") (site:ctvnews.ca OR site:cbc.ca OR site:globalnews.ca OR site:citynews.ca)')).then(function(items){
+  ((WIRES.news&&WIRES.news.tv&&WIRES.news.tv.length)?Promise.resolve(WIRES.news.tv):Promise.allSettled([gnews('site:ctvnews.ca "St. Thomas"'),gnews('site:cbc.ca "St. Thomas"')]).then(function(rs){ var all=[]; rs.forEach(function(r){ if(r.status==="fulfilled")all=all.concat(r.value) }); var seen={}, out=[]; all.forEach(function(o){ if(!seen[o.l]){ seen[o.l]=1; out.push(o) } }); return out })).then(function(items){
     $("#ntv").innerHTML=items.length?items.map(function(o){
       var when=o.d?new Date(o.d).toLocaleString("en-CA",{timeZone:"America/Toronto",weekday:"short",hour:"numeric",minute:"2-digit"}):"";
       return '<div class="panel" style="margin:8px 0;padding:12px"><b>'+esc(o.t)+'</b><p class="small">'+esc(o.s||"TV news")+(when?" · "+esc(when):"")+'</p><p class="row"><button class="btn small" onclick="_nRead(\''+esc(o.l)+'\',\''+esc(o.t).replace(/'/g,"\\'")+'\')">Read the article</button><a class="btn small primary" href="'+esc(o.l)+'">▶ Watch</a></p></div>' }).join("")
       :'<p class="small">No TV stories naming the area right now — that’s the honest wire.</p>';
   }).catch(function(){ $("#ntv").innerHTML='<p class="small">The TV wire didn\'t answer just now.</p>' });
+  if(WIRES.news&&WIRES.news.home&&WIRES.news.home.length)rows("#nhome",WIRES.news.home,"St. Thomas & area");
+  else gnews('"St. Thomas" Ontario').then(function(items){ rows("#nhome",items,"St. Thomas & area") }).catch(function(){ $("#nhome").innerHTML='<p class="small">The local wire didn’t answer just now.</p>' });
   paper("#nlocal1","site:stthomastimesjournal.com","St. Thomas Times-Journal");
   paper("#nlocal2","site:lfpress.com","London Free Press");
   paper("#nlocal3","site:torontosun.com","Toronto Sun");
