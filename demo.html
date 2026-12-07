@@ -318,7 +318,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261207-0740";
+var CK_BUILD="v20261207-0806";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -1502,10 +1502,14 @@ SCREENS.sports={title:"Sports",html:function(){
           if(venue)lines.push("Venue: "+esc(venue));
           if(s.header&&s.header.competitions&&s.header.competitions[0].status)lines.push("Status: "+esc(s.header.competitions[0].status.type.description));
           var leaders=[];
-          (s.leaders||[]).slice(0,3).forEach(function(L){ if(L.leaders&&L.leaders[0])leaders.push(esc(L.displayName)+": "+esc(L.leaders[0].displayValue)+" ("+esc(L.leaders[0].athlete.displayName)+")") });
+          (s.leaders||[]).slice(0,3).forEach(function(L){ try{
+            var cat=L.leaders&&L.leaders[0]; if(!cat)return;
+            var ae=cat.athlete?cat:(cat.leaders&&cat.leaders[0]); if(!ae||!ae.athlete)return;
+            leaders.push(esc(L.team?L.team.displayName:(cat.displayName||""))+" · "+esc(cat.displayName||"")+": "+esc(ae.displayValue)+" ("+esc(ae.athlete.displayName)+")");
+          }catch(e){} });
           if(leaders.length)lines.push(leaders.join("<br>"));
           (function(){
-            function recStr(x){ var r=(x.records||[]).filter(function(y){ return y.type==="total" })[0]; return r?r.summary:"" }
+            function recStr(x){ var r=(x.records||[]).filter(function(y){ return (y.type==="total"||y.type==="ytd") })[0]; return r?r.summary:"" }
             var hc=(comp.competitors||[]).filter(function(x){ return x.homeAway==="home" })[0], ac=(comp.competitors||[]).filter(function(x){ return x.homeAway==="away" })[0];
             if(!hc||!ac)return;
             var hp2=recPct(recStr(hc)), ap2=recPct(recStr(ac)); if(hp2==null||ap2==null)return;
@@ -1517,7 +1521,8 @@ SCREENS.sports={title:"Sports",html:function(){
             if(L.adj.injW&&(ip-io)!==0){ conf=Math.max(51,Math.min(97,Math.round(conf-L.adj.injW*100*(ip-io)))); if(ip>io)note=" — the hurt list costs them here ("+ip+" out or doubtful against "+io+"); learned that one the hard way" }
             lines.push("Clanker’s pick: <b>"+esc(pk.team.displayName)+"</b> ("+conf+"%)"+note);
           })();
-          box.innerHTML='<p>'+lines.join("<br>")+'</p>'+watchBlock()+buildDeep(s, ev, comp); b.textContent="Details";
+          var deep=""; try{ deep=buildDeep(s, ev, comp) }catch(e){ deep='<p class="small">The deep file (rosters, stats, injuries) stumbled on this game’s data — the wire’s shape shifted. The basics above are off the scoreboard itself.</p>' }
+          box.innerHTML='<p>'+lines.join("<br>")+'</p>'+watchBlock()+deep; b.textContent="Details";
           if(gst==="pre"){ var el2=box.querySelector("[data-wdcount]"); if(el2){ var tick2=function(){ var ms=startMs-Date.now(); if(ms<=0){ el2.textContent="now — feeds should be open"; return } var h=Math.floor(ms/3600000), m=Math.floor(ms%3600000/60000), s=Math.floor(ms%60000/1000); el2.textContent=(h>0?h+"h ":"")+m+"m "+s+"s" }; tick2(); if(window._wdT)clearInterval(window._wdT); window._wdT=setInterval(tick2,1000) } }
         }).catch(function(){ clearTimeout(detTimer); detFallback() });
       }) });
@@ -1599,7 +1604,23 @@ SCREENS.sports={title:"Sports",html:function(){
     Promise.allSettled(chains).then(function(){ renderLearn() });
   }
   function buildDeep(s, ev, comp){
-    var h="";
+    var nowT=new Date().toLocaleString("en-CA",{timeZone:"America/Toronto",hour:"numeric",minute:"2-digit",weekday:"short"});
+    var h='<p class="small">Rosters, injuries and moves pulled fresh just now — '+esc(nowT)+' Toronto time. Nothing here is a leftover snapshot.</p>';
+    var tnames=(comp.competitors||[]).map(function(x){ return x.team.displayName });
+    h+='<h4 style="margin:12px 0 4px">Latest moves — these two teams</h4><div id="spmoves2"><p class="small">Checking the moves wire…</p></div>';
+    fetch("https://site.api.espn.com/apis/site/v2/sports/"+SPORTPATH[cur]+"/transactions").then(function(r){ return r.json() }).then(function(j){
+      var el=$("#spmoves2"); if(!el)return;
+      var mine=(j.transactions||[]).filter(function(t){ var tn=t.team?((t.team.location?t.team.location+" ":"")+(t.team.name||"")):""; return tnames.indexOf(tn)>=0 });
+      var cut=Date.now()-21*24*3600*1000;
+      mine=mine.filter(function(t){ return new Date(t.date).getTime()>cut }).slice(0,6);
+      el.innerHTML=mine.length?mine.map(function(t){
+        var d=new Date(t.date).toLocaleDateString("en-CA",{timeZone:"America/Toronto",month:"short",day:"numeric"});
+        var desc=t.description||"";
+        var kind=/trad/i.test(desc)?"TRADE":/waiv/i.test(desc)?"WAIVERS":/sign|agree|contract/i.test(desc)?"SIGNING":/injur|injured list|activated/i.test(desc)?"INJURY MOVE":"MOVE";
+        var tn=t.team?((t.team.location?t.team.location+" ":"")+(t.team.name||"")):"";
+        return '<div class="listrow"><div class="grow"><b>'+esc(tn)+'</b><small>'+esc(desc)+'</small></div><span class="tag">'+kind+'</span><span class="tag">'+d+'</span></div>';
+      }).join(""):'<p class="small">No trades or moves for either team in the last three weeks.</p>';
+    }).catch(function(){ var el=$("#spmoves2"); if(el)el.innerHTML='<p class="small">The moves wire didn’t answer this time.</p>' });
     var inj=(s.injuries||[]).filter(function(t){ return (t.injuries||[]).length });
     h+='<h4 style="margin:12px 0 4px">Injuries</h4>';
     if(inj.length){ h+=inj.map(function(t){ return '<div style="margin-bottom:6px"><b>'+esc(t.team.displayName)+'</b>'+t.injuries.map(function(x){ var d=x.details||{}; return '<div class="listrow"><div class="grow"><b>'+esc(x.athlete?x.athlete.displayName:"")+'</b><small>'+esc(d.type||"")+(d.detail?" — "+esc(d.detail):"")+'</small></div><span class="tag warn">'+esc(x.status||"")+'</span></div>' }).join("")+'</div>' }).join("") }
@@ -1631,7 +1652,7 @@ SCREENS.sports={title:"Sports",html:function(){
       var c=ev.competitions[0];
       var home=c.competitors.filter(function(x){return x.homeAway==="home"})[0]||c.competitors[1];
       var away=c.competitors.filter(function(x){return x.homeAway==="away"})[0]||c.competitors[0];
-      function recOf(x){ var r=(x.records||[]).filter(function(y){return y.type==="total"})[0]; return r?r.summary:"" }
+      function recOf(x){ var r=(x.records||[]).filter(function(y){return (y.type==="total"||y.type==="ytd")})[0]; return r?r.summary:"" }
       var hp=recPct(recOf(home)), ap=recPct(recOf(away));
       var pick=null, chance=null;
       if(hp!=null&&ap!=null){ var est=0.5+(hp-ap)*0.85+0.035; est=Math.max(0.06,Math.min(0.94,est)); pick=est>=0.5?home:away; chance=Math.round((est>=0.5?est:1-est)*100) }
@@ -3337,17 +3358,17 @@ SCREENS.travel={title:"Travel",html:function(){
   function findFun(q){
     var box=$("#trattr"); if(!box)return;
     box.innerHTML='<p class="small">Asking the map…</p>';
-    fetchT("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(q),12000).then(function(t){
-      var d=JSON.parse(t); if(!d||!d[0])throw 0;
-      var lat=+d[0].lat, lon=+d[0].lon;
-      var wiki="https://en.wikipedia.org/w/api.php?action=query&generator=geosearch&ggscoord="+lat+"%7C"+lon+"&ggsradius=30000&ggslimit=40&prop=pageimages%7Cextracts%7Ccoordinates&exintro=1&explaintext=1&exchars=200&pithumbsize=220&format=json&origin=*";
+    geo(q).then(function(g){
+      if(!g)throw 0;
+      var lat=+g.latitude, lon=+g.longitude;
+      var wiki="https://en.wikipedia.org/w/api.php?action=query&generator=geosearch&ggscoord="+lat+"%7C"+lon+"&ggsradius=10000&ggslimit=40&prop=pageimages%7Cextracts%7Ccoordinates&exintro=1&explaintext=1&exchars=200&pithumbsize=220&format=json&origin=*";
       return fetchT(wiki,15000).then(function(t){ return JSON.parse(t) }).then(function(j){
         var pages=(j.query&&j.query.pages)?Object.values(j.query.pages):[];
         var rows=[];
         pages.forEach(function(p){ if(!p.title||/^(List of|Index of)/.test(p.title))return; var co=p.coordinates&&p.coordinates[0]; rows.push({n:p.title,k:(p.extract||"").slice(0,180),d:co?hav(lat,lon,co.lat,co.lon):null,img:(p.thumbnail&&p.thumbnail.source)||"",u:"https://en.wikipedia.org/wiki/"+encodeURIComponent(p.title.replace(/ /g,"_"))}) });
         rows.sort(function(a,b){ return (a.d==null?9999:a.d)-(b.d==null?9999:b.d) });
         if(!rows.length)throw 0;
-        box.innerHTML='<p class="small">Around <b>'+esc(d[0].display_name.split(",").slice(0,2).join(","))+'</b> — the notable places, nearest first:</p>'+rows.slice(0,16).map(function(r){ return '<div class="listrow">'+(r.img?'<img src="'+r.img+'" alt="" loading="lazy" style="width:56px;height:56px;object-fit:cover;border-radius:8px">':"")+'<div class="grow"><b>'+esc(r.n)+'</b><small>'+esc(r.k)+'</small></div>'+(r.d!=null?'<span class="tag">'+r.d.toFixed(0)+' km</span>':"")+'<a class="btn small" href="'+r.u+'" target="_blank" rel="noopener">Look</a></div>' }).join("");
+        box.innerHTML='<p class="small">Around <b>'+esc(g.name)+'</b> — the notable places, nearest first:</p>'+rows.slice(0,16).map(function(r){ return '<div class="listrow">'+(r.img?'<img src="'+r.img+'" alt="" loading="lazy" style="width:56px;height:56px;object-fit:cover;border-radius:8px">':"")+'<div class="grow"><b>'+esc(r.n)+'</b><small>'+esc(r.k)+'</small></div>'+(r.d!=null?'<span class="tag">'+r.d.toFixed(0)+' km</span>':"")+'<a class="btn small" href="'+r.u+'" target="_blank" rel="noopener">Look</a></div>' }).join("");
       });
     }).catch(function(){ box.innerHTML='<p class="small">The map wire didn’t answer — give it a moment and try again.</p>' });
   }
