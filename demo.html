@@ -270,7 +270,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-2128";
+var CK_BUILD="v20261206-2138";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -2643,8 +2643,6 @@ SCREENS.kids={title:"Kids",html:function(){
   h+='<div class="panel"><h3>👶 YouTube — kids lane</h3>'+
   '<p class="small">Curated starter channels — links open a YouTube search for the name. YouTube Kids app or a supervised account is the real protection; these links are discovery only.</p><div class="row" id="ytkids"></div>'+
   '<p class="row" style="margin-top:8px"><a class="btn small" href="https://www.youtube.com/kids" target="_blank" rel="noopener" data-ext>YouTube Kids ↗</a><button class="btn small" id="ytguard">🛡 Parent guardrails</button></p><div id="yt-guardrails" style="display:none"><ul class="small" style="line-height:1.7"><li>YouTube Kids app is the real gate — it filters by age and has no comments or external links.</li><li>On a grown-up account, turn on Restricted Mode and keep autoplay off.</li><li>Watch the first videos together — channels change content over time.</li><li>No open comments, no "reaction" rabbit holes, no links in descriptions.</li><li>Set a weekly watch limit in YouTube Kids (built-in screen-time controls).</li><li>If a video feels off, the "Not for kids" flag exists in YouTube Kids.</li></ul></div></div>';
-  h+='<div class="panel"><h3>Wake checks — the boot gate, on demand</h3><p class="small">The same checks the load gate runs (folded in from the old Wake Screen): the guide wire, the weather, the alerts wire, the news wire — each timed.</p><p class="row"><button class="btn primary" id="adwake">▶ Run the wake checks</button></p><div id="adwakeout"></div></div>';
-  h+='<div class="panel"><h3>🧅 Onion desk</h3><p class="small">The private side (folded in from the old Onion page). DuckDuckGo’s onion address — the one onion address Clanker states from memory; every other service’s address comes from that service’s own page, never from a list site.</p><div class="listrow"><div class="grow"><b>DuckDuckGo (onion)</b><small style="word-break:break-all">duckduckgogg42xjoc72x3sjasowoarfbgcmvfimaftt6twagswzczad.onion</small></div><button class="btn small" id="adonion">Copy</button></div><p class="small">Onion addresses only mean anything inside Tor Browser — it’s on the Desktop grid. In a regular browser the address goes nowhere, and that’s by design.</p></div>';
   h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
   return h;
 },init:function(){
@@ -2823,9 +2821,27 @@ SCREENS.admin={title:"Admin",html:function(){
   [["adsys","🖥 System snapshot"],["adwire","📡 Wire check — every feed"],["adstore","🗄 Storage report"],["adself","✓ Demo self-check"],["adclock","🕖 Clock & uptime"],["adacct","🔑 Accounts quick status"]].map(function(b){ return '<button class="btn" id="'+b[0]+'">'+b[1]+'</button>' }).join("")+'</div><p class="small">System snapshot and the wire check run on their own when this page opens — that’s the point of them.</p></div>';
   h+='<div class="panel"><h3>Code window</h3><textarea id="adcode" rows="6" style="width:100%;font-family:ui-monospace,Menlo,Consolas,monospace" spellcheck="false">// Write JavaScript — it runs right here, on this device.\n// Try: log("Launchpad screens: " + Object.keys(SCREENS).length)\nlog("ready when you are");</textarea><p style="margin-top:8px"><button class="btn primary" id="adrun">▶ Run it</button> <span class="small">Runs in this page only — it can touch the demo and this device’s demo storage, nothing else on the machine.</span></p></div>';
   h+='<div class="panel"><h3>Script tools</h3><textarea id="adtoolin" rows="3" style="width:100%" placeholder="Text for the tools below…"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="adhash">SHA-256 hash</button><button class="btn" id="adb64e">Base64 encode</button><button class="btn" id="adb64d">Base64 decode</button><button class="btn" id="adjson">Tidy JSON</button><button class="btn" id="adcount">Count words</button><button class="btn" id="adpass">Make a password</button><button class="btn" id="aduuid">New UUID</button><button class="btn" id="adts">Timestamp now</button></div></div>';
-  h+='<div class="panel"><h3>🔓 Lockpick bench</h3><p class="small">The locksport side of the code window — the pin-stack trainer runs its own little script: five pins, one shear line. Click a pin to lift it one step (three steps max); when every pin sits exactly on the line, the plug turns. That’s single-pin picking, slowed down: tension first, then set the binding pin.</p>'+
-  '<div id="adlock" style="margin:10px 0"></div><p class="row"><button class="btn primary" id="adlockgo">New lock</button><span class="tag" id="adlockst">Set all five pins on the line</span></p>'+
-  '<div class="grid g2" style="margin-top:10px"><div><b>The technique cards</b><p class="small">Tension is the whole game — light, steady, and the plug gives a hair before any pin sets. A set pin clicks and stays; an overset pin blocks the rest, so drop tension a breath and start that stack again. Raking trades patience for luck: scrub the pins under light tension and some locks simply open. Shimming works on padlocks with a spring latch, not pin tumblers.</p></div><div><b>The standing rules</b><p class="small">Only your own locks, or locks you have clear permission for — that’s the locksport code and it doesn’t bend. The full bench — tools, practice locks, the works — lives on the Security &amp; Lockpick page.</p><p><button class="btn small" data-go="security">Open Security &amp; Lockpick</button></p></div></div></div>';
+  h+='<div class="panel"><h3>🔓 Lockpick bench — network, devices, area</h3>'+
+  '<p class="small">The digital kind: penetration testing — mapping your network, checking your devices, surveying the Wi-Fi area, testing your own passwords. Clanker can’t run the picks from a web page, so this bench SETS YOU UP: the scripts below are the real setup, copy-paste ready for the PC, and the PC build runs them from here. Same bench ships in every Clanker — set up the same way for anyone.</p>'+
+  '<h4 style="margin:12px 0 4px">1 · Set up the bench (Windows — PowerShell)</h4>'+
+  '<pre id="adscr1" style="white-space:pre-wrap;background:#060b12;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12.5px">winget install Insecure.Nmap\nwinget install WiresharkFoundation.Wireshark\n# Hashcat and John the Ripper: take them from their official sites only\n# (hashcat.net, openwall.com/john) — never a repack.\n# Wi-Fi picking needs a monitor-mode adapter; the built-in card won’t do it.</pre>'+
+  '<p><button class="btn small" data-copy="adscr1">Copy the setup</button></p>'+
+  '<h4 style="margin:12px 0 4px">2 · Map your network</h4>'+
+  '<pre id="adscr2" style="white-space:pre-wrap;background:#060b12;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12.5px"># Every device on YOUR lan, named:\nnmap -sn 192.168.1.0/24\n# Then look closer at one of your own devices — its open doors:\nnmap -sV 192.168.1.1\n# (swap in your router’s real subnet if yours differs)</pre>'+
+  '<p><button class="btn small" data-copy="adscr2">Copy the scan</button></p>'+
+  '<h4 style="margin:12px 0 4px">3 · Survey the Wi-Fi area</h4>'+
+  '<pre id="adscr3" style="white-space:pre-wrap;background:#060b12;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12.5px"># Every network around you, with signal and channel — built into Windows:\nnetsh wlan show networks mode=bssid\n# For monitor-mode work on your OWN networks: the aircrack-ng suite\n# and a compatible adapter. Testing a network you don’t own is off the table.</pre>'+
+  '<p><button class="btn small" data-copy="adscr3">Copy the survey</button></p>'+
+  '<h4 style="margin:12px 0 4px">4 · Test your own passwords</h4>'+
+  '<pre id="adscr4" style="white-space:pre-wrap;background:#060b12;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12.5px"># How strong is one of YOUR hashes against a real wordlist?\nhashcat -m 0 myhash.txt rockyou.txt\njohn --wordlist=rockyou.txt myhash.txt\n# If it falls fast, it was never a password — it was a suggestion.</pre>'+
+  '<p><button class="btn small" data-copy="adscr4">Copy the test</button></p>'+
+  '<h4 style="margin:12px 0 4px">Checks from here</h4>'+
+  '<p class="small">What a browser can honestly reach — whether something answers at all. The real scans run on the PC; a page can’t open raw sockets, and this one won’t pretend to.</p>'+
+  '<div class="row"><button class="btn" data-probe="http://192.168.1.1">Router (192.168.1.1)</button><button class="btn" data-probe="http://localhost:11434/api/tags">Ollama — the brain’s port</button><button class="btn" data-probe="http://localhost:3001">FreeLLMAPI</button></div>'+
+  '<div id="adprobe" style="margin-top:8px"></div>'+
+  '<div class="grid g2" style="margin-top:10px"><div><b>The standing rule</b><p class="small">Your own gear, your own network, or clear permission — that line doesn’t bend, for you or for anyone Clanker is set up for. The full bench — vault, scans, prompt lab — lives on Security &amp; Lockpick.</p></div><div><b>Where it runs</b><p class="small">In the demo this bench hands you the scripts. In the PC app, Clanker runs them itself — same scripts, same order — and brings back the map: devices, open doors, weak spots, in plain words.</p><p><button class="btn small" data-go="security">Open Security &amp; Lockpick</button></p></div></div></div>';
+h+='<div class="panel"><h3>Wake checks — the boot gate, on demand</h3><p class="small">The same checks the load gate runs (folded in from the old Wake Screen): the guide wire, the weather, the alerts wire, the news wire — each timed.</p><p class="row"><button class="btn primary" id="adwake">▶ Run the wake checks</button></p><div id="adwakeout"></div></div>';
+  h+='<div class="panel"><h3>🧅 Onion desk</h3><p class="small">The private side (folded in from the old Onion page). DuckDuckGo’s onion address — the one onion address Clanker states from memory; every other service’s address comes from that service’s own page, never from a list site.</p><div class="listrow"><div class="grow"><b>DuckDuckGo (onion)</b><small style="word-break:break-all">duckduckgogg42xjoc72x3sjasowoarfbgcmvfimaftt6twagswzczad.onion</small></div><button class="btn small" id="adonion">Copy</button></div><p class="small">Onion addresses only mean anything inside Tor Browser — it’s on the Desktop grid. In a regular browser the address goes nowhere, and that’s by design.</p></div>';
   h+='<div class="panel"><h3>🧰 Everyday tools — the Toolbox, folded in</h3><p class="small">The Toolbox screen is gone — everything it had lives here now, where it belongs: converter, timer, stopwatch, notepad, resizer, and the rest of the bench.</p></div>';
   h+='<div class="grid g2" id="tbxgrid">'+
   '<div class="panel"><h3>Converter</h3><div class="row"><input type="number" id="cvv" value="10" style="width:110px"><select id="cvf"><option value="km">kilometres</option><option value="mi">miles</option><option value="kg">kilograms</option><option value="lb">pounds</option><option value="c">°C</option><option value="f">°F</option></select><span>→</span><b id="cvo"></b></div></div>'+
@@ -2905,29 +2921,20 @@ SCREENS.admin={title:"Admin",html:function(){
     crypto.getRandomValues(a); a.forEach(function(n){ out+=chars[n%chars.length] });
     log("Password: "+out+"  (made on this device, shown once — it isn’t kept)");
   });
-  /* lockpick trainer */
-  var targets=[], lifts=[];
-  function drawLock(){
-    var svg='<svg width="300" height="150" viewBox="0 0 300 150">';
-    svg+='<rect x="20" y="70" width="260" height="46" rx="8" fill="#12283d" stroke="#2b4a63"/>';
-    svg+='<line x1="20" y1="86" x2="280" y2="86" stroke="#ffd98a" stroke-dasharray="5 4"/>';
-    for(var i=0;i<5;i++){
-      var x=48+i*44, lift=lifts[i]*9;
-      svg+='<g data-pin="'+i+'" style="cursor:pointer"><rect x="'+x+'" y="'+(34-lift)+'" width="16" height="52" rx="4" fill="'+(lifts[i]===targets[i]?"#7ee787":"#38bdf8")+'"/><rect x="'+(x-3)+'" y="'+(86-lift)+'" width="22" height="10" rx="3" fill="#8a97a5"/></g>';
-    }
-    svg+='<text x="24" y="140" fill="#8a97a5" font-size="11">gold dashed line = the shear line · green = set</text></svg>';
-    $("#adlock").innerHTML=svg;
-    $$("#adlock [data-pin]").forEach(function(g){ g.addEventListener("click",function(){
-      var i=+g.getAttribute("data-pin"); lifts[i]=(lifts[i]+1)%4; drawLock(); checkLock();
-    }) });
-  }
-  function checkLock(){
-    if(lifts.every(function(l,i){ return l===targets[i] })){ $("#adlockst").textContent="🔓 PLUG TURNS — picked. New lock when you’re ready."; $("#adlockst").className="tag ok"; log("Lock picked — all five pins on the shear line.","#7ee787") }
-    else { var set=lifts.filter(function(l,i){ return l===targets[i] }).length; $("#adlockst").textContent=set+" of 5 pins set"; $("#adlockst").className="tag" }
-  }
-  function newLock(){ targets=[]; lifts=[0,0,0,0,0]; for(var i=0;i<5;i++)targets.push(1+Math.floor(Math.random()*3)); drawLock(); checkLock() }
-  $("#adlockgo").addEventListener("click",newLock);
-  newLock();
+  /* lockpick bench — copy buttons + reachability probes */
+  $$("[data-copy]").forEach(function(b){ b.addEventListener("click",function(){
+    var el=document.getElementById(b.getAttribute("data-copy"));
+    if(el&&navigator.clipboard)navigator.clipboard.writeText(el.textContent);
+    log("Copied — paste it into PowerShell on the PC and it sets up.");
+  }) });
+  $$("[data-probe]").forEach(function(b){ b.addEventListener("click",function(){
+    var u=b.getAttribute("data-probe"), box=$("#adprobe"), t0=performance.now();
+    box.innerHTML='<p class="small">Probing '+esc(u)+'…</p>';
+    var done=false;
+    var to=setTimeout(function(){ if(!done){ done=true; box.innerHTML='<p class="small">✗ '+esc(u)+' — nothing answered in 4 s. Either it’s off, or the browser is barred from seeing it (a page can only knock, it can’t scan).</p>' } },4000);
+    fetch(u,{mode:"no-cors"}).then(function(){ if(done)return; done=true; clearTimeout(to); box.innerHTML='<p class="small">✓ '+esc(u)+' — something answered in '+Math.round(performance.now()-t0)+' ms. It’s there; what it is takes the PC-side scan.</p>' }).catch(function(){ if(done)return; done=true; clearTimeout(to); box.innerHTML='<p class="small">✗ '+esc(u)+' — no answer. Off, firewalled, or out of the browser’s reach.</p>' });
+  });
+  });
   $("#aduuid").addEventListener("click",function(){ log("UUID: "+((crypto&&crypto.randomUUID)?crypto.randomUUID():"this browser can’t mint UUIDs")) });
   $("#adts").addEventListener("click",function(){ var d=new Date(); log("Timestamp: "+d.toISOString()+" · "+Math.floor(d.getTime()/1000)+" (unix)") });
   $("#adonion").addEventListener("click",function(){ if(navigator.clipboard)navigator.clipboard.writeText("duckduckgogg42xjoc72x3sjasowoarfbgcmvfimaftt6twagswzczad.onion"); log("DuckDuckGo onion address copied.") });
@@ -3617,7 +3624,7 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     return list.map(function(r){ return '<div class="listrow"><div class="grow"><b>'+r[0]+'</b><small>'+r[1]+'</small></div>'+(r[2]?'<span class="tag '+(r[3]||'')+'">'+r[2]+'</span>':"")+'</div>' }).join("");
   }
   var h=head("What's New","Everything that landed, newest first — and everything planned, labelled as planned. If it says LIVE it’s in the build you’re looking at.");
-  h+='<div class="panel"><h3>Tonight — build v20261206-2128</h3>'+rows([
+  h+='<div class="panel"><h3>Tonight — build v20261206-2138</h3>'+rows([
     ["The load gate pulls everything","News, weather and sports are pulled while the boot checks run — racing three proxies so one dead wire can’t hang a page — and screens render from the gate instead of spinning.", "LIVE","ok"],
     ["VOD rebuilt","16 real public-domain films with posters, Continue Watching from your history, the Prime rail, a TVMaze series rail — and your local files and links kept.", "LIVE","ok"],
     ["Admin is the code window now","Console, auto-run scripts, a live code runner, script tools, the lockpick bench with its pin trainer, the wake checks and the onion desk — one proper panel.", "LIVE","ok"],
