@@ -587,8 +587,9 @@ function runBoot(){
   setTimeout(function(){ var n=LP_GROUPS.reduce(function(a,g){return a+g[1].length},0)+LP_APPS.length+1; settle(rows.Apps,true,n+" things to open"); fin(); },550);
   fetch("https://iptv-org.github.io/iptv/countries/ca.m3u").then(function(r){return r.text()}).then(function(t){
     GUIDE=parseM3U(t);
-    settle(rows.Guide,GUIDE.length>0,GUIDE.length+" channels on the wire — the guide proves each one plays before listing it");
+    settle(rows.Guide,GUIDE.length>0,GUIDE.length+" channels on the wire — proving each one plays here at the gate, listings loading too");
     if(typeof startGuideTest==="function")startGuideTest();
+    if(typeof loadEPG==="function")loadEPG();
     bootResults.guide=GUIDE.length; fin();
   }).catch(function(){ settle(rows.Guide,false,"wire unreachable"); fin(); });
   var img=new Image();
@@ -901,9 +902,9 @@ SCREENS.chat={title:"Chat",html:function(){
 /* The guide proves each channel itself: a channel is only listed once it has
    actually played in a test player on this page. Dead channels never get a
    Watch button — that's what "plays flawlessly" takes. */
-var GTEST={started:false,done:false,checked:0,ok:[]};
+var GTEST={started:false,done:false,checked:0,total:0,ok:[]};
 var EPGLK=null, EPGMEMO={};
-function testChannel(c,cb){
+function testChannel(c,cb,ms){
   var v=document.createElement("video"); v.muted=true; v.playsInline=true; v.style.cssText="position:absolute;width:2px;height:2px;opacity:0;pointer-events:none"; document.body.appendChild(v);
   var finished=false, hls=null;
   function fin(ok){ if(finished)return; finished=true; clearTimeout(to);
@@ -911,7 +912,7 @@ function testChannel(c,cb){
     try{v.pause(); v.removeAttribute("src"); v.load()}catch(e){}
     if(v.parentNode)v.parentNode.removeChild(v);
     cb(ok) }
-  var to=setTimeout(function(){fin(false)},15000);
+  var to=setTimeout(function(){fin(false)},ms||15000);
   v.addEventListener("canplay",function(){ fin(true) });
   v.addEventListener("error",function(){ fin(false) });
   if(/\.m3u8($|\?)/i.test(c.url)){
@@ -931,7 +932,15 @@ function testChannel(c,cb){
 function gpassSave(c){ try{ if(!c.url)return; var gp=JSON.parse(localStorage.getItem("gpass")||"[]"); if(gp.indexOf(c.url)<0){ gp.push(c.url); if(gp.length>600)gp=gp.slice(-600); localStorage.setItem("gpass",JSON.stringify(gp)) } }catch(e){} }
 function startGuideTest(){
   if(GTEST.started||!GUIDE.length)return; GTEST.started=true;
-  try{ var gp0=JSON.parse(localStorage.getItem("gpass")||"[]"); if(gp0.length)GUIDE.forEach(function(c){ if(c.url&&gp0.indexOf(c.url)>=0)GTEST.ok.push(c) }) }catch(e){}
+  var proven={};
+  try{ var gp0=JSON.parse(localStorage.getItem("gpass")||"[]"); if(gp0.length)GUIDE.forEach(function(c){ if(c.url&&gp0.indexOf(c.url)>=0){ GTEST.ok.push(c); proven[c.url]=1 } }) }catch(e){}
+  /* Gate doctrine (owner, 2026-12-07): channels and meta belong at the load
+     gate. A channel already proven on this device is listed from the gate —
+     only the unproven ones take a test slot, so the proof finishes behind
+     the gate instead of running in front of him on the guide screen. */
+  var todo=GUIDE.filter(function(c){ return !(c.url&&proven[c.url]) });
+  GTEST.total=todo.length;
+  if(!todo.length)GTEST.done=true;
   var i=0, active=0, failed=[];
   /* Second-chance pass (owner fix, 2026-12-06): a slow-but-good channel
      used to fail the single short try and vanish from the guide. Every
@@ -942,13 +951,13 @@ function startGuideTest(){
     var j=0, act=0, list=failed.slice();
     (function nx(){
       while(act<2&&j<list.length){
-        (function(c){ act++; testChannel(c,function(ok){ act--; if(ok){ GTEST.ok.push(c); gpassSave(c) }; if(j>=list.length&&act===0)GTEST.done=true; nx() }) })(list[j++]);
+        (function(c){ act++; testChannel(c,function(ok){ act--; if(ok){ GTEST.ok.push(c); gpassSave(c) }; if(j>=list.length&&act===0)GTEST.done=true; nx() },15000) })(list[j++]);
       }
     })();
   }
   function next(){
-    while(active<6&&i<GUIDE.length){
-      (function(c){ active++; testChannel(c,function(ok){ active--; GTEST.checked++; if(ok){ GTEST.ok.push(c); gpassSave(c) } else failed.push(c); if(GTEST.checked>=GUIDE.length)retest(); next() }) })(GUIDE[i++]);
+    while(active<10&&i<todo.length){
+      (function(c){ active++; testChannel(c,function(ok){ active--; GTEST.checked++; if(ok){ GTEST.ok.push(c); gpassSave(c) } else failed.push(c); if(GTEST.checked>=todo.length)retest(); next() },9000) })(todo[i++]);
     }
   }
   next();
@@ -1029,7 +1038,7 @@ SCREENS.guide={title:"Live Guide",html:function(){
       if(term && c.name.toLowerCase().indexOf(term)<0) return false;
       return true;
     });
-    $("#gcount").textContent=GTEST.done?(pool.length+" channels — every one proven to play"):(GTEST.ok.length+" play so far · testing "+GTEST.checked+" of "+GUIDE.length+"…");
+    $("#gcount").textContent=GTEST.done?(pool.length+" channels — every one proven to play"):(GTEST.ok.length+" play so far · testing "+GTEST.checked+" of "+(GTEST.total||GUIDE.length)+"…");
     var now=Date.now(), winStart=Math.floor(now/1800000)*1800000, winLen=3*3600000, winEnd=winStart+winLen, nowPct=((now-winStart)/winLen*100).toFixed(2);
     var ruler='<div class="gruler">'+[0,1,2,3].map(function(k){ return '<span style="left:'+(k*100/3)+'%">'+fmtT(winStart+k*3600000)+'</span>' }).join("")+'</div>';
     list.innerHTML=ruler+rows.slice(0,80).map(function(c,i){
@@ -4897,6 +4906,7 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     ["Ideas Bank","Tell Clanker the ideas you haven't used. He keeps them — and some mornings, the briefing brings one back with a plan.","NEW","ok"],
     ["Ask Clanker Anything — in Learn","No question off the table. He shows the claim, the evidence and the other side, from the sources — and the conversation flows from there.","NEW","ok"],
     ["Creators","New videos and episodes from the people you follow — Joe Rogan, The Why Files, Ninjas Are Butterflies (the videos and the podcast), Thunder Justice Keck and The Fckin News — played right here in Clanker, plus add-your-own.","NEW","ok"],
+    ["Channels and listings at the gate","The guide's channel proof and the programme listings now run at the load gate — channels already proven on your device list instantly, only new ones take a test slot, and the guide opens settled instead of testing in front of you.","FIXED","ok"],
     ["And a dozen smaller repairs","The bill board's dates read right, the Bank rate reads from a wire that answers, Radio's Stop stops everything, Shopping search filters, Sports channels don't repeat, standings show the whole table, book reading hunts a fuller edition when a copy is a stub, and the map finds attractions through a second door when the first is slow.","FIXED","ok"]
   ])+'</div>';
   h+='<div class="panel"><h3>Overnight — the three passes</h3>'+rows([
