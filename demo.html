@@ -318,7 +318,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261207-0820";
+var CK_BUILD="v20261207-0825";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -523,14 +523,16 @@ function prefetchWires(){
      while he watches spinners. The boot pulls the news bundle, the
      weather and the sports slates; screens render from WIRES. */
   WIRES.news={};
+  function keep(k,x){ if(x&&x.length)WIRES.news[k]=x }
   var jobs=[
-    gnews("site:stthomastimesjournal.com").then(function(x){ WIRES.news.p1=x }),
-    gnews("site:lfpress.com").then(function(x){ WIRES.news.p2=x }),
-    gnews("site:torontosun.com").then(function(x){ WIRES.news.p3=x }),
-    gnews('"St. Thomas Police"').then(function(x){ WIRES.news.stps=x }),
-    Promise.allSettled([gnews('site:ctvnews.ca "St. Thomas"'),gnews('site:cbc.ca "St. Thomas"')]).then(function(rs){ var all=[]; rs.forEach(function(r){ if(r.status==="fulfilled")all=all.concat(r.value) }); WIRES.news.tv=all }),
-    gnews('"St. Thomas" Ontario').then(function(x){ WIRES.news.home=x }),
-    pxRace("https://www.cbc.ca/cmlink/rss-topstories").then(function(t){ WIRES.news.cbc=rssParse(t) }),
+    fetchT("news.json",9000).then(function(t){ var j=JSON.parse(t); ["p1","p2","p3","stps","tv","home","cbc"].forEach(function(k){ keep(k,j[k]) }) }).catch(function(){}),
+    gnews("site:stthomastimesjournal.com").then(function(x){ keep("p1",x) }),
+    gnews("site:lfpress.com").then(function(x){ keep("p2",x) }),
+    gnews("site:torontosun.com").then(function(x){ keep("p3",x) }),
+    gnews('"St. Thomas Police"').then(function(x){ keep("stps",x) }),
+    Promise.allSettled([gnews('site:ctvnews.ca "St. Thomas"'),gnews('site:cbc.ca "St. Thomas"')]).then(function(rs){ var all=[]; rs.forEach(function(r){ if(r.status==="fulfilled")all=all.concat(r.value) }); keep("tv",all) }),
+    gnews('"St. Thomas" Ontario').then(function(x){ keep("home",x) }),
+    pxRace("https://rss.cbc.ca/lineup/topstories.xml").then(function(t){ keep("cbc",rssParse(t)) }),
     fetchT("https://api.open-meteo.com/v1/forecast?latitude=42.78&longitude=-81.18&current=temperature_2m&timezone=America%2FToronto").then(function(t){ WIRES.wx=JSON.parse(t) }),
     fetchT("https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/news?limit=8").then(function(t){ WIRES.nhl=JSON.parse(t) }),
     fetchT("https://getcomics.org/wp-json/wp/v2/posts?per_page=12&_embed=1",15000).then(function(t){ WIRES.grabGC=t }),
@@ -1897,7 +1899,7 @@ SCREENS.news={title:"News",html:function(){
     var arts=d.articles||[];
     $("#nhl").innerHTML=arts.map(function(a){ var link=(a.links&&a.links.web)?a.links.web.href:"#"; return '<div class="listrow"><div class="grow"><b>'+esc(a.headline)+'</b><small>'+esc((a.description||"").slice(0,140))+'</small></div><button class="btn small" onclick="_nRead(\''+esc(link)+'\',\''+esc(a.headline).replace(/'/g,"\\'")+'\')">Read</button></div>' }).join("")||'<p class="small">No headlines right now.</p>';
   }).catch(function(){ $("#nhl").innerHTML='<p class="small">The sports wire didn\'t answer.</p>' });
-  (WIRES.news&&WIRES.news.cbc?Promise.resolve(WIRES.news.cbc):px("https://www.cbc.ca/cmlink/rss-topstories").then(rssItems)).then(function(items){
+  (WIRES.news&&WIRES.news.cbc&&WIRES.news.cbc.length?Promise.resolve(WIRES.news.cbc):px("https://rss.cbc.ca/lineup/topstories.xml").then(rssItems)).then(function(items){
     $("#ntop").innerHTML=items.length?items.map(function(o){ return '<div class="listrow"><div class="grow"><b>'+esc(o.t)+'</b><small>CBC — top stories</small></div><button class="btn small" onclick="_nRead(\''+esc(o.l)+'\',\''+esc(o.t).replace(/'/g,"\\'")+'\')">Read</button></div>' }).join(""):'<p class="small">The news wire answered empty.</p>';
   }).catch(function(){ $("#ntop").innerHTML='<p class="small">The top-stories wire didn\'t answer — the local papers above are live.</p>' });
 }};
