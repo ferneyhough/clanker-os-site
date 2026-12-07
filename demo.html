@@ -655,6 +655,11 @@ function show(id){
     c.insertBefore(bk,c.firstChild);
   }
   if(id!=="launchpad"){
+    c.querySelectorAll('[data-go="launchpad"]').forEach(function(b){
+      if(!/back to launchpad/i.test(b.textContent||""))return;
+      var p=b.parentElement;
+      if(p&&p.tagName==="P"&&p.children.length===1)p.remove(); else b.remove();
+    });
     var bb=document.createElement("div");
     bb.innerHTML='<p style="margin-top:14px"><button class="btn" data-go="launchpad">\u2190 Back to Launchpad</button></p>';
     c.appendChild(bb);
@@ -5114,6 +5119,8 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     ["Books, comics and manga — in sections","The Librarian opens with three English shelves now \u2014 Books, Comics and Manga, the most-read copies with their covers \u2014 and a search pulls the Archive's own shelves too, not just Open Library, so a search for comics finds the real stacks.","NEW","ok"],
     ["Real line art, at last","The painters paint in colour and ignore the words \u2018line art\u2019 \u2014 proven the hard way this morning. A coloring page is now painted, then turned into real line art on the spot: black lines on white, ready to print and colour.","FIXED","ok"],
     ["Three dead buttons, fixed","The bottom \u2190 Back to Launchpad bar now ends EVERY screen (Music was skipping it), and a News Read button can no longer be killed by an apostrophe in its own headline \u2014 Monday's hockey headline was one of the casualties.","FIXED","ok"],
+    ["One back button, top and bottom","Every screen now carries exactly one \u2190 Launchpad at the top and one \u2190 Back to Launchpad at the bottom \u2014 screens that had their own hard-coded copy get it stripped, so the pair never doubles up.","FIXED","ok"],
+    ["Proper store logos","The Shopping shelf shows each store's real logo now, on a clean tile \u2014 Amazon, Walmart, Best Buy, Canadian Tire and the rest, no more bare colour bars.","FIXED","ok"],
     ["The Librarian, rebuilt","Books in sections now — Popular, the Classics, Comics, Graphic Novels with a shelf of their own, and Manga in English. Every book can be downloaded as a real file, and Read it to me reads it aloud, turning the pages as it goes. And Grab lives in the Librarian now — the whole desk, folded in.","NEW","ok"],
     ["Weather has its own home","Weather moved out of Canada into its own launcher tile — St. Thomas now, the hours and the week. Canada is a search now: ask, and the answers open right here.","FIXED","ok"],
     ["Your liked songs, in a player","Music opens with your YouTube Music Liked playlist \u2014 766 songs \u2014 in a player right on the screen. On your own browser, signed in as you, it just plays.","NEW","ok"],
@@ -5452,7 +5459,9 @@ SCREENS.shopping={title:"Shopping",html:function(){
   h+='<div class="panel"><div class="row"><input type="text" id="shopq" placeholder="Search the stores…" style="flex:1;min-width:200px"><span class="tag" id="shopn"></span></div></div>';
   groups.forEach(function(g){
     h+='<div class="panel"><h3>'+g[0]+'</h3><div class="grid g3">'+g[1].map(function(s){
-      return '<div class="tile shop-tile" data-name="'+esc((s[0]+" "+s[3]).toLowerCase())+'" style="cursor:default"><span style="width:12px;height:38px;border-radius:6px;background:'+s[2]+';flex:0 0 auto"></span><span class="grow"><b>'+esc(s[0])+'</b><small>'+esc(s[3])+'</small></span><a class="btn small" href="'+s[1]+'"'+(s[4]?' data-ext':'')+'>Open</a></div>' }).join("")+'</div></div>';
+      var dom=""; try{ dom=new URL(s[1]).hostname }catch(e){}
+      var logo=dom?'<img src="https://www.google.com/s2/favicons?domain='+dom+'&sz=128" alt="" loading="lazy" style="width:38px;height:38px;border-radius:9px;background:#fff;object-fit:contain;padding:3px;flex:0 0 auto" onerror="this.style.display=\'none\'">':'';
+      return '<div class="tile shop-tile" data-name="'+esc((s[0]+" "+s[3]).toLowerCase())+'" style="cursor:default"><span style="width:12px;height:38px;border-radius:6px;background:'+s[2]+';flex:0 0 auto"></span>'+logo+'<span class="grow"><b>'+esc(s[0])+'</b><small>'+esc(s[3])+'</small></span><a class="btn small" href="'+s[1]+'"'+(s[4]?' data-ext':'')+'>Open</a></div>' }).join("")+'</div></div>';
   });
   var items=store("shop")||[];
   h+='<div class="panel"><h3>Watch list</h3><div class="row"><input type="text" id="w_item" placeholder="What are you watching for?" style="flex:1;min-width:160px"><input type="text" id="w_price" placeholder="Price you’re waiting for" style="width:170px"><button class="btn primary" id="w_add">Add</button></div><div id="wlist" style="margin-top:10px">';
