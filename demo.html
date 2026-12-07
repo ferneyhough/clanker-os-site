@@ -2487,6 +2487,29 @@ SCREENS.genpics={title:"Pictures",html:function(){
   function setCraft(url,label,pr){ CRAFTSRC=url; CRAFTPR=pr||null; csrc.textContent="using: "+label; csrc.className="tag ok" }
   if(LASTPIC) setCraft(LASTPIC,"the last picture painted");
   function lockLeft(){ var last=store("piclast")||0; return Math.max(0,45-Math.floor((Date.now()-last)/1000)) }
+  function firstPaint(p,say){
+    if(lockLeft()<=0){ store("piclast",Date.now()); return enginePollinations(p) }
+    return new Promise(function(res,rej){
+      (function tick(){
+        var l=lockLeft();
+        if(l<=0){ store("piclast",Date.now()); enginePollinations(p).then(res,rej); return }
+        say("the painter needs a short breather — "+l+"s, then it paints on its own");
+        setTimeout(tick,1000);
+      })();
+    });
+  }
+  function printImg(src){
+    var f=document.createElement("iframe");
+    f.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+    f.src=src;
+    f.onload=function(){ try{ f.contentWindow.focus(); f.contentWindow.print() }catch(e){} setTimeout(function(){ try{f.remove()}catch(e){} },60000) };
+    document.body.appendChild(f);
+  }
+  document.addEventListener("click",function(e){
+    var b=e.target&&e.target.closest?e.target.closest("[data-printpic]"):null; if(!b)return;
+    var host=b; while(host&&!host.querySelector("img"))host=host.parentElement;
+    var img=host?host.querySelector("img"):null; if(img)printImg(img.src);
+  });
   /* Three painters deep, so a resting painter is never a dead end:
      1) the fast free painter, 2) the backup painter (a community queue — slower),
      3) the free picture library (a real found picture, labelled as found). */
@@ -2524,16 +2547,17 @@ SCREENS.genpics={title:"Pictures",html:function(){
       return rs[0].url;
     });
   }
-  function deliverPic(url,label,base,style){
-    LASTPIC=url; setCraft(url,"the picture you just painted",base);
-    st.textContent="painted ✓ — "+label; st.className="tag ok";
-    out.innerHTML='<img src="'+url+'" style="width:100%;border-radius:10px;border:1px solid var(--line)" alt="picture"><p class="row" style="margin-top:10px"><a class="btn small" href="'+url+'" download="picture.jpg">Save the picture</a><span class="small">"'+esc(base)+'" — '+esc(label)+'</span></p>';
+  function deliverPic(url,label,base,style,found){
+    LASTPIC=url; setCraft(url,found?"a picture found in the free library":"the picture you just painted",base);
+    if(found){ st.textContent="the painters are busy — a real picture from the free library instead"; st.className="tag warn" }
+    else { st.textContent="painted ✓ — "+label; st.className="tag ok" }
+    out.innerHTML='<img src="'+url+'" style="width:100%;border-radius:10px;border:1px solid var(--line)" alt="picture"><p class="row" style="margin-top:10px"><a class="btn small" href="'+url+'" download="picture.jpg">Save the picture</a><span class="small">"'+esc(base)+'" — '+(found?'a real picture found in the free picture library — not a painting':esc(label))+'</span></p>';
     logAct("Picture ("+label+"): "+base.slice(0,40));
     if(style==="COLORING"){
       /* The paint itself was the regeneration — fresh line art from the
          words, presented as the coloring page. No filter pass on top. */
       cst.textContent="coloring page made ✓ — painted fresh as line art"; cst.className="tag ok";
-      cout.innerHTML='<img src="'+url+'" style="width:100%;border-radius:10px;border:1px solid var(--line);background:#fff" alt="coloring page"><p class="row" style="margin-top:10px"><a class="btn small primary" href="'+url+'" download="coloring-page.png">Save it — print it and color away</a><span class="small">Painted fresh as a coloring page from your words — not a filter over a painting.</span></p>';
+      cout.innerHTML='<img src="'+url+'" style="width:100%;border-radius:10px;border:1px solid var(--line);background:#fff" alt="coloring page"><p class="row" style="margin-top:10px"><a class="btn small primary" href="'+url+'" download="coloring-page.png">Save it — print it and color away</a><button class="btn small" data-printpic="1">🖨 Print it</button><span class="small">Painted fresh as a coloring page from your words — not a filter over a painting.</span></p>';
     }
   }
   btn.addEventListener("click",function(){
@@ -2544,16 +2568,14 @@ SCREENS.genpics={title:"Pictures",html:function(){
     else if(style) p=base+", "+style.toLowerCase();
     st.textContent="painting…"; st.className="tag warn";
     out.innerHTML='<p class="small">Painting "'+esc(base)+'"…</p>';
-    var first;
-    if(lockLeft()>0){ first=Promise.reject(new Error("resting")) }
-    else { store("piclast",Date.now()); first=enginePollinations(p) }
+    var first=firstPaint(p,function(m){ st.textContent=m; st.className="tag warn" });
     first.then(function(u){ deliverPic(u,"the free painter",base,style) }).catch(function(){
       st.textContent="the free painter is resting — the backup painter takes it…"; st.className="tag warn";
       engineHorde(p).then(function(u){ deliverPic(u,"the backup painter",base,style) }).catch(function(){
         st.textContent="both painters are busy — finding a real picture instead…"; st.className="tag warn";
-        engineOpenverse(base).then(function(u){ deliverPic(u,"found in the free picture library",base,style) }).catch(function(){
+        (style==="COLORING"?Promise.reject(new Error("no library photos for line art")):engineOpenverse(base)).then(function(u){ deliverPic(u,"found in the free picture library",base,style,true) }).catch(function(){
           st.textContent="no painter answered"; st.className="tag bad";
-          out.innerHTML='<p class="bad">Every free painter is resting right now, and the library found no match either. Give it a minute and paint again — the button never locks you out.</p>';
+          out.innerHTML='<p class="bad">Every free painter is resting right now. Give it a minute and paint again — the button never locks you out.</p>';
         });
       });
     });
@@ -2568,11 +2590,11 @@ SCREENS.genpics={title:"Pictures",html:function(){
       var p0=base0+", coloring book page, clean black line art, bold outlines, pure white background, no shading, no color, no grey";
       cst.textContent="painting your coloring page…"; cst.className="tag warn";
       cout.innerHTML='<p class="small">Painting \u201c'+esc(base0)+'\u201d as a coloring page — one click, that\u2019s all it takes…</p>';
-      var f0=(lockLeft()>0)?Promise.reject(new Error("resting")):enginePollinations(p0);
+      var f0=firstPaint(p0,function(m){ cst.textContent=m; cst.className="tag warn" });
       f0.catch(function(){ return engineHorde(p0) }).then(function(url){
         LASTPIC=url; setCraft(url,"the picture you just painted",base0);
         cst.textContent="coloring page made ✓"; cst.className="tag ok";
-        cout.innerHTML='<img src="'+url+'" style="width:100%;border-radius:10px;border:1px solid var(--line);background:#fff" alt="coloring page"><p class="row" style="margin-top:10px"><a class="btn small primary" href="'+url+'" download="coloring-page.png">Save it — print it and color away</a><span class="small">Painted fresh as a coloring page — clean outlines, white spaces, ready to colour.</span></p>';
+        cout.innerHTML='<img src="'+url+'" style="width:100%;border-radius:10px;border:1px solid var(--line);background:#fff" alt="coloring page"><p class="row" style="margin-top:10px"><a class="btn small primary" href="'+url+'" download="coloring-page.png">Save it — print it and color away</a><button class="btn small" data-printpic="1">🖨 Print it</button><span class="small">Painted fresh as a coloring page — clean outlines, white spaces, ready to colour.</span></p>';
         logAct("Coloring page (click-and-go): "+base0.slice(0,40));
       }).catch(function(){
         cst.textContent="the painters are resting — press it again in a bit"; cst.className="tag bad";
@@ -2584,10 +2606,10 @@ SCREENS.genpics={title:"Pictures",html:function(){
       var p=CRAFTPR+", coloring book page, clean black line art, bold outlines, pure white background, no shading, no color, no grey";
       cst.textContent="repainting it as a coloring page — fresh line art, not a filter…"; cst.className="tag warn";
       cout.innerHTML='<p class="small">Repainting \u201c'+esc(CRAFTPR)+'\u201d as a coloring page…</p>';
-      var first=(lockLeft()>0)?Promise.reject(new Error("resting")):enginePollinations(p);
+      var first=firstPaint(p,function(m){ cst.textContent=m; cst.className="tag warn" });
       first.catch(function(){ return engineHorde(p) }).then(function(url){
         cst.textContent="coloring page made ✓ — regenerated as line art"; cst.className="tag ok";
-        cout.innerHTML='<img src="'+url+'" style="width:100%;border-radius:10px;border:1px solid var(--line);background:#fff" alt="coloring page"><p class="row" style="margin-top:10px"><a class="btn small primary" href="'+url+'" download="coloring-page.png">Save it — print it and color away</a><span class="small">This is a fresh painting of your words as a coloring page — clean outlines and white spaces, made to be colored. The painting itself is still up top.</span></p>';
+        cout.innerHTML='<img src="'+url+'" style="width:100%;border-radius:10px;border:1px solid var(--line);background:#fff" alt="coloring page"><p class="row" style="margin-top:10px"><a class="btn small primary" href="'+url+'" download="coloring-page.png">Save it — print it and color away</a><button class="btn small" data-printpic="1">🖨 Print it</button><span class="small">This is a fresh painting of your words as a coloring page — clean outlines and white spaces, made to be colored. The painting itself is still up top.</span></p>';
         logAct("Coloring page regenerated from: "+CRAFTPR.slice(0,40));
       }).catch(function(){
         cst.textContent="both painters are resting — try again in a bit"; cst.className="tag bad";
@@ -2598,7 +2620,7 @@ SCREENS.genpics={title:"Pictures",html:function(){
     cst.textContent="drawing the lines off your photo…"; cst.className="tag warn";
     makeColoring(CRAFTSRC).then(function(url){
       cst.textContent="coloring page made ✓"; cst.className="tag ok";
-      cout.innerHTML='<img src="'+url+'" style="width:100%;border-radius:10px;border:1px solid var(--line);background:#fff" alt="coloring page"><p class="row" style="margin-top:10px"><a class="btn small primary" href="'+url+'" download="coloring-page.png">Save it — print it and color away</a></p>';
+      cout.innerHTML='<img src="'+url+'" style="width:100%;border-radius:10px;border:1px solid var(--line);background:#fff" alt="coloring page"><p class="row" style="margin-top:10px"><a class="btn small primary" href="'+url+'" download="coloring-page.png">Save it — print it and color away</a><button class="btn small" data-printpic="1">🖨 Print it</button></p>';
       logAct("Coloring page made from a photo");
     }).catch(function(){ cst.textContent="that picture wouldn\u2019t convert"; cst.className="tag bad" });
   });
@@ -4991,6 +5013,8 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     ["The bands, on the screen","Radio's plane map and the scanner feeds are on the Radio screen itself now \u2014 live map, live feeds, no trip to another site. The ship map and the tower voices still open on their own sites; those two won't sit inside another page.","NEW","ok"],
     ["Family Tree searches stay inside","The archive branches used to open a new tab. Now Search & display runs the archive's own search \u2014 with the name already in it \u2014 inside Clanker's viewer, and the results show here.","FIXED","ok"],
     ["A back button at the bottom too","Every screen ends with a \u2190 Back to Launchpad button, on top of the one at the top \u2014 and the Launchpad still remembers your scroll spot.","NEW","ok"],
+    ["A found photo is not a painting","Ask Pictures for a coloring page while the painters were busy and it served a photograph of somebody's drawing, stamped \u201cpainted.\u201d Fixed: a found picture is labelled found, never painted \u2014 and coloring pages come only from the painters; if they're resting, it says so instead of faking one.","FIXED","ok"],
+    ["Pictures, made Mom-simple","One click is the whole job now: if the painter is on its short breather, the click counts it down and paints on its own the moment it's ready \u2014 no dead button, no try-again dance. And a finished coloring page has a Print button that prints the page itself.","FIXED","ok"],
     ["And a dozen smaller repairs","The bill board's dates read right, the Bank rate reads from a wire that answers, Radio's Stop stops everything, Shopping search filters, Sports channels don't repeat, standings show the whole table, book reading hunts a fuller edition when a copy is a stub, and the map finds attractions through a second door when the first is slow.","FIXED","ok"]
   ])+'</div>';
   h+='<div class="panel"><h3>Overnight — the three passes</h3>'+rows([
