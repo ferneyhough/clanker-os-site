@@ -194,6 +194,20 @@ input[type=text],input[type=search],select,textarea{transition:border-color .15s
 input[type=text]:focus,input[type=search]:focus,select:focus,textarea:focus{border-color:#38bdf8}
 @media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important} }
 </style>
+<style>
+/* Polish pass (owner, 2026-12-07): depth, glow, calmer headings */
+.panel{box-shadow:0 8px 28px rgba(0,0,0,.38)}
+.panel h3{border-left:3px solid #6fd3ff;padding-left:9px}
+.btn.primary{background:linear-gradient(180deg,#1b6ea8,#0f4c78);border-color:#6fd3ff}
+.tile{transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease}
+.tile:hover{box-shadow:0 4px 18px rgba(111,211,255,.28)}
+.listrow{transition:background .12s ease}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#17547a;border-radius:6px}
+::-webkit-scrollbar-track{background:transparent}
+.publogo{width:22px;height:22px;object-fit:contain;vertical-align:-5px;margin-right:7px;border-radius:4px;background:#fff;padding:1px}
+.crlogo{width:34px;height:34px;border-radius:50%;object-fit:cover;vertical-align:-10px;margin-right:8px}
+</style>
 </head>
 <body>
 <video id="bgvid" src="asset-bac05d0a8c.mp4" autoplay muted loop playsinline></video>
@@ -2056,6 +2070,26 @@ SCREENS.creators={title:"Creators",html:function(){
   h+='<div class="panel"><h3>\u2795 Add your own</h3><p class="small">Paste a YouTube channel ID (it starts with UC \u2014 it\u2019s in the channel\u2019s own links) and Clanker adds it to your feed on this device.</p><div class="row"><input type="text" id="crownname" placeholder="Name \u2014 e.g. My favourite channel" style="flex:1;min-width:160px"><input type="text" id="crownid" placeholder="Channel ID \u2014 UC\u2026" style="flex:1;min-width:160px"><button class="btn primary" id="crownadd">Add</button></div><div id="crownhere"></div></div>';
   return h;
 },init:function(){
+  /* Dropdown creators (owner, 2026-12-07): every creator is a labelled
+     header with their real logo — tap to open, all their stuff inside. */
+  var CRLOGO={"cr-rogan":"https://graph.facebook.com/joerogan/picture?type=large","cr-whyfiles":"https://yt3.googleusercontent.com/DUUYgkoiYIqiSeCBct3K_RtDbq_veVmcja2Ve0mOF12ozGtEgqF5sP0ITq5UMcbaW-9W4MLcDg=s900-c-k-c0x00ffffff-no-rj","cr-ninjas":"https://yt3.googleusercontent.com/cwvuCjyelwCUNHzarMCQcHNlya0_YtlFyF1_fYXVCR5g0PFyjlZ8ftSEvAze8U-jd8IFZjHsEw=s900-c-k-c0x00ffffff-no-rj","cr-jubal":"https://yt3.googleusercontent.com/JJdYMyCWZC3b_-VeYIL9mLrO1Zj-xDTd60A66IwV9z8ivzcxBJfSHn8mMYEMcAVf_mF9EIBnGg=s900-c-k-c0x00ffffff-no-rj","cr-davechuck":"https://yt3.googleusercontent.com/A-SX_Qof6mxN2xTiG7-_E3d9akW26wf4ifrTjY6QJCVI1FMj0mIK20GxvBOFG_mEFKpJNvXk=s900-c-k-c0x00ffffff-no-rj","cr-mrballen":"https://yt3.googleusercontent.com/adi4O2MBiBmocoagCIGCfU7Na0H5g1eIO_KyHRPPglGYSX-AvhJLe8U4wWjm2nGVlf9g0Qf1=s900-c-k-c0x00ffffff-no-rj","cr-startalk":"https://yt3.googleusercontent.com/sNq0LBC4OUPILg92nylUf13m1gIBXVr7gztHxeGvWppXxh58R452G07Tfe6Aq02y-_2-hiz3aw=s900-c-k-c0x00ffffff-no-rj","cr-shawnryan":"https://yt3.googleusercontent.com/Q4QU_fme2fF3UHscjdJcS7_GvyRHN7JFeZqt70KfbwCH3vYTBcQGnicQmWryd6zztyzSq9T37w=s900-c-k-c0x00ffffff-no-rj","cr-savagefb":"https://graph.facebook.com/SavageReacts/picture?type=large","cr-nitrofb":"https://graph.facebook.com/NitroCircus/picture?type=large","cr-randallfb":"https://graph.facebook.com/TheRandallCarlson/picture?type=large","cr-asmonfb":"https://graph.facebook.com/Asmongold/picture?type=large","cr-jonfb":"https://graph.facebook.com/JonBreaksBadNews/picture?type=large","cr-thunderfb":"https://graph.facebook.com/ThunderJusticeKeck/picture?type=large"};
+  $$("#content .panel").forEach(function(p){
+    if(p.id==="crstage")return;
+    var inner=p.querySelector("[id^='cr-']"); if(!inner)return;
+    var h3=p.querySelector("h3"); if(!h3)return;
+    var body=document.createElement("div"); body.style.display="none";
+    Array.prototype.slice.call(p.children).forEach(function(el){
+      if(el===h3)return;
+      if(el.tagName==="P"&&el.previousElementSibling===h3)return;
+      body.appendChild(el);
+    });
+    p.appendChild(body);
+    var url=CRLOGO[inner.id];
+    if(url){ var im=document.createElement("img"); im.src=url; im.alt=""; im.className="crlogo"; im.onerror=function(){ im.style.display="none" }; h3.insertBefore(im,h3.firstChild) }
+    var chev=document.createElement("span"); chev.textContent="\u25B8"; chev.style.cssText="float:right;color:#ffd98a";
+    h3.appendChild(chev); h3.style.cursor="pointer"; h3.title="Open to expand";
+    h3.addEventListener("click",function(){ var open=body.style.display!=="none"; body.style.display=open?"none":"block"; chev.textContent=open?"\u25B8":"\u25BE" });
+  });
   var FEEDS={rogan:"UCzQUP1qoWDoEbmsQxvdjxgQ",whyfiles:"UCIFk2uvCNcEmZ77g0ESKLcQ",ninjas:"UCGo0VEAAJW0o0FZdQ-wmTmQ",jubal:"UCIC8BQUpYn0hgLTEiEAlbVQ",davechuck:"UCiUxCGhbDQa6K8-FgLBFYkA",mrballen:"UCHpGOTBGfltnrLqxfJn6zog",startalk:"UCqoAEDirJPjEUFcF2FklnBA",shawnryan:"UCkoujZQZatbqy4KGcgjpVxQ"};
   function when(d){ try{ return new Date(d).toLocaleDateString("en-CA",{month:"short",day:"numeric",year:"numeric"}) }catch(e){ return "" } }
   function play(id,title){
@@ -5532,6 +5566,26 @@ SCREENS.librarian={title:"Librarian",html:function(){
   fillSection("#lbsec-boom","(title:(BRZRKR) OR publisher:\"BOOM! Studios\" OR title:(\"Something is Killing the Children\" OR \"Once & Future\" OR Lumberjanes OR \"Mighty Morphin\" OR \"Over the Garden Wall\")) AND collection:comics AND mediatype:texts AND language:(eng OR English) AND NOT subject:Manga",/^NOVEL:|^MANGA:|marvel super heroes|game adventure/i);
   fillSection("#lbsec-cap","(title:(Conan OR Predator OR Aliens OR \"Aliens vs Predator\" OR \"Alien vs Predator\" OR \"Alien Resurrection\")) AND collection:comics AND mediatype:texts AND language:(eng OR English) AND NOT subject:Manga",/^NOVEL:|^MANGA:|alien races|roswell|ufo/i);
   fillSection("#lbsec-manga","(title:(Naruto OR Bleach OR Berserk OR Pokemon OR \"Dragon Ball\" OR \"One Piece\" OR \"My Hero Academia\")) AND mediatype:texts AND language:(eng OR English)",/ROM|\(U\)|\(USA\)|walkthrough|emulator/i);
+  /* Dropdown book sections (owner, 2026-12-07): same treatment as Creators —
+     each shelf is a labelled header (publisher logo where there is one),
+     tap to open. The first shelf starts open so the page isn't bare. */
+  var PUBLOGO={"lbsec-marvel":"https://www.google.com/s2/favicons?domain=marvel.com&sz=128","lbsec-dc":"https://www.google.com/s2/favicons?domain=dc.com&sz=128","lbsec-image":"https://www.google.com/s2/favicons?domain=imagecomics.com&sz=128","lbsec-dyn":"https://www.google.com/s2/favicons?domain=dynamite.com&sz=128","lbsec-idw":"https://www.google.com/s2/favicons?domain=idwpublishing.com&sz=128","lbsec-boom":"https://www.google.com/s2/favicons?domain=boom-studios.com&sz=128"};
+  var lbFirst=true;
+  $$("#content h4").forEach(function(h4){
+    var sib=h4.nextElementSibling, sec=null, group=[];
+    while(sib){ group.push(sib); if(sib.id&&sib.id.indexOf("lbsec-")===0){ sec=sib; break } if(sib.tagName==="H4")break; sib=sib.nextElementSibling }
+    if(!sec)return;
+    var body=document.createElement("div");
+    group.forEach(function(el){ body.appendChild(el) });
+    h4.parentNode.insertBefore(body,h4.nextSibling);
+    var url=PUBLOGO[sec.id];
+    if(url){ var im=document.createElement("img"); im.src=url; im.alt=""; im.className="publogo"; im.onerror=function(){ im.style.display="none" }; h4.insertBefore(im,h4.firstChild) }
+    var chev=document.createElement("span"); chev.style.cssText="float:right;color:#ffd98a";
+    h4.appendChild(chev); h4.style.cursor="pointer"; h4.title="Open to expand";
+    var startOpen=lbFirst; lbFirst=false;
+    body.style.display=startOpen?"block":"none"; chev.textContent=startOpen?"\u25BE":"\u25B8";
+    h4.addEventListener("click",function(){ var open=body.style.display!=="none"; body.style.display=open?"none":"block"; chev.textContent=open?"\u25B8":"\u25BE" });
+  });
   $$("[data-auth]").forEach(function(b){ b.addEventListener("click",function(){ var q=b.getAttribute("data-auth"); $("#lbq").value=q; search(q,1); $("#lbres").scrollIntoView({behavior:"smooth",block:"start"}) }) });
   $("#lbgo").addEventListener("click",function(){ var q=$("#lbq").value.trim(); if(q)search(q) });
   $("#lbq").addEventListener("keydown",function(e){ if(e.key==="Enter"){ var q=$("#lbq").value.trim(); if(q)search(q) } });
@@ -5879,6 +5933,7 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     ["Real line art, at last","The painters paint in colour and ignore the words \u2018line art\u2019 \u2014 proven the hard way this morning. A coloring page is now painted, then turned into real line art on the spot: black lines on white, ready to print and colour.","FIXED","ok"],
     ["Three dead buttons, fixed","The bottom \u2190 Back to Launchpad bar now ends EVERY screen (Music was skipping it), and a News Read button can no longer be killed by an apostrophe in its own headline \u2014 Monday's hockey headline was one of the casualties.","FIXED","ok"],
     ["Guide: English only, no world soccer, more shelves","Non-English channels are out of the Guide (French included), soccer is out unless a North American team is in it, and the Guide gains two shelves: 🎵 Music and 🗣 Talk Shows. Game Shows got deeper too — Game Show Network, The Price Is Right and more, every one gate-proven before it lists.","NEW","ok"],
+    ["Creators & Librarian, decluttered","Every creator and every book section is a labelled dropdown now \u2014 real logos on the headers (channel pictures for creators, publisher logos on the book shelves), tap a name to open it, everything loads inside. Panels got depth and headings a cleaner edge throughout.","NEW","ok"],
     ["Guide: News shelf, faster favourites, clean chips","Straight-news channels (CP24, CTV News, CBC News, CNN and the rest) get their own NEWS shelf in the Live Guide now. Game-show and talk channels test FIRST at the gate instead of queuing behind 800 others, a channel that had one bad night is no longer banned forever (dead marks expire in a day), the 1010 pattern is off the chips, Graham Norton files under Talk Shows, and your PVR teams wear their own colours and logos.","FIX","ok"],
     ["Job Audio lives in SYSTEM now","As ordered: the Job Audio tile moved out of CREATE and into the SYSTEM group, next to Operating Systems.","FIX","ok"],
     ["Your Home, your picks","Learn moved out of Home (it still lives in LIFE), and the Launchpad is personal now: drag any tile up into HOME and it stays pinned there for you \u2014 saved on this device, with a \u2715 to take it off.","NEW","ok"],
