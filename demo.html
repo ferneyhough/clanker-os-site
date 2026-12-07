@@ -281,6 +281,9 @@ input[type=text]:focus,input[type=search]:focus,select:focus,textarea:focus{bord
 var $=function(s,r){return (r||document).querySelector(s)};
 var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
 function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function rows(list){
+return list.map(function(r){ return '<div class="listrow"><div class="grow"><b>'+r[0]+'</b><small>'+r[1]+'</small></div>'+(r[2]?'<span class="tag '+(r[3]||'')+'">'+r[2]+'</span>':"")+'</div>' }).join("");
+}
 function seedOf(str){var h=2166136261;str=String(str||"clanker");for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0)}
 function rng(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem("ck_"+k)||"null");localStorage.setItem("ck_"+k,JSON.stringify(v))}catch(e){return null}}
@@ -288,7 +291,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-2325";
+var CK_BUILD="v20261206-2359";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -471,6 +474,15 @@ function pxRace(url){
   var ps=["https://api.allorigins.win/raw?url=","https://api.codetabs.com/v1/proxy?quest=","https://corsproxy.io/?url="];
   return Promise.any(ps.map(function(p){ return fetchT(p+encodeURIComponent(url),9000) }));
 }
+function pxRaceD(url){
+  /* Direct first (some wires allow the browser straight in), then the
+     proxy race — for the wires that kept failing through proxies alone. */
+  var ps=["","https://api.allorigins.win/raw?url=","https://api.codetabs.com/v1/proxy?quest=","https://corsproxy.io/?url="];
+  return Promise.any(ps.map(function(p){ return fetchT(p?p+encodeURIComponent(url):url,12000) }));
+}
+function blobUrlOf(url){
+  return fetch(url).then(function(r){ if(!r.ok)throw 0; return r.blob() }).then(function(b){ return URL.createObjectURL(b) }).catch(function(){ return fetch("https://api.allorigins.win/raw?url="+encodeURIComponent(url)).then(function(r){ return r.blob() }).then(function(b){ return URL.createObjectURL(b) }) });
+}
 function rssParse(t){
   var doc=new DOMParser().parseFromString(t,"text/xml"), items=doc.querySelectorAll("item"), out=[];
   for(var i=0;i<items.length&&out.length<8;i++){ var it=items[i], g=function(s){ var n=it.querySelector(s); return n?n.textContent:"" };
@@ -495,7 +507,7 @@ function prefetchWires(){
     fetchT("https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/news?limit=8").then(function(t){ WIRES.nhl=JSON.parse(t) }),
     fetchT("https://getcomics.org/wp-json/wp/v2/posts?per_page=12&_embed=1",15000).then(function(t){ WIRES.grabGC=t }),
     fetchT("https://www.planetebook.com/wp-json/wp/v2/posts?per_page=12&_embed=1",15000).then(function(t){ WIRES.grabPE=t }),
-    fetchT("https://www.cheapshark.com/api/1.0/deals?storeID=1&upperPrice=0&pageSize=9",12000).then(function(t){ WIRES.dealsFree=t })
+    fetchT("https://www.cheapshark.com/api/1.0/deals?upperPrice=0&pageSize=9",12000).then(function(t){ WIRES.dealsFree=t })
   ];
   return Promise.allSettled(jobs).then(function(rs){
     var ok=rs.filter(function(r){ return r.status==="fulfilled" }).length;
@@ -584,6 +596,10 @@ function show(id){
   window.scrollTo(0,0);
   if(sc.init) { try{ sc.init() }catch(e){} }
   faviconize(c);
+  setTimeout(function(){ faviconize($("#content")) },1600);
+  setTimeout(function(){ faviconize($("#content")) },5000);
+  setTimeout(function(){ faviconize($("#content")) },12000);
+  if(!window.__favHook){ window.__favHook=1; document.addEventListener("click",function(){ setTimeout(function(){ var c=$("#content"); if(c)faviconize(c) },900) }) }
 }
 function head(title,sub){ return '<h2 class="ptitle">'+esc(title)+'</h2><p class="psub">'+esc(sub)+'</p>' }
 function pcOnly(title,does,why){
@@ -604,7 +620,7 @@ document.addEventListener("click",function(e){
 /* ================= Launchpad inventory (from his app) ================= */
 var LP_GROUPS=[
  ["HOME",[["Learn","learn","Clank-It \u00b7 study plan \u00b7 quiz"],["Agents","agents","Tools \u00b7 channels \u00b7 tasks \u00b7 memory"],["Research","research","Checked reports & verdicts"],["Get Started","getstarted","First run & system requirements"],["What's New","whatsnew","Recent changes, newest first"],["API Catalogue","apicat","Pre-set free APIs per mode"]]],
- ["CREATE",[["Create","create","AI generators — pics, clips, code & more"],["AI Clips","genclips","Generate clips with AI"],["AI Code","gencode","Generate code with AI"],["Compilations","compile","Clips + music, one video"],["Models","models","View, move & cut 3D"],["Remaster","remaster","Disassemble \u2192 reassemble \u2192 rebrand"],["Music Trainer","musictrainer","Ear training, in steps"],["Job Audio","audio","Mics, speakers & presets"]]],
+ ["CREATE",[["Create","create","AI generators — pics, clips, code & more"],["AI Clips","genclips","Generate clips with AI"],["AI Code","gencode","Generate code with AI"],["Compilations","compile","Clips + music, one video"],["Models","models","View, move & cut 3D"],["Remaster","remaster","Disassemble \u2192 reassemble \u2192 rebrand"],["Sell & Publish","sell","Publish, sell, advertise & distribute what you make"],["Ideas Bank","ideas","Every idea you have had and not used yet — kept safe"],["Music Trainer","musictrainer","Ear training, in steps"],["Job Audio","audio","Mics, speakers & presets"]]],
  ["WATCH",[["VOD","media","Movies & Shows · public domain shelf"],["PVR","pvr","Record what plays · recordings live here"],["Streams","streams","Live services"],["Live Guide","guide","Now, next & later"],["Sports","sports","Desk · live scores · sports channels"],["Music","music","Your generated songs & sources"],["News","news","Headlines & weather alerts"],["Radio","radio","AM · FM · Internet — live streams"]]],
  ["PLAY",[["Games","games","Minecraft & library"],["Record — Games","gamerecord","Gameplay clips & sessions"],["Mods","mods","Load orders"],["Kids","kids","Family games"]]],
  ["LIFE",[["Rooms","rooms","Group rooms & threads"],["Maps","maps","Places & drive times"],["Admin","admin","Code window, lockpick bench, file explorer & every tool"],["Finance","finance","Bills & watchlist"],["Health","health","Week plan \u00b7 grocery list \u00b7 fitness"],["Travel","travel","Trips & rides"],["Learn","learn","Clank-It \u00b7 study plan \u00b7 quiz"],["Shopping","shopping","Lists & price watch"],["Social","social","Feeds & posts"],["Stores","shopping","Your stores"],["Crypto","crypto","Market prices — no wallet, ever"],["Family Tree","family","Search a name — its tree from the archives"],["Canada","canada","Ask Canada \u00b7 census \u00b7 alerts"],["Records","records","Collections & all records"],["Librarian","librarian","Books & comics \u2014 covers, reader, suggestions"],["Grab","grab","Grab digital books & comics"],["Apps","apps","Installed apps, grouped"]]],
@@ -650,7 +666,7 @@ window.__al.p1TopStations=function(el){
   }).catch(function(){ el.innerHTML='<p class="small">The station wire didn’t answer.</p>' });
 };
 window.__al.p1NewFilms=function(el){
-  fetchT("https://archive.org/advancedsearch.php?q=mediatype%3Amovies&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=year&sort%5B%5D=publicdate+desc&rows=8&output=json",12000).then(function(t){
+  fetchT("https://archive.org/advancedsearch.php?q=mediatype%3Amovies+AND+collection%3Afeature_films&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=year&sort%5B%5D=publicdate+desc&rows=8&output=json",12000).then(function(t){
     var d=JSON.parse(t), docs=(d.response&&d.response.docs)||[];
     if(!docs.length){ el.innerHTML='<p class="small">Nothing new came back.</p>'; return }
     el.innerHTML='<div class="grid g4">'+docs.map(function(b){
@@ -681,10 +697,13 @@ window.__al.p1Fng=function(el){
   }).catch(function(){ el.innerHTML='<p class="small">The mood wire didn’t answer.</p>' });
 };
 window.__al.p1Boc=function(el){
-  fetchT("https://www.bankofcanada.ca/valet/observations/FX_CADUSD/json?recent=1",10000).then(function(t){
-    var d=JSON.parse(t), obs=(d.observations||[])[0]; if(!obs){ el.innerHTML='<p class="small">The Bank didn’t answer.</p>'; return }
-    el.innerHTML='<p>One Canadian dollar = <b>'+obs.FX_CADUSD.v+' US dollars</b> <small>('+obs.d+', Bank of Canada daily rate)</small></p>';
-  }).catch(function(){ el.innerHTML='<p class="small">The Bank didn’t answer.</p>' });
+  /* The Bank of Canada's own series feed didn't answer (checked
+     2026-12-06 — its valet series names return "not found"), so this
+     reads the open rates wire and says so. The Bank's page is linked. */
+  fetchT("https://api.exchangerate-api.com/v4/latest/CAD",10000).then(function(t){
+    var d=JSON.parse(t), v=d.rates&&d.rates.USD; if(!v){ el.innerHTML='<p class="small">The rate wire didn’t answer.</p>'; return }
+    el.innerHTML='<p>One Canadian dollar = <b>'+v+' US dollars</b> <small>('+(d.date||"today")+', the daily rate — the Bank of Canada publishes this rate every business day; its own feed didn’t answer, so this reads the open rates wire)</small></p><p><a class="btn small" href="https://www.bankofcanada.ca/rates/exchange/daily-exchange-rates/" target="_blank" rel="noopener">The Bank of Canada’s rates page</a></p>';
+  }).catch(function(){ el.innerHTML='<p class="small">The rate wire didn’t answer.</p>' });
 };
 window.__al.p1Aqi=function(el){
   fetchT("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=42.78&longitude=-81.18&hourly=us_aqi&forecast_days=1",10000).then(function(t){
@@ -1125,7 +1144,7 @@ SCREENS.media={title:"VOD",html:function(){
     box.innerHTML=cats.map(function(c){
       return '<div class="panel" style="margin:8px 0"><h3>'+esc(c)+'</h3>'+links.map(function(L,i){ if((L.cat||"Other")!==c)return "";
         var media=/\.(mp4|mp3|m3u8|webm|ogg)(\?|$)/i.test(L.url);
-        return '<div class="listrow"><div class="grow"><b>'+esc(L.t)+'</b><small>'+esc(L.note||L.url)+'</small></div>'+(media?'<button class="btn small primary" data-vplay="'+i+'">▶ Play</button>':'<a class="btn small" href="'+esc(L.url)+'">Open</a>')+'<button class="btn small" data-vdel="'+i+'">Delete</button></div>' }).join("")+'</div>' }).join("");
+        return '<div class="listrow"><div class="grow"><b>'+esc(L.t)+'</b><small>'+esc(L.note||L.url)+'</small></div>'+(media?'<button class="btn small primary" data-vplay="'+i+'">▶ Play</button>':'<a class="btn small" href="'+esc(L.url)+'" target="_blank" rel="noopener">Open</a>')+'<button class="btn small" data-vdel="'+i+'">Delete</button></div>' }).join("")+'</div>' }).join("");
     $$("[data-vdel]",box).forEach(function(b){ b.addEventListener("click",function(){ var a=store("vodlinks2")||[]; a.splice(+b.getAttribute("data-vdel"),1); store("vodlinks2",a); renderLinks() }) });
     $$("[data-vplay]",box).forEach(function(b){ b.addEventListener("click",function(){ var L=(store("vodlinks2")||[])[+b.getAttribute("data-vplay")]; if(L)playMedia(L.t,L.url,"vod") }) });
   }
@@ -1515,7 +1534,7 @@ SCREENS.sports={title:"Sports",html:function(){
       var html=groups.map(function(g){
         var entries=(g.standings&&g.standings.entries)||[];
         if(!entries.length)return "";
-        var rows=entries.slice(0,10).map(function(e){
+        var rows=entries.slice(0,20).map(function(e){
           var stats=(e.stats||[]).filter(function(s){return order.indexOf(s.name)>=0&&!(lg==="nhl"&&s.name==="gamesBehind")}).sort(function(a,b){return order.indexOf(a.name)-order.indexOf(b.name)}).map(function(s){return esc(s.abbreviation||s.name)+" "+esc(s.displayValue||"")}).join(" · ");
           return '<div class="listrow"><div class="grow">'+tlogo(e.team,24)+'<b>'+esc(e.team.displayName)+'</b><small>'+stats+'</small></div></div>';
         }).join("");
@@ -1529,6 +1548,7 @@ SCREENS.sports={title:"Sports",html:function(){
   function chans(){
     startGuideTest();
     var rows=guidePool().filter(function(c){return /sport|tsn|rds|fight|golf|tennis|racing|red bull|fuel/i.test(c.name+" "+c.group)});
+    var seenN={}; rows=rows.filter(function(c){ var k=c.name.toLowerCase().replace(/[^a-z0-9]/g,""); if(seenN[k])return false; seenN[k]=1; return true });
     $("#spchan").innerHTML=rows.length?rows.slice(0,14).map(function(c,i){
       return '<div class="listrow"><div class="grow"><b>'+esc(c.name)+'</b><small>'+esc(c.group||"Sports")+' · live</small></div><button class="btn small primary" data-spw="'+i+'">▶ Watch</button></div>';
     }).join(""):(GTEST.done?'<p class="small">No sports channels on the Canadian wire right now — the scores above are live regardless.</p>':'<p class="small">Testing the sports channels — each one has to prove it plays before it\'s listed…</p>');
@@ -1592,7 +1612,7 @@ SCREENS.radio={title:"Radio",html:function(){
 },init:function(){
   var st=$("#radiost");
   $$("[data-rf]").forEach(function(b){ b.addEventListener("click",function(){ var s=RADIO_FEATURED[+b.getAttribute("data-rf")]; radioPlay(s[1],s[0],st) }) });
-  $("#radiostop").addEventListener("click",function(){ var a=$("#radioaudio"); a.pause(); st.textContent="Stopped"; st.className="tag" });
+  $("#radiostop").addEventListener("click",function(){ $$("audio,video").forEach(function(a){ try{ a.pause() }catch(e){} }); st.textContent="Stopped"; st.className="tag" });
   fetch("https://de1.api.radio-browser.info/json/stations/bycountry/Canada?limit=40&order=clickcount&reverse=true&hidebroken=true").then(function(r){return r.json()}).then(function(d){
     var rows=d.filter(function(s){ var u=s.url_resolved||s.url||""; return /^https:\/\//i.test(u) }).slice(0,24);
     $("#radiolist").innerHTML=rows.map(function(s,i){
@@ -1638,8 +1658,8 @@ SCREENS.news={title:"News",html:function(){
       if(ps.length<2)throw new Error("thin");
       box.innerHTML='<h3>'+esc(title)+'</h3>'+ps.map(function(s){ return '<p style="margin:8px 0;line-height:1.55">'+esc(s)+'</p>' }).join("")+'<p class="row" style="margin-top:10px"><a class="btn small" href="'+esc(url)+'">Open on the paper\'s site</a><button class="btn small" onclick="document.getElementById(\'nreader\').style.display=\'none\'">Close</button></p>';
     }).catch(function(){
-      box.innerHTML='<h3>'+esc(title)+'</h3><p class="small">The paper wouldn\'t hand the article text to the reader this time — it opens in the viewer instead.</p>';
-      openWeb(title,url);
+      box.innerHTML='<h3>'+esc(title)+'</h3><p class="small">The paper wouldn\'t hand the article text to the reader this time — it opens in your browser instead.</p>';
+      window.open(url,"_blank");
     });
   };
   function rows(el,items,paper){
@@ -1876,7 +1896,7 @@ var DIAMOND_PALETTE=[
 ];
 function hexRgb(h){ return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)] }
 function makeDiamond(src,cols){
-  return loadImgEl(src).then(function(img){
+  return blobUrlOf(src).then(function(u){ return loadImgEl(u) }).then(function(img){
     var rows=Math.max(10,Math.round(cols*img.height/img.width));
     var small=document.createElement("canvas"); small.width=cols; small.height=rows;
     var sx=small.getContext("2d"); sx.drawImage(img,0,0,cols,rows);
@@ -1915,9 +1935,183 @@ SCREENS.genpics={title:"Pictures",html:function(){
   '<select id="diamondcols"><option value="40">Diamond — 40 across</option><option value="60" selected>Diamond — 60 across</option><option value="80">Diamond — 80 across</option></select>'+
   '<button class="btn" id="diamondbtn">💎 Make a diamond art pattern</button><span class="tag" id="craftst"></span></div>'+
   '<div id="craftout" style="margin-top:12px"></div></div>'+
+  '<div class="panel"><h3>🔢 Color by numbers</h3>'+
+  '<p class="small">Any picture becomes a paint-by-numbers: Clanker splits it into numbered areas with a colour key. Pick a colour, tap the areas with its number, and fill the picture in — easy and satisfying.</p>'+
+  '<div class="row"><button class="btn primary" id="cbnUse">Use my latest picture</button><label class="btn">Use a photo of mine<input type="file" id="cbnFile" accept="image/*" style="display:none"></label><select id="cbnDiff"><option value="5">Easy — 5 colours, big areas</option><option value="8" selected>Just right — 8 colours</option><option value="12">Tricky — 12 colours, small areas</option></select></div>'+
+  '<div id="cbnOut" style="margin-top:10px"></div></div>'+
+  '<div class="panel"><h3>📚 Make a coloring book</h3>'+
+  '<p class="small">A whole book, not just a page. Name any theme and Clanker draws a full book of coloring pages on it — or start from your own picture: it becomes page one, and the theme fills the rest of the book. Flip through it here, print it, or save it as a PDF book.</p>'+
+  '<div class="row"><input type="text" id="bookTheme" placeholder="The theme — dinosaurs, under the sea, Christmas, trucks…" style="flex:1;min-width:200px"><select id="bookCount"><option value="4">4 pages</option><option value="8" selected>8 pages</option><option value="12">12 pages</option></select><select id="bookDiff"><option value="easy">Easy — big, simple areas</option><option value="mid" selected>Just right</option><option value="hard">Tricky — lots of detail</option></select></div>'+
+  '<div class="row" style="margin-top:8px"><button class="btn primary" id="bookGo">📚 Make the book from the theme</button><button class="btn" id="bookFromPic">Start from my picture</button><span class="tag" id="bookSt"></span></div>'+
+  '<div id="bookOut" style="margin-top:10px"></div></div>'+
   '<p><button class="btn" data-go="create">← All generators</button></p>';
 },init:function(){
   var btn=$("#picgo"), st=$("#picst"), out=$("#picout"), cst=$("#craftst"), cout=$("#craftout"), csrc=$("#craftsrc");
+  /* Color by numbers (owner add, 2026-12-06 night): any picture becomes
+     numbered regions + a colour key + a tap-to-fill canvas, all on-device. */
+  (function(){
+    var outEl=$("#cbnOut"); if(!outEl)return;
+    var NAMES=[[0,0,0,"Black"],[255,255,255,"White"],[205,35,35,"Red"],[240,120,40,"Orange"],[245,210,60,"Yellow"],[60,170,70,"Green"],[40,110,220,"Blue"],[130,70,180,"Purple"],[240,140,180,"Pink"],[140,90,50,"Brown"],[140,140,140,"Grey"],[90,200,220,"Sky blue"],[30,130,110,"Teal"],[250,230,190,"Cream"]];
+    function cname(c){ var best="Colour", bd=1e12; NAMES.forEach(function(n){ var d=(c[0]-n[0])*(c[0]-n[0])+(c[1]-n[1])*(c[1]-n[1])+(c[2]-n[2])*(c[2]-n[2]); if(d<bd){ bd=d; best=n[3] } }); return best }
+    function blobUrl(url){ return fetch(url).then(function(r){ if(!r.ok)throw 0; return r.blob() }).then(function(b){ return URL.createObjectURL(b) }).catch(function(){ return fetch("https://api.allorigins.win/raw?url="+encodeURIComponent(url)).then(function(r){ return r.blob() }).then(function(b){ return URL.createObjectURL(b) }) }) }
+    var state=null;
+    function build(srcUrl){
+      outEl.innerHTML='<p class="small">Making your paint-by-numbers…</p>';
+      blobUrl(srcUrl).then(function(u){ return new Promise(function(res,rej){ var im=new Image(); im.onload=function(){ res(im) }; im.onerror=rej; im.src=u }) }).then(function(img){
+        var W=200, H=Math.max(40,Math.round(W*img.height/img.width));
+        var cv=document.createElement("canvas"); cv.width=W; cv.height=H; var cx=cv.getContext("2d"); cx.drawImage(img,0,0,W,H);
+        var data; try{ data=cx.getImageData(0,0,W,H).data }catch(e){ outEl.innerHTML='<p class="small">That picture would not hand over its colours — try another one.</p>'; return }
+        var buckets={};
+        for(var p=0;p<W*H;p++){ var r=data[p*4],g=data[p*4+1],b=data[p*4+2]; var k=(r>>6)*16+(g>>6)*4+(b>>6); if(!buckets[k])buckets[k]={n:0,r:0,g:0,b:0}; var bk=buckets[k]; bk.n++; bk.r+=r; bk.g+=g; bk.b+=b }
+        var NCOL=Number((($("#cbnDiff")||{}).value||8));
+        var pal=Object.keys(buckets).map(function(k){ var bk=buckets[k]; return {n:bk.n,c:[Math.round(bk.r/bk.n),Math.round(bk.g/bk.n),Math.round(bk.b/bk.n)]} }).sort(function(a,b){ return b.n-a.n }).slice(0,NCOL).map(function(x){ return x.c });
+        var lab=new Int16Array(W*H);
+        for(var p2=0;p2<W*H;p2++){ var r2=data[p2*4],g2=data[p2*4+1],b2=data[p2*4+2],bi=0,bd2=1e12; for(var i2=0;i2<pal.length;i2++){ var dd=(r2-pal[i2][0])*(r2-pal[i2][0])+(g2-pal[i2][1])*(g2-pal[i2][1])+(b2-pal[i2][2])*(b2-pal[i2][2]); if(dd<bd2){ bd2=dd; bi=i2 } } lab[p2]=bi }
+        var comp=new Int32Array(W*H).fill(-1), comps=[];
+        for(var s=0;s<W*H;s++){ if(comp[s]>=0)continue; var L=lab[s], id=comps.length, stack=[s], cells=[], sx=0, sy=0; comp[s]=id;
+          while(stack.length){ var cur=stack.pop(); cells.push(cur); sx+=cur%W; sy+=Math.floor(cur/W);
+            var nb=[cur-1,cur+1,cur-W,cur+W];
+            for(var q=0;q<4;q++){ var np=nb[q]; if(np<0||np>=W*H)continue; if(q===0&&cur%W===0)continue; if(q===1&&cur%W===W-1)continue; if(comp[np]<0&&lab[np]===L){ comp[np]=id; stack.push(np) } } }
+          comps.push({label:L,cells:cells,cx:sx/cells.length,cy:sy/cells.length});
+        }
+        state={W:W,H:H,pal:pal,comp:comp,comps:comps,filled:{},sel:0,minCells:(NCOL<=5?90:NCOL>=12?25:50)};
+        render();
+      }).catch(function(){ outEl.innerHTML='<p class="small">That picture would not load — try another one.</p>' });
+    }
+    function render(){
+      var W=state.W,H=state.H,pal=state.pal;
+      var guide=document.createElement("canvas"); guide.width=W; guide.height=H; var gx=guide.getContext("2d");
+      gx.fillStyle="#ffffff"; gx.fillRect(0,0,W,H);
+      var idata=gx.getImageData(0,0,W,H), px=idata.data;
+      for(var p=0;p<W*H;p++){ var cid=state.comp[p]; var diff=false; if(p%W<W-1&&state.comp[p+1]!==cid)diff=true; if(p+W<W*H&&state.comp[p+W]!==cid)diff=true;
+        var col=null;
+        if(state.filled[cid])col=pal[state.selOf?state.selOf[cid]:state.comps[cid].label];
+        if(state.filled[cid]&&state.fillCol&&state.fillCol[cid])col=state.fillCol[cid];
+        if(diff)col=[90,90,90];
+        if(col){ px[p*4]=col[0]; px[p*4+1]=col[1]; px[p*4+2]=col[2]; px[p*4+3]=255 } }
+      gx.putImageData(idata,0,0);
+      gx.fillStyle="#333"; gx.font="bold 9px sans-serif"; gx.textAlign="center";
+      state.comps.forEach(function(c,id){ if(state.filled[id]||c.cells.length<(state.minCells||50))return; gx.fillText(String(c.label+1),c.cx,c.cy+3) });
+      guide.style.cssText="width:100%;max-width:520px;border:1px solid var(--line);border-radius:10px;image-rendering:pixelated;cursor:pointer;background:#fff";
+      var key='<div class="row" style="margin:8px 0">'+pal.map(function(c,i){ return '<button class="btn small" data-cbnkey="'+i+'" style="border:2px solid '+(state.sel===i?'#ffd98a':'transparent')+'"><span style="display:inline-block;width:14px;height:14px;border-radius:4px;background:rgb('+c[0]+','+c[1]+','+c[2]+');vertical-align:-2px;margin-right:5px"></span>'+(i+1)+'. '+cname(c)+'</button>' }).join("")+'</div>';
+      outEl.innerHTML='<p class="small">Pick a colour, then tap every area with its number.</p>'+key;
+      outEl.appendChild(guide);
+      var tools=document.createElement("p"); tools.className="row"; tools.style.marginTop="8px";
+      tools.innerHTML='<button class="btn small" id="cbnReset">Start over</button><button class="btn small primary" id="cbnSave">Save my picture</button>';
+      outEl.appendChild(tools);
+      $$("[data-cbnkey]",outEl).forEach(function(b){ b.addEventListener("click",function(){ state.sel=Number(b.getAttribute("data-cbnkey")); render() }) });
+      guide.addEventListener("click",function(ev){
+        var r=guide.getBoundingClientRect(); var x=Math.floor((ev.clientX-r.left)*W/r.width), y=Math.floor((ev.clientY-r.top)*H/r.height);
+        if(x<0||y<0||x>=W||y>=H)return;
+        var id=state.comp[y*W+x]; if(id<0)return;
+        if(!state.fillCol)state.fillCol={};
+        state.fillCol[id]=state.pal[state.sel]; state.filled[id]=1; render();
+      });
+      $("#cbnReset").addEventListener("click",function(){ state.filled={}; state.fillCol={}; render() });
+      $("#cbnSave").addEventListener("click",function(){ var a=document.createElement("a"); a.download="color-by-numbers.png"; a.href=guide.toDataURL("image/png"); a.click() });
+    }
+  /* Coloring BOOK maker (owner order, 2026-12-06 night): any theme -> a
+     whole book of line-art pages; or from a picture (page 1 is the picture
+     turned into line art by the region-boundary method). Flip through it,
+     print it, or save it as a PDF. */
+  (function(){
+    var outEl=$("#bookOut"), stEl=$("#bookSt"); if(!outEl)return;
+    var SCENES=["the main character, happy and front and centre","two friends together","a busy scene full of little details","a quiet, cosy moment","a celebration with bunting and treats","exploring somewhere new","at home, safe and warm","with a baby or a little one","playing a game together","under the stars at night","a big feast on a long table","a parade with everyone marching"];
+    function blobUrl(url){ return fetch(url).then(function(r){ if(!r.ok)throw 0; return r.blob() }).then(function(b){ return URL.createObjectURL(b) }).catch(function(){ return fetch("https://api.allorigins.win/raw?url="+encodeURIComponent(url)).then(function(r){ return r.blob() }).then(function(b){ return URL.createObjectURL(b) }) }) }
+    function loadImg(u){ return new Promise(function(res,rej){ var im=new Image(); im.crossOrigin="anonymous"; im.onload=function(){ res(im) }; im.onerror=function(){ var im2=new Image(); im2.onload=function(){ res(im2) }; im2.onerror=rej; blobUrl(u).then(function(b){ im2.src=b }).catch(rej) }; im.src=u }) }
+    function lineArt(img, nPal){
+      var W=460, H=Math.max(60,Math.round(W*img.height/img.width));
+      var cv=document.createElement("canvas"); cv.width=W; cv.height=H; var cx=cv.getContext("2d"); cx.drawImage(img,0,0,W,H);
+      var data=cx.getImageData(0,0,W,H).data, buckets={};
+      for(var p=0;p<W*H;p++){ var r=data[p*4],g=data[p*4+1],b=data[p*4+2]; var k=(r>>6)*16+(g>>6)*4+(b>>6); if(!buckets[k])buckets[k]={n:0,r:0,g:0,b:0}; var bk=buckets[k]; bk.n++; bk.r+=r; bk.g+=g; bk.b+=b }
+      var pal=Object.keys(buckets).map(function(k){ var bk=buckets[k]; return {n:bk.n,c:[bk.r/bk.n,bk.g/bk.n,bk.b/bk.n]} }).sort(function(a,b){ return b.n-a.n }).slice(0,nPal||10).map(function(x){ return x.c });
+      var lab=new Int16Array(W*H);
+      for(var p2=0;p2<W*H;p2++){ var r2=data[p2*4],g2=data[p2*4+1],b2=data[p2*4+2],bi=0,bd=1e12; for(var i2=0;i2<pal.length;i2++){ var dd=(r2-pal[i2][0])*(r2-pal[i2][0])+(g2-pal[i2][1])*(g2-pal[i2][1])+(b2-pal[i2][2])*(b2-pal[i2][2]); if(dd<bd){ bd=dd; bi=i2 } } lab[p2]=bi }
+      var out=document.createElement("canvas"); out.width=W; out.height=H; var ox=out.getContext("2d");
+      ox.fillStyle="#fff"; ox.fillRect(0,0,W,H);
+      var idata=ox.getImageData(0,0,W,H), px=idata.data;
+      for(var p3=0;p3<W*H;p3++){ var diff=false; if(p3%W<W-1&&lab[p3+1]!==lab[p3])diff=true; if(p3+W<W*H&&lab[p3+W]!==lab[p3])diff=true; if(diff){ px[p3*4]=40; px[p3*4+1]=40; px[p3*4+2]=40; px[p3*4+3]=255 } }
+      ox.putImageData(idata,0,0);
+      return out.toDataURL("image/png");
+    }
+    var book=null;
+    function renderBook(){
+      if(!book)return;
+      var pages=book.pages, cur=book.cur;
+      var done=pages.filter(function(p){ return p.url }).length;
+      stEl.textContent=done+" of "+pages.length+" pages drawn"; stEl.className="tag "+(done===pages.length?"ok":"warn");
+      var allDone=pages.slice(1).every(function(p){ return !!p.url });
+      var thumbs=pages.map(function(p,i){ return '<button class="btn small" data-bkpage="'+i+'" style="'+(i===cur?'border-color:#ffd98a':'')+'">'+(i===0?'Cover':'Page '+(i))+(p.url?'':' …')+'</button>' }).join("");
+      var body="";
+      var pg=pages[cur];
+      if(cur===0){
+        body='<div style="text-align:center;padding:26px 10px;border:2px solid var(--line);border-radius:12px;background:#fff;color:#123"><div style="font-size:30px;font-weight:700;font-family:Georgia,serif;color:#123">'+esc(book.theme)+'</div><div style="margin-top:6px;color:#456">a coloring book</div>'+(pages[1]&&pages[1].url?'<img src="'+pages[1].url+'" alt="" style="max-width:70%;margin-top:14px;border-radius:8px">':'')+'</div>';
+      } else if(pg.url){
+        body='<img src="'+pg.url+'" alt="" style="width:100%;border:1px solid var(--line);border-radius:10px;background:#fff">';
+      } else {
+        body='<p class="small" style="padding:22px;text-align:center">This page is still drawing…</p>';
+      }
+      outEl.innerHTML='<div class="row"><button class="btn" id="bkPrev">❮ Prev</button><b>Page '+cur+' of '+(pages.length-1)+'</b><button class="btn" id="bkNext">Next ❯</button><button class="btn" id="bkPdf">Save the book as PDF</button><button class="btn" id="bkPrint">Print the book</button></div><div style="margin-top:10px">'+body+'</div><div class="row" style="margin-top:10px;flex-wrap:wrap">'+thumbs+'</div>'+(allDone?'<p style="margin-top:12px"><button class="btn primary" data-go="sell">💰 The book is finished — want to sell it? Clanker will walk you through publishing it</button></p>':'');
+      $$("[data-bkpage]",outEl).forEach(function(b){ b.addEventListener("click",function(){ book.cur=Number(b.getAttribute("data-bkpage")); renderBook() }) });
+      $("#bkPrev").addEventListener("click",function(){ book.cur=Math.max(0,book.cur-1); renderBook() });
+      $("#bkNext").addEventListener("click",function(){ book.cur=Math.min(book.pages.length-1,book.cur+1); renderBook() });
+      $("#bkPrint").addEventListener("click",function(){
+        var w=window.open("","_blank"); if(!w)return;
+        var imgs=book.pages.slice(1).filter(function(p){ return p.url }).map(function(p){ return '<img src="'+p.url+'" style="width:100%;page-break-after:always">' }).join("");
+        w.document.write('<html><head><title>'+esc(book.theme)+' — a coloring book</title></head><body style="margin:0"><h1 style="text-align:center;font-family:Georgia,serif">'+esc(book.theme)+'</h1>'+imgs+'</body></html>');
+        w.document.close(); w.focus(); setTimeout(function(){ w.print() },600);
+      });
+      $("#bkPdf").addEventListener("click",function(){
+        function goPdf(){
+          var doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"});
+          var Wp=210, Hp=297, done2=0;
+          var ready=book.pages.slice(1).filter(function(p){ return p.url });
+          function addNext(i){
+            if(i>=ready.length){ doc.save("coloring-book.pdf"); return }
+            loadImg(ready[i].url).then(function(im){
+              var c2=document.createElement("canvas"); var mw=1000; c2.width=mw; c2.height=Math.round(mw*im.height/im.width); c2.getContext("2d").drawImage(im,0,0,c2.width,c2.height);
+              if(i>0)doc.addPage();
+              doc.setFontSize(16); doc.text(book.theme+" — page "+(i+1),Wp/2,14,{align:"center"});
+              var ih=Math.min(Hp-30,(c2.height/c2.width)*(Wp-20));
+              doc.addImage(c2.toDataURL("image/jpeg",0.85),"JPEG",10,20,Wp-20,ih);
+              addNext(i+1);
+            }).catch(function(){ addNext(i+1) });
+          }
+          addNext(0);
+        }
+        if(window.jspdf){ goPdf(); return }
+        var s=document.createElement("script"); s.src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"; s.onload=goPdf; s.onerror=function(){ stEl.textContent="the PDF maker did not load — Print works instead"; stEl.className="tag bad" }; document.head.appendChild(s);
+      });
+    }
+    function makeBook(theme, firstPageUrl){
+      var dv=(($("#bookDiff")||{}).value||"mid");
+      var DP=dv==="easy"?", very simple coloring book page, big bold shapes, very few details, easy for beginners, thick outlines, white background":dv==="hard"?", intricate advanced coloring book page, highly detailed, many small areas and fine patterns, thin clean outlines, white background":", coloring book page, black and white line art, thick clean outlines, no shading, white background";
+      var NPAL=dv==="easy"?5:dv==="hard"?16:10;
+      var n=Number(($("#bookCount")||{}).value||8);
+      book={theme:theme,cur:0,pages:[{url:"cover"}]};
+      for(var i=0;i<n;i++)book.pages.push({url:null});
+      renderBook();
+      var jobs=[];
+      function drawPage(idx, prompt){
+        var u="https://image.pollinations.ai/prompt/"+encodeURIComponent(prompt)+"?width=768&height=1024&seed="+(7000+idx*131)+"&nologo=true";
+        return loadImg(u).then(function(){ book.pages[idx].url=u; renderBook() }).catch(function(){ book.pages[idx].url=null; book.pages[idx].failed=1; renderBook() });
+      }
+      if(firstPageUrl){
+        jobs.push(loadImg(firstPageUrl).then(function(im){ book.pages[1].url=lineArt(im, NPAL); renderBook() }).catch(function(){ }));
+        for(var j=2;j<=n;j++)jobs.push(drawPage(j, theme+", "+SCENES[(j-1)%SCENES.length]+DP));
+      } else {
+        for(var k=1;k<=n;k++)jobs.push(drawPage(k, theme+", "+SCENES[(k-1)%SCENES.length]+DP));
+      }
+      Promise.allSettled(jobs).then(function(){ renderBook() });
+    }
+    var goBtn=$("#bookGo"); if(goBtn)goBtn.addEventListener("click",function(){ var t=($("#bookTheme").value||"").trim(); if(!t){ stEl.textContent="name a theme first"; stEl.className="tag warn"; return } makeBook(t,null) });
+    var fpBtn=$("#bookFromPic"); if(fpBtn)fpBtn.addEventListener("click",function(){ var t=($("#bookTheme").value||"").trim()||"My picture book"; var u=null; try{ u=CRAFTSRC||LASTPIC }catch(e){} if(!u){ stEl.textContent="paint or load a picture first"; stEl.className="tag warn"; return } makeBook(t,u) });
+  })();
+
+    var useBtn=$("#cbnUse"); if(useBtn)useBtn.addEventListener("click",function(){ var u=null; try{ u=CRAFTSRC||LASTPIC }catch(e){} if(u)build(u); else outEl.innerHTML='<p class="small">Paint a picture up top first — or load a photo — then press this.</p>' });
+    var f=$("#cbnFile"); if(f)f.addEventListener("change",function(){ if(f.files&&f.files[0])build(URL.createObjectURL(f.files[0])) });
+  })();
+
   function setCraft(url,label,pr){ CRAFTSRC=url; CRAFTPR=pr||null; csrc.textContent="using: "+label; csrc.className="tag ok" }
   if(LASTPIC) setCraft(LASTPIC,"the last picture painted");
   function lockLeft(){ var last=store("piclast")||0; return Math.max(0,45-Math.floor((Date.now()-last)/1000)) }
@@ -2543,11 +2737,11 @@ SCREENS.genvoice={title:"Voice",html:function(){
 /* ================= Models — real WebGL ================= */
 SCREENS.models={title:"Models",html:function(){
   return head("Create — Models","3D built from your words — name a thing: unicorn, horse, dog, cat, dragon, robot, car, house. Colour words work too. Drag to turn it, slide to cut it. Real 3D, rendered live — the full app's CREATE-3D runs the big generators on the PC; this is the demo's instant builder.")+
-  '<div class="panel"><div class="row"><input type="text" id="modelprompt" placeholder="tall brass guard with a big jaw" style="flex:1;min-width:200px"><button class="btn primary" id="modelgo">🧊 Build it</button>'+
+  '<div class="panel"><div class="row" style="flex-wrap:wrap"><input type="text" id="modelprompt" placeholder="tall brass guard with a big jaw" style="flex:1;min-width:200px"><button class="btn primary" id="modelgo">🧊 Build it</button>'+
   '<label class="small">Cut height <input type="range" id="modelcut" min="-1.6" max="2.6" step="0.02" value="2.6"></label>'+
-  '<label class="small">Spin <input type="checkbox" id="modelspin" checked></label><span class="tag" id="modelst">…</span></div>'+
+  '<label class="small">Spin <input type="checkbox" id="modelspin" checked></label><label class="small">Size <input type="range" id="modelsize" min="0.5" max="1.6" step="0.05" value="1"></label><button class="btn" id="modelrand">🎲 Random</button><button class="btn" id="modelstl">⬇ Save as STL</button><span class="tag" id="modelst">…</span></div>'+
   '<canvas id="modelcv" width="720" height="520" style="width:min(680px,94vw);border-radius:12px;border:1px solid var(--line);margin-top:12px;background:#060d16;touch-action:none"></canvas>'+
-  '<p class="small" id="modelinfo"></p></div>'+
+  '<p class="small" id="modelinfo"></p><div id="modelparts"></div></div>'+
   '<p><button class="btn" data-go="create">← All generators</button></p>';
 },init:function(){
   var cv=$("#modelcv"), st=$("#modelst");
@@ -2578,6 +2772,7 @@ SCREENS.models={title:"Models",html:function(){
   function ry(a){ var o=m4(),c=Math.cos(a),s=Math.sin(a); o[0]=c; o[2]=-s; o[8]=s; o[10]=c; return o }
   function rz(a){ var o=m4(),c=Math.cos(a),s=Math.sin(a); o[0]=c; o[1]=s; o[4]=-s; o[5]=c; return o }
   var parts=[];
+  var partSpin=[], mscale=1;
   function build(prompt){
     var p=" "+prompt.toLowerCase()+" ";
     var brass=[0.62,0.47,0.26], copper=[0.66,0.38,0.2], teal=[0.3,0.42,0.44], leather=[0.36,0.23,0.13], dark=[0.13,0.14,0.16], cyan=[0.2,0.9,1.0];
@@ -2719,11 +2914,12 @@ SCREENS.models={title:"Models",html:function(){
     if($("#modelspin").checked && !dragging) az+=0.006;
     gl.viewport(0,0,cv.width,cv.height); gl.clearColor(0.02,0.05,0.08,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
     var proj=persp(0.9,cv.width/cv.height,0.1,50);
-    var view=mul(mul(tr(0,-1.15,-dist),rx(el)),ry(az));
+    var view=mul(mul(mul(tr(0,-1.15,-dist),rx(el)),ry(az)),sc(mscale,mscale,mscale));
     var cut=+$("#modelcut").value;
-    parts.forEach(function(pt){
+    parts.forEach(function(pt,pi){
       var model=tr(pt.t[0],pt.t[1],pt.t[2]);
       if(pt.r) model=mul(mul(mul(model,rx(pt.r[0])),ry(pt.r[1])),rz(pt.r[2]));
+      if(partSpin[pi]) model=mul(model,ry(partSpin[pi]));
       model=mul(model,sc(pt.s[0],pt.s[1],pt.s[2]));
       var mv=mul(view,model);
       gl.uniformMatrix4fv(uMv,false,mv); gl.uniformMatrix4fv(uMvp,false,mul(proj,mv));
@@ -2732,8 +2928,55 @@ SCREENS.models={title:"Models",html:function(){
     });
     requestAnimationFrame(draw);
   }
-  build("tall brass guard with a big jaw");
-  $("#modelgo").addEventListener("click",function(){ build(($("#modelprompt").value||"").trim()||"clanker"); logAct("3D model built") });
+  function partsPanel(){
+    partSpin=[];
+    var box=$("#modelparts"); if(!box)return;
+    if(!parts.length){ box.innerHTML=""; return }
+    var h='<details style="margin-top:10px"><summary class="small" style="cursor:pointer">🔧 Turn any part — '+parts.length+' parts, one slider each</summary><div style="margin-top:8px">';
+    parts.forEach(function(pt,i){
+      h+='<div class="row" style="margin:3px 0"><span class="small" style="min-width:170px">Part '+(i+1)+' · '+pt.s[0].toFixed(2)+'×'+pt.s[1].toFixed(2)+'×'+pt.s[2].toFixed(2)+'</span><input type="range" min="-3.14" max="3.14" step="0.02" value="0" data-partspin="'+i+'" style="flex:1"></div>';
+    });
+    box.innerHTML=h+'</div></details>';
+    $$("[data-partspin]",box).forEach(function(s){ s.addEventListener("input",function(){ partSpin[+s.getAttribute("data-partspin")]=+s.value }) });
+  }
+  function buildAndPanel(){ build(($("#modelprompt").value||"").trim()||"clanker"); partsPanel() }
+  build("tall brass guard with a big jaw"); partsPanel();
+  $("#modelgo").addEventListener("click",function(){ buildAndPanel(); logAct("3D model built") });
+  $("#modelsize").addEventListener("input",function(){ mscale=+this.value });
+  $("#modelrand").addEventListener("click",function(){
+    var kinds=["unicorn","dragon","robot","dog","cat","horse","car","house"], cols=["red","blue","pink","green","gold","purple","white","black","orange","silver"];
+    var phrase=cols[Math.floor(Math.random()*cols.length)]+" "+kinds[Math.floor(Math.random()*kinds.length)];
+    $("#modelprompt").value=phrase; build(phrase); partsPanel(); logAct("3D model built — random: "+phrase);
+  });
+  $("#modelstl").addEventListener("click",function(){
+    function rotPt(pt,v){
+      var x=v[0],y=v[1],z=v[2],r=pt.r||[0,0,0],sp=partSpin[parts.indexOf(pt)]||0;
+      var c=Math.cos(r[0]),s=Math.sin(r[0]); var y1=y*c-z*s, z1=y*s+z*c; y=y1; z=z1;
+      c=Math.cos(r[1]+sp); s=Math.sin(r[1]+sp); var x1=x*c+z*s, z2=-x*s+z*c; x=x1; z=z2;
+      c=Math.cos(r[2]); s=Math.sin(r[2]); var x2=x*c-y*s, y2=x*s+y*c; x=x2; y=y2;
+      return [x+pt.t[0],y+pt.t[1],z+pt.t[2]];
+    }
+    var corner=function(pt,sx,sy,sz){ return rotPt(pt,[sx*pt.s[0]/2,sy*pt.s[1]/2,sz*pt.s[2]/2]) };
+    var quads=[[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1]],[[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],[[-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1]],[[1,-1,-1],[1,-1,1],[1,1,1],[1,1,-1]],[[-1,1,-1],[1,1,-1],[1,1,1],[-1,1,1]],[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]]];
+    var NL=String.fromCharCode(10);
+    var out="solid clanker-model"+NL;
+    parts.forEach(function(pt){
+      quads.forEach(function(q){
+        var vs=q.map(function(cn){ return corner(pt,cn[0],cn[1],cn[2]) });
+        [[0,1,2],[0,2,3]].forEach(function(tri){
+          var a=vs[tri[0]],b=vs[tri[1]],cc=vs[tri[2]];
+          var ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=cc[0]-a[0],vy=cc[1]-a[1],vz=cc[2]-a[2];
+          var nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx, nl=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;
+          out+=" facet normal "+(nx/nl)+" "+(ny/nl)+" "+(nz/nl)+NL+"  outer loop"+NL;
+          [a,b,cc].forEach(function(v){ out+="   vertex "+v[0]+" "+v[1]+" "+v[2]+NL });
+          out+="  endloop"+NL+" endfacet"+NL;
+        });
+      });
+    });
+    out+="endsolid clanker-model"+NL;
+    var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([out],{type:"model/stl"})); a.download="clanker-model.stl"; a.click();
+    logAct("3D model saved as STL");
+  });
   requestAnimationFrame(draw);
 }};
 
@@ -2906,8 +3149,11 @@ SCREENS.travel={title:"Travel",html:function(){
     fetchT("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(q),12000).then(function(t){
       var d=JSON.parse(t); if(!d||!d[0])throw 0;
       var lat=+d[0].lat, lon=+d[0].lon;
-      var query="[out:json][timeout:25];(nwr[\"tourism\"~\"attraction|theme_park|zoo|aquarium|museum\"](around:45000,"+lat+","+lon+");nwr[\"leisure\"~\"theme_park|water_park\"](around:45000,"+lat+","+lon+"););out center 24;";
-      return fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:"data="+encodeURIComponent(query)}).then(function(r){ return r.json() }).then(function(j){
+      var query="[out:json][timeout:25];(nwr[\"tourism\"~\"attraction|theme_park|zoo|aquarium|museum\"](around:30000,"+lat+","+lon+");nwr[\"leisure\"~\"theme_park|water_park\"](around:30000,"+lat+","+lon+"););out center 24;";
+      return (function(){
+        function post(u){ return fetch(u,{method:"POST",body:"data="+encodeURIComponent(query)}).then(function(r){ return r.json() }) }
+        return Promise.race([post("https://overpass-api.de/api/interpreter"),new Promise(function(_,rej){ setTimeout(rej,28000) })]).catch(function(){ return post("https://overpass.kumi.systems/api/interpreter") });
+      })().then(function(j){
         var seen={}, rows=[];
         (j.elements||[]).forEach(function(e){ var nm=e.tags&&e.tags.name; if(!nm||seen[nm])return; seen[nm]=1; var la=e.lat||(e.center&&e.center.lat), lo=e.lon||(e.center&&e.center.lon); if(!la)return; rows.push({n:nm,k:(e.tags.tourism||e.tags.leisure||"attraction").replace(/_/g," "),d:hav(lat,lon,la,lo)}) });
         rows.sort(function(a,b){ return a.d-b.d });
@@ -3232,7 +3478,7 @@ SCREENS.finance={title:"Finance",html:function(){
   function render(){
     var a=store("bills")||[];
     var sorted=a.slice().sort(function(x,y){ return nextDue(x.day)-nextDue(y.day) });
-    $("#findue").innerHTML=sorted.length?sorted.slice(0,4).map(function(b){ var n=nextDue(b.day); return '<div class="listrow"><div class="grow"><b>'+esc(b.name)+'</b><small>due on the '+b.day+ordinal(b.day)+'</small></div><span class="tag '+(n<=3?"warn":"ok")+'">'+(n===0?"TODAY":n===1?"tomorrow":"in "+n+" days")+'</span></div>' }).join(""):'<p class="small">Add your bills below and this board works out what’s next and when.</p>';
+    $("#findue").innerHTML=sorted.length?sorted.slice(0,4).map(function(b){ var n=nextDue(b.day); return '<div class="listrow"><div class="grow"><b>'+esc(b.name)+'</b><small>due on the '+ordinal(b.day)+'</small></div><span class="tag '+(n<=3?"warn":"ok")+'">'+(n===0?"TODAY":n===1?"tomorrow":"in "+n+" days")+'</span></div>' }).join(""):'<p class="small">Add your bills below and this board works out what’s next and when.</p>';
     $("#fblist").innerHTML=a.length?a.map(function(b,i){ return '<div class="listrow"><div class="grow"><b>'+esc(b.name)+'</b><small>due day '+b.day+(b.amt?" · "+esc(b.amt):"")+'</small></div><button class="btn small" data-fbdel="'+i+'">Remove</button></div>' }).join(""):'<p class="small">No bills kept yet.</p>';
     $$("[data-fbdel]").forEach(function(x){ x.addEventListener("click",function(){ var v=store("bills")||[]; v.splice(+x.getAttribute("data-fbdel"),1); store("bills",v); render() }) });
   }
@@ -3311,7 +3557,7 @@ SCREENS.games={title:"Games",html:function(){
       return '<a href="https://www.cheapshark.com/redirect?dealID='+encodeURIComponent(d.dealID)+'" target="_blank" rel="noopener" data-ext style="text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--glass)"><img src="'+esc(d.thumb)+'" alt="" style="width:100%;height:110px;object-fit:cover" onerror="this.style.display=\'none\'"><div style="padding:10px"><b>'+esc(d.title)+'</b><br><span class="small">'+esc(d.storeName||"Steam")+' · ★ '+esc(String(d.dealRating||"—"))+'</span></div></a>';
     }).join("")+'</div>';
   }
-  (function(){ if(window.WIRES&&WIRES.dealsFree){ try{ return Promise.resolve(JSON.parse(WIRES.dealsFree)) }catch(e){} } return fetch("https://www.cheapshark.com/api/1.0/deals?storeID=1&upperPrice=0&pageSize=9").then(function(r){ return r.json() }) })().then(function(j){
+  (function(){ if(window.WIRES&&WIRES.dealsFree){ try{ return Promise.resolve(JSON.parse(WIRES.dealsFree)) }catch(e){} } return fetch("https://www.cheapshark.com/api/1.0/deals?upperPrice=0&pageSize=9").then(function(r){ return r.json() }) })().then(function(j){
     $("#gfree").innerHTML=j&&j.length?cards(j):"Nothing free on the wire this minute.";
     $("#gfree").className="";
   }).catch(function(){ $("#gfree").textContent="The free shelf’s wire didn’t answer just now." });
@@ -3418,7 +3664,204 @@ function mirrorScreen(title,sub,panels){
     return h;
   }};
 }
-SCREENS.datasources=SCREENS.files;
+SCREENS.datasources={title:"Data Sources",html:function(){
+  return head("Data Sources","Every wire the demo reads from — the channels, the listings, the weather, the scores, the books. Checked live, right here, when you ask.")+
+  '<div class="panel"><h3>The wires</h3>'+rows([
+    ["iptv-org — Canada wire","The channel pool the guide play-tests before listing","GUIDE"],
+    ["epgshare + kanya — listings","The programme listings matched to channels in epg.json","GUIDE"],
+    ["ESPN — scores & standings","Games, details and tables for Sports","SPORTS"],
+    ["Open-Meteo — weather","Forecasts and air quality, keyless","WEATHER"],
+    ["radio-browser — stations","The radio station directory","RADIO"],
+    ["Internet Archive — books, films, music","The Librarian, Grab and VOD shelves","MEDIA"],
+    ["TVMaze — series","The series rails and schedules","MEDIA"],
+    ["CheapShark — game deals","The Games shelves","GAMES"],
+    ["Wikipedia — the encyclopedia wire","Learn lessons and Ask Clanker Anything","LEARN"],
+    ["Google News — the papers wire","Local papers and headlines, through the proxy race","NEWS"],
+    ["Nominatim + Overpass — the map wire","Places and attractions","TRAVEL"],
+    ["Open Library + Google Books","Family Tree results and book records","FAMILY"]
+  ])+'<p style="margin-top:10px"><button class="btn primary" id="dscheck">Check the wires now</button> <span class="tag" id="dsst"></span></p><div id="dsout" style="margin-top:8px"></div></div>'+
+  '<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+},init:function(){
+  var b=$("#dscheck"); if(!b)return;
+  b.addEventListener("click",function(){
+    var st=$("#dsst"), out=$("#dsout"); st.textContent="checking…";
+    var tests=[
+      ["ESPN scoreboard","https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard"],
+      ["Open-Meteo forecast","https://api.open-meteo.com/v1/forecast?latitude=42.78&longitude=-81.18&current=temperature_2m"],
+      ["radio-browser","https://de1.api.radio-browser.info/json/stations/topvote/1"],
+      ["Internet Archive","https://archive.org/advancedsearch.php?q=mediatype%3Atexts&rows=1&output=json"],
+      ["TVMaze","https://api.tvmaze.com/search/shows?q=star"],
+      ["CheapShark","https://www.cheapshark.com/api/1.0/deals?pageSize=1"],
+      ["Wikipedia","https://en.wikipedia.org/w/api.php?action=opensearch&limit=1&format=json&origin=*&search=canada"]
+    ];
+    Promise.allSettled(tests.map(function(t){ return fetchT(t[1],9000).then(function(){ return [t[0],1] }).catch(function(){ return [t[0],0] }) })).then(function(rs){
+      var ok=0;
+      out.innerHTML=rs.map(function(r){ var v=r.value||["?",0]; if(v[1])ok++; return '<div class="listrow"><div class="grow"><b>'+v[0]+'</b></div><span class="tag '+(v[1]?"ok":"bad")+'">'+(v[1]?"ANSWERING":"NO ANSWER")+'</span></div>' }).join("");
+      st.textContent=ok+" of "+tests.length+" wires answering"; st.className="tag "+(ok===tests.length?"ok":"warn");
+    });
+  });
+}};
+SCREENS.sell={title:"Sell & Publish",html:function(){
+  /* Owner order (2026-12-06 night): Clanker helps publish, sell, advertise
+     and distribute ANYTHING you create, for a profit — and offers to guide
+     you through it. This screen is the guide: pick what you made, get the
+     route map, a drafted listing, and a step-by-step walkthrough. In the
+     real app this is Sales Mode: it runs inside the limits the owner sets,
+     keeps a ledger of everything, and money only ever moves to the
+     destination the owner configured. */
+  return head("Sell & Publish","Made something? Clanker walks you through getting it out into the world — publish it, sell it, advertise it, distribute it — one honest step at a time. Free routes only; anything that charges to start is left out.")+
+  '<div class="panel"><h3>What did you make?</h3>'+
+  '<div class="row" id="sellkinds">'+
+  '<button class="chip" data-sellkind="book">📚 A book / coloring book</button>'+
+  '<button class="chip" data-sellkind="art">🎨 A picture or art</button>'+
+  '<button class="chip" data-sellkind="song">🎵 A song</button>'+
+  '<button class="chip" data-sellkind="clip">🎬 A clip or video</button>'+
+  '<button class="chip" data-sellkind="words">✍️ Words / a story</button>'+
+  '<button class="chip" data-sellkind="model">🧊 A model / 3D print</button>'+
+  '<button class="chip" data-sellkind="app">🎮 A game or app</button>'+
+  '</div>'+
+  '<div class="row" style="margin-top:10px"><input type="text" id="sellname" placeholder="Its name — e.g. Dinosaur Days" style="flex:1;min-width:220px"><button class="btn primary" id="selldraft">Draft my listing</button></div>'+
+  '<div id="selldraftout" style="margin-top:10px"></div></div>'+
+  '<div id="sellroutes"></div>'+
+  '<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+},init:function(){
+  var ROUTES={
+    book:{label:"a book",stages:[
+      ["Publish it",[["Amazon KDP","the standard road for print books and coloring books — free to publish; they print and ship each copy as it sells.","https://kdp.amazon.com"],["Draft2Digital","free ebook publishing into many stores at once.","https://draft2digital.com"],["Gumroad","sell the PDF yourself, direct — your page, your link, your rules.","https://gumroad.com"]]],
+      ["Sell it",[["Etsy","a listing for the printable PDF — coloring books and printables sell well here.","https://www.etsy.com"],["Your own site","a page on your site with the buy link — no middleman.","https://clanker-os.com"]]],
+      ["Advertise it",[["Pinterest","coloring pages live on Pinterest — pin the cover and one sample page.","https://www.pinterest.ca"],["Bluesky","announce it where your people already are — Clanker drafts the post for you.","https://bsky.app"],["YouTube","a twenty-second flip-through of the pages, as a Short.","https://www.youtube.com"]]],
+      ["Distribute it",[["The Gumroad link","one link that delivers the file to every buyer, anywhere.","https://gumroad.com"],["KDP author copies","printed copies for family, craft markets and gifts.","https://kdp.amazon.com"]]]]},
+    art:{label:"a picture",stages:[
+      ["Publish it",[["Redbubble","print-on-demand — your art on shirts, stickers and prints; they print and ship, you earn on each sale.","https://www.redbubble.com"],["Gumroad","sell the digital file direct.","https://gumroad.com"]]],
+      ["Sell it",[["Etsy","digital downloads and prints — the art marketplace.","https://www.etsy.com"],["Redbubble","your shop page there is the storefront.","https://www.redbubble.com"]]],
+      ["Advertise it",[["Pinterest","art gets found on Pinterest — pin it with its name.","https://www.pinterest.ca"],["Bluesky","post the picture with its story.","https://bsky.app"]]],
+      ["Distribute it",[["Print-on-demand","Redbubble and its kind handle printing, shipping and returns for you.","https://www.redbubble.com"],["The direct file","Gumroad delivers the original file to buyers.","https://gumroad.com"]]]]},
+    song:{label:"a song",stages:[
+      ["Publish it",[["Bandcamp","the musician’s own storefront — free to open, sell direct to listeners.","https://bandcamp.com"],["SoundCloud","put it up to be heard and shared.","https://soundcloud.com"],["Amuse","free distribution toward the streaming services.","https://amuse.io"]]],
+      ["Sell it",[["Bandcamp","name-your-price or a set price — listeners pay you there.","https://bandcamp.com"]]],
+      ["Advertise it",[["YouTube","the song with a simple video — even a still picture works.","https://www.youtube.com"],["TikTok","a thirty-second hook clip.","https://www.tiktok.com"],["Bluesky","the release post — Clanker drafts it.","https://bsky.app"]]],
+      ["Distribute it",[["Bandcamp link","one link for listening and buying.","https://bandcamp.com"],["Amuse","carries it to the streaming shelves.","https://amuse.io"]]]]},
+    clip:{label:"a clip",stages:[
+      ["Publish it",[["YouTube","the home shelf for video — Shorts for reach, full videos for keeps.","https://www.youtube.com"],["TikTok","short clips travel far here.","https://www.tiktok.com"]]],
+      ["Sell it",[["Gumroad","sell a clip pack or a licence to use it.","https://gumroad.com"],["Pond5","stock footage — other creators buy clips like yours.","https://www.pond5.com"]]],
+      ["Advertise it",[["Cross-post the clip","the clip is its own advert — post it in both places with its name.","https://www.youtube.com"],["Bluesky","the announcement post.","https://bsky.app"]]],
+      ["Distribute it",[["The video links","share the YouTube and TikTok links anywhere.","https://www.youtube.com"],["Gumroad","delivers sold copies and licences.","https://gumroad.com"]]]]},
+    words:{label:"a story",stages:[
+      ["Publish it",[["Amazon KDP","ebooks and print, free to publish.","https://kdp.amazon.com"],["Draft2Digital","many ebook stores at once, free.","https://draft2digital.com"],["Wattpad","serial stories find their readers here, free.","https://www.wattpad.com"]]],
+      ["Sell it",[["Etsy","printable stories, poems and journals sell here.","https://www.etsy.com"],["Gumroad","the direct file, your link.","https://gumroad.com"]]],
+      ["Advertise it",[["Bluesky","a taste — the first lines — with the link.","https://bsky.app"],["Pinterest","a quote card from the best line.","https://www.pinterest.ca"]]],
+      ["Distribute it",[["KDP and Draft2Digital","the stores deliver it to readers’ devices.","https://kdp.amazon.com"],["Gumroad link","direct to your readers.","https://gumroad.com"]]]]},
+    model:{label:"a model",stages:[
+      ["Publish it",[["Cults3D","the 3D-print file marketplace — free to list.","https://cults3d.com"],["MyMiniFactory","printable models and a maker community.","https://www.myminifactory.com"],["Gumroad","sell the file direct.","https://gumroad.com"]]],
+      ["Sell it",[["Etsy","STL files and printed pieces both sell here.","https://www.etsy.com"],["Cults3D","your designer page is the storefront.","https://cults3d.com"]]],
+      ["Advertise it",[["YouTube","a turntable video of the model — thirty seconds.","https://www.youtube.com"],["Pinterest","the best render, pinned with its name.","https://www.pinterest.ca"],["Bluesky","the announcement post.","https://bsky.app"]]],
+      ["Distribute it",[["The file link","Cults, MyMiniFactory or Gumroad deliver the files to buyers.","https://cults3d.com"]]]]},
+    app:{label:"a game or app",stages:[
+      ["Publish it",[["itch.io","the indie shelf — free to publish, sell or give away, your page your rules.","https://itch.io"],["Gumroad","sell the download direct.","https://gumroad.com"]]],
+      ["Sell it",[["itch.io","your game page is the store — payments handled there.","https://itch.io"]]],
+      ["Advertise it",[["YouTube","a devlog or a one-minute trailer.","https://www.youtube.com"],["Bluesky","the launch post and progress posts after.","https://bsky.app"],["itch.io community","the forums and jams where players look.","https://itch.io"]]],
+      ["Distribute it",[["The itch.io page","downloads, updates and comments in one place.","https://itch.io"],["Gumroad","delivers sold copies.","https://gumroad.com"]]]]}
+  };
+  var STEPS=["Finish the thing and save the final file somewhere safe","Make a cover or a best picture for it","Open the store account (the first route above is the usual start)","Draft the listing — Clanker drafts it up top; make it yours","Put it up for sale","Post the announcement (drafted up top too)","Share the link in two more places","Write down where it is listed, in Records — that is the ledger habit"];
+  var kind="book";
+  function row(r){ return '<div class="listrow"><div class="grow"><b>'+r[0]+'</b><small>'+r[1]+'</small></div><a class="btn small" href="'+r[2]+'" target="_blank" rel="noopener">Open</a></div>' }
+  function render(){
+    var R=ROUTES[kind];
+    var done={}; try{ done=JSON.parse(localStorage.getItem("sellguide")||"{}") }catch(e){}
+    var mine=done[kind]||{};
+    var h='<div class="panel"><h3>The road for '+R.label+'</h3>';
+    R.stages.forEach(function(st){ h+='<h4 style="margin:14px 0 4px;color:#38bdf8">'+st[0]+'</h4>'+st[1].map(row).join("") });
+    h+='<h4 style="margin:16px 0 4px;color:#38bdf8">Walk me through it — one step at a time</h4>';
+    h+=STEPS.map(function(s,i){ var id="sg"+i; return '<div class="listrow"><div class="grow"><b>Step '+(i+1)+'</b><small>'+s+'</small></div><button class="btn small" data-sgstep="'+i+'">'+(mine[i]?"✓ Done":"Mark done")+'</button></div>' }).join("");
+    h+='<p class="small" style="margin-top:10px">In the real app, Sales Mode runs this road inside the limits you set and writes every step to the ledger. Here, Clanker guides and you tap — nothing is listed, posted or sold without your hand on it.</p></div>';
+    $("#sellroutes").innerHTML=h;
+    $$("[data-sgstep]").forEach(function(b){ b.addEventListener("click",function(){
+      var d2={}; try{ d2=JSON.parse(localStorage.getItem("sellguide")||"{}") }catch(e){}
+      if(!d2[kind])d2[kind]={};
+      var i=b.getAttribute("data-sgstep"); d2[kind][i]=!d2[kind][i];
+      try{ localStorage.setItem("sellguide",JSON.stringify(d2)) }catch(e){}
+      render();
+    }) });
+    $$("#sellkinds .chip").forEach(function(c){ c.style.borderColor=(c.getAttribute("data-sellkind")===kind)?"#ffd98a":"" });
+  }
+  $$("#sellkinds .chip").forEach(function(c){ c.addEventListener("click",function(){ kind=c.getAttribute("data-sellkind"); render() }) });
+  $("#selldraft").addEventListener("click",function(){
+    var name=($("#sellname").value||"").trim()||"Untitled";
+    var R=ROUTES[kind];
+    var desc=name+" — "+R.label+", made with Clanker. Made by hand and machine together, finished with care, and delivered as an instant download the moment it is yours. Questions welcome — the maker answers.";
+    var post="I made a thing! "+name+" — "+R.label+", made with Clanker — is finished and looking for its people. Get it here: (your link goes here)";
+    $("#selldraftout").innerHTML='<div class="panel" style="padding:10px"><b>Listing title</b><p>'+esc(name)+'</p><b>Listing description — copy, then make it yours</b><p class="small">'+esc(desc)+'</p><b>Announcement post</b><p class="small">'+esc(post)+'</p></div>';
+  });
+  render();
+}};
+SCREENS.ideas={title:"Ideas Bank",html:function(){
+  /* Owner order (2026-12-06 night): Clanker keeps track of your ideas —
+     the ones you haven't used yet — and every now and then the morning
+     brief surprises you with one of them, with a plan for it already
+     worked up. This screen is the bank on this device: ideas typed here
+     stay on this device. Clanker's own bank (kept by Muse) is what feeds
+     the morning brief. */
+  return head("Ideas Bank","Every idea you’ve had and haven’t used yet — kept, not lost. Add one whenever it strikes. Every now and then the morning brief will surprise you with one of them, with a plan for it already worked up.")+
+  '<div class="panel"><h3>💡 Add an idea</h3>'+
+  '<div class="row"><input type="text" id="ideatxt" placeholder="The idea — say it any way it comes out" style="flex:1;min-width:220px"><button class="btn primary" id="ideaadd">Bank it</button></div>'+
+  '<p class="small">Banked ideas sit here, marked unused, until one becomes work. Nothing here is shared or sent anywhere — it lives on this device.</p></div>'+
+  '<div class="panel"><h3>🏦 In the bank</h3><div id="idealist"></div></div>'+
+  '<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+},init:function(){
+  function load(){ try{ return JSON.parse(localStorage.getItem("ideas")||"[]") }catch(e){ return [] } }
+  function save(list){ try{ localStorage.setItem("ideas",JSON.stringify(list)) }catch(e){} }
+  function planFor(t){
+    return ["Give it a name and one line on what it would do","Work out the smallest first version that proves it","List what it needs — time, tools, help","Build the first version, rough is fine","Show it, use it, decide if it earns the full build"];
+  }
+  function render(){
+    var list=load(), box=$("#idealist");
+    if(!list.length){ box.innerHTML='<p class="small">The bank is empty on this device — the next idea you type up top is the first deposit. Example of what belongs here: “a robot that waters the plants when the soil is dry.”</p>'; return }
+    box.innerHTML=list.map(function(it,i){
+      return '<div class="listrow"><div class="grow"><b>'+esc(it.t)+'</b><small>banked '+esc(it.d)+' · '+(it.used?'became work':'not used yet')+'</small></div>'+(it.showplan?'<button class="btn small" data-ideaplan="'+i+'">Hide the plan</button>':'<button class="btn small primary" data-ideaplan="'+i+'">Plan this one</button>')+(it.used?'':'<button class="btn small" data-ideause="'+i+'">Make it work</button>')+'</div>'+(it.showplan?'<div style="border-left:2px solid var(--line);padding-left:14px;margin:4px 0 10px 6px">'+planFor(it.t).map(function(s,j){ return '<div class="small" style="margin:4px 0"><b>Step '+(j+1)+'.</b> '+s+'</div>' }).join("")+'</div>':"");
+    }).join("");
+    $$("[data-ideaplan]").forEach(function(b){ b.addEventListener("click",function(){ var l=load(); var i=Number(b.getAttribute("data-ideaplan")); l[i].showplan=!l[i].showplan; save(l); render() }) });
+    $$("[data-ideause]").forEach(function(b){ b.addEventListener("click",function(){ var l=load(); var i=Number(b.getAttribute("data-ideause")); l[i].used=1; l[i].showplan=1; save(l); render() }) });
+  }
+  $("#ideaadd").addEventListener("click",function(){
+    var t=($("#ideatxt").value||"").trim(); if(!t)return;
+    var l=load(); l.unshift({t:t,d:new Date().toLocaleDateString("en-CA"),used:0,showplan:0}); save(l);
+    $("#ideatxt").value=""; render();
+  });
+  $("#ideatxt").addEventListener("keydown",function(e){ if(e.key==="Enter")$("#ideaadd").click() });
+  render();
+}};
+SCREENS.apprecord={title:"Record — Apps",html:function(){
+  return head("Record — Apps","Record a screen, a window or a browser tab you choose — the recording stays on this device, and you can play it back or save it.")+
+  '<div class="panel"><h3>🎥 Screen recorder</h3>'+
+  '<p class="small">Press record and pick what to share — a whole screen, one app window, or one tab. Clanker records it here; nothing is uploaded anywhere. Stop any time; the clip appears below, ready to play or save.</p>'+
+  '<p class="row"><button class="btn primary" id="arstart">● Start recording</button><button class="btn" id="arstop" disabled>■ Stop</button><span class="tag" id="arst">ready</span></p>'+
+  '<div id="arout" style="margin-top:10px"></div></div>'+
+  '<p><button class="btn" data-go="pvr">← PVR & recordings</button></p>';
+},init:function(){
+  var rec=null, chunks=[], stream=null;
+  var st=$("#arst"), start=$("#arstart"), stop=$("#arstop"), out=$("#arout");
+  if(!start)return;
+  start.addEventListener("click",function(){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){ st.textContent="this browser can't share a screen"; st.className="tag bad"; return }
+    navigator.mediaDevices.getDisplayMedia({video:true,audio:true}).then(function(s){
+      stream=s; chunks=[];
+      rec=new MediaRecorder(s);
+      rec.ondataavailable=function(e){ if(e.data&&e.data.size)chunks.push(e.data) };
+      rec.onstop=function(){
+        var blob=new Blob(chunks,{type:"video/webm"}), u=URL.createObjectURL(blob);
+        out.innerHTML='<video src="'+u+'" controls style="width:100%;border-radius:10px;border:1px solid var(--line)"></video><p class="row" style="margin-top:8px"><a class="btn small primary" href="'+u+'" download="clanker-screen-recording.webm">Save the recording</a></p>';
+        st.textContent="recorded ✓ — play it or save it below"; st.className="tag ok";
+        start.disabled=false; stop.disabled=true;
+        if(stream)stream.getTracks().forEach(function(t){ t.stop() });
+      };
+      s.getVideoTracks()[0].addEventListener("ended",function(){ if(rec&&rec.state!=="inactive")rec.stop() });
+      rec.start(500);
+      st.textContent="recording — the red dot is live"; st.className="tag warn";
+      start.disabled=true; stop.disabled=false;
+    }).catch(function(){ st.textContent="no screen was shared — nothing recorded"; st.className="tag" });
+  });
+  stop.addEventListener("click",function(){ if(rec&&rec.state!=="inactive")rec.stop() });
+}};
 SCREENS.family={title:"Family Tree",html:function(){
   /* Owner order (2026-12-06, final word): NO tree is shown on this page —
      not his, not anyone's. The search sits at the top; type a last name
@@ -3674,7 +4117,7 @@ SCREENS.grab={title:"Grab",html:function(){
     if(!posts.length){ box.innerHTML='<p class="small">GetComics answered with nothing — try other words.</p>'; return }
     box.innerHTML='<div class="grid g3">'+posts.map(function(p){
       var cov=""; try{ cov=p._embedded["wp:featuredmedia"][0].source_url }catch(e){}
-      return '<div class="panel" style="padding:10px">'+(cov?'<img src="'+cov+'" alt="" loading="lazy" style="width:100%;height:190px;object-fit:cover;object-position:top;border-radius:8px">':'')+'<b style="display:block;margin-top:6px;font-size:13.5px;line-height:1.35">'+esc(ggDecode(p.title.rendered))+'</b><small>'+esc((p.date||"").slice(0,10))+'</small><p style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" data-gcread="'+p.id+'">Read in demo</button><a class="btn small" href="'+p.link+'" target="_blank" rel="noopener">Download page</a></p></div>';
+      return '<div class="panel" style="padding:10px">'+(cov?'<img referrerpolicy="no-referrer" onerror="this.style.display=\'none\'" src="'+cov+'" alt="" loading="lazy" style="width:100%;height:190px;object-fit:cover;object-position:top;border-radius:8px">':'')+'<b style="display:block;margin-top:6px;font-size:13.5px;line-height:1.35">'+esc(ggDecode(p.title.rendered))+'</b><small>'+esc((p.date||"").slice(0,10))+'</small><p style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" data-gcread="'+p.id+'">Read in demo</button><a class="btn small" href="'+p.link+'" target="_blank" rel="noopener">Download page</a></p></div>';
     }).join("")+'</div>';
     $$("[data-gcread]",box).forEach(function(b){ b.addEventListener("click",function(){ gcRead(+b.getAttribute("data-gcread"),"") }) });
   }
@@ -3770,7 +4213,7 @@ SCREENS.grab={title:"Grab",html:function(){
     }
     box.innerHTML=rail("Trending TV on TGx",d.tv)+rail("Trending movies on TGx",d.movies)+rail("More trending",d.movie);
   }
-  fetchT("https://torrentgalaxy.net/api/v1/tgx-l-recommendation-list/",12000).catch(function(){ return pxRace("https://torrentgalaxy.net/api/v1/tgx-l-recommendation-list/") }).then(function(t){ tgRender(JSON.parse(t)) }).catch(function(){ var b=$("#tgtrend"); if(b)b.innerHTML='<p class="small">The TGx trending wire didn’t answer — the search and category buttons above still take you straight there.</p>' });
+  fetchT("https://torrentgalaxy.net/api/v1/tgx-l-recommendation-list/",12000).catch(function(){ return pxRace("https://torrentgalaxy.net/api/v1/tgx-l-recommendation-list/") }).catch(function(){ return pxRaceD("https://torrentgalaxy.net/api/v1/tgx-l-recommendation-list/") }).then(function(t){ tgRender(JSON.parse(t)) }).catch(function(){ var b=$("#tgtrend"); if(b)b.innerHTML='<p class="small">The TGx trending wire didn’t answer — the search and category buttons above still take you straight there.</p>' });
   if($("#tggo"))$("#tggo").addEventListener("click",function(){
     var q=($("#tgq").value||"").trim(), cat=$("#tgcat").value, when=$("#tgwhen").value, u="https://torrentgalaxy.net/get-posts/";
     if(q)u+="keywords:"+encodeURIComponent(q)+":";
@@ -3784,7 +4227,7 @@ SCREENS.grab={title:"Grab",html:function(){
   function csLoad(){
     var box=$("#cslist"); if(!box)return;
     box.innerHTML='<p class="small">Asking ComicSnake…</p>';
-    pxRace("https://comicsnake.com/").then(function(html){
+    pxRaceD("https://comicsnake.com/").then(function(html){
       var doc=new DOMParser().parseFromString(html,"text/html");
       var links=[], seen={};
       doc.querySelectorAll('a[href*=".html"]').forEach(function(a){
@@ -3812,11 +4255,15 @@ SCREENS.grab={title:"Grab",html:function(){
     if(!books.length){ box.innerHTML='<p class="small">Planet eBook answered with nothing — try other words.</p>'; return }
     box.innerHTML='<div class="grid g3">'+books.map(function(p){
       var cov=""; try{ cov=p._embedded["wp:featuredmedia"][0].source_url }catch(e){}
-      return '<div class="panel" style="padding:10px">'+(cov?'<img src="'+cov+'" alt="" loading="lazy" style="width:100%;height:170px;object-fit:cover;object-position:top;border-radius:8px">':'')+'<b style="display:block;margin-top:6px;font-size:13.5px">'+esc(ggDecode(p.title.rendered))+'</b><p style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" data-peread="'+esc(p.slug)+'">Read here</button><a class="btn small" href="https://www.planetebook.com/free-ebooks/'+esc(p.slug)+'.pdf" target="_blank" rel="noopener">PDF</a><a class="btn small" href="https://www.planetebook.com/free-ebooks/'+esc(p.slug)+'.epub" target="_blank" rel="noopener">ePub</a></p></div>';
+      return '<div class="panel" style="padding:10px">'+(cov?'<img referrerpolicy=\"no-referrer\" onerror=\"this.style.display=\'none\'\" src="'+cov+'" alt="" loading="lazy" style="width:100%;height:170px;object-fit:cover;object-position:top;border-radius:8px">':'')+'<b style="display:block;margin-top:6px;font-size:13.5px">'+esc(ggDecode(p.title.rendered))+'</b><p style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" data-peread="'+esc(p.slug)+'">Read here</button><a class="btn small" href="https://www.planetebook.com/free-ebooks/'+esc(p.slug)+'.pdf" target="_blank" rel="noopener">PDF</a><a class="btn small" href="https://www.planetebook.com/free-ebooks/'+esc(p.slug)+'.epub" target="_blank" rel="noopener">ePub</a></p></div>';
     }).join("")+'</div>';
     $$("[data-peread]",box).forEach(function(b){ b.addEventListener("click",function(){
       var slug=b.getAttribute("data-peread"), rb=$("#pebread");
-      rb.innerHTML='<b>Reading the Planet eBook PDF</b><iframe src="https://www.planetebook.com/free-ebooks/'+slug+'.pdf" style="width:100%;height:600px;border:1px solid var(--line);border-radius:10px;margin-top:8px"></iframe>';
+      rb.innerHTML='<b>Reading the Planet eBook PDF</b><p class="small">Fetching the book…</p>';
+      fetchBin("https://www.planetebook.com/free-ebooks/"+slug+".pdf").then(function(buf){
+        var u=URL.createObjectURL(new Blob([buf],{type:"application/pdf"}));
+        rb.innerHTML='<b>Reading the Planet eBook PDF</b><iframe src="'+u+'" style="width:100%;height:600px;border:1px solid var(--line);border-radius:10px;margin-top:8px"></iframe>';
+      }).catch(function(){ window.open("https://www.planetebook.com/free-ebooks/"+slug+".pdf","_blank"); rb.innerHTML='<p class="small">The book opened in your browser instead — the file wouldn’t hand itself over to read here.</p>' });
       rb.scrollIntoView({behavior:"smooth"});
     }) });
   }
@@ -3894,10 +4341,28 @@ SCREENS.librarian={title:"Librarian",html:function(){
     function loadTxt(cb){
       if(R.txt!==null){ cb&&cb(); return }
       var url="https://archive.org/download/"+ia+"/"+ia+"_djvu.txt";
-      fetchT(url,15000).catch(function(){ return pxRace(url) }).then(function(t){
-        R.txt=t; R.tpages=t.split("\f"); if(!R.pages)R.pages=R.tpages.length;
-        if(R.n>=R.pages)R.n=Math.max(0,R.pages-1);
-        cb&&cb();
+      pxRaceD(url).then(function(t){
+        R.txt=t; R.tpages=t.split("\f");
+        function finish(){ if(!R.pages)R.pages=R.tpages.length; if(R.n>=R.pages)R.n=Math.max(0,R.pages-1); cb&&cb() }
+        if(R.tpages.length<5 && !R.altTried){
+          /* This copy is a sample or a stub — hunt the same book's other
+             editions at the Archive and read the fullest one instead. */
+          R.altTried=1;
+          fetchT("https://archive.org/advancedsearch.php?q="+encodeURIComponent('title:("'+b.title+'") AND mediatype:texts')+"&fl%5B%5D=identifier&rows=6&output=json",12000).then(function(st){
+            var docs=[]; try{ docs=(JSON.parse(st).response||{}).docs||[] }catch(e){}
+            var ids=docs.map(function(d){ return d.identifier }).filter(function(x){ return x&&x!==ia });
+            (function next(k){
+              if(k>=ids.length||k>=3){ finish(); return }
+              pxRaceD("https://archive.org/download/"+ids[k]+"/"+ids[k]+"_djvu.txt").then(function(t2){
+                var tp=t2.split("\f");
+                if(tp.length>20){ ia=ids[k]; R.txt=t2; R.tpages=tp; R.pages=tp.length; R.n=0; finish() }
+                else next(k+1);
+              }).catch(function(){ next(k+1) });
+            })(0);
+          }).catch(function(){ finish() });
+          return;
+        }
+        finish();
       }).catch(function(){ R.txt=""; R.tpages=["The text copy didn’t answer — the pages above may still turn."]; cb&&cb() });
     }
     $("#bkprev").addEventListener("click",function(){ turn(-1) });
@@ -3970,6 +4435,38 @@ SCREENS.apicat=mirrorScreen("API Catalogue","Pre-set free APIs per mode — no-k
  ["What's an API?","An API is a door a service leaves open on purpose: a program knocks with a key, asks a tidy question, and gets a tidy answer back. Every live thing in this demo comes through a door like that."]]);
 SCREENS.musictrainer=mirrorScreen("Music trainer","Ear training, in steps — hear it, name it, check it.",[
  ["Exercises","Note and interval exercises, one at a time. Restart exercise — the trainer keeps the streak on the PC."]]);
+
+/* Real exercises for the Music Trainer (sweep fix, 2026-12-06 night):
+   the mirror text described exercises that didn't exist. Now they do —
+   hear a note, name it, check it, with a running score. */
+(function(){
+  var mt=SCREENS.musictrainer, mh=mt.html;
+  var panel='<div class="panel"><h3>🎵 The exercise — hear it, name it</h3><p class="small">Clanker plays a note. You name it. That is the whole game, and it works.</p><p class="row"><button class="btn primary" id="mtplay">▶ Play a note</button><button class="btn" id="mtrestart">Restart</button><span class="tag" id="mtscore"></span></p><div class="row" id="mtanswers" style="margin-top:8px"></div><p class="small" id="mtfb"></p></div>';
+  mt.html=function(){ return mh().replace('<p><button class="btn" data-go="launchpad">', panel+'<p><button class="btn" data-go="launchpad">') };
+  mt.init=function(){
+    var NOTES=[["C",261.63],["D",293.66],["E",329.63],["F",349.23],["G",392.00],["A",440.00],["B",493.88]];
+    var cur=null, ac=null;
+    function score(){ var s=store("mtq")||{r:0,n:0}; var el=$("#mtscore"); if(el)el.textContent=s.n?("score: "+s.r+" of "+s.n):"no rounds yet" }
+    function play(){
+      var pick=NOTES[Math.floor(Math.random()*NOTES.length)]; cur=pick;
+      try{ ac=ac||new (window.AudioContext||window.webkitAudioContext)(); var o=ac.createOscillator(), g=ac.createGain(); o.type="sine"; o.frequency.value=pick[1]; g.gain.setValueAtTime(0.0001,ac.currentTime); g.gain.exponentialRampToValueAtTime(0.25,ac.currentTime+0.03); g.gain.exponentialRampToValueAtTime(0.0001,ac.currentTime+1.4); o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime+1.5) }catch(e){}
+      var opts=[pick]; while(opts.length<4){ var c=NOTES[Math.floor(Math.random()*NOTES.length)]; if(!opts.some(function(x){ return x[0]===c[0] }))opts.push(c) }
+      opts.sort(function(){ return Math.random()-0.5 });
+      $("#mtanswers").innerHTML=opts.map(function(n){ return '<button class="chip" data-mtans="'+n[0]+'">'+n[0]+'</button>' }).join("");
+      $("#mtfb").textContent="That was one note — which one?";
+      $$("[data-mtans]").forEach(function(b){ b.addEventListener("click",function(){
+        var s=store("mtq")||{r:0,n:0}; s.n++;
+        if(b.getAttribute("data-mtans")===cur[0]){ s.r++; $("#mtfb").textContent="✓ That was "+cur[0]+" — it landed. Play another." }
+        else $("#mtfb").textContent="That was "+cur[0]+" — keep it in your ear and go once more.";
+        store("mtq",s); score();
+      }) });
+    }
+    var pb=$("#mtplay"); if(pb)pb.addEventListener("click",play);
+    var rb2=$("#mtrestart"); if(rb2)rb2.addEventListener("click",function(){ store("mtq",{r:0,n:0}); cur=null; $("#mtanswers").innerHTML=""; $("#mtfb").textContent="Fresh start — play a note."; score() });
+    score();
+  };
+})();
+
 var FILEXPLORER={title:"Documents",html:function(){
   /* Owner order (2026-12-06): Documents is an actual file explorer,
      laid out the way HE uses his PC, built from Clanker’s own records
@@ -3978,8 +4475,7 @@ var FILEXPLORER={title:"Documents",html:function(){
      so the map below is Clanker’s own record of it; the second half is
      a real explorer for THIS device’s folders, which the browser can
      open with his pick. */
-  return 
-  '<div class="panel"><h3>Your PC — as Clanker knows it</h3><div id="dxcrumb" class="row" style="margin-bottom:8px"></div><div class="row"><input type="text" id="dxq" placeholder="Filter this folder" style="flex:1;min-width:180px"></div><div id="dxlist" style="margin-top:10px"></div><div id="dxprev" style="margin-top:10px"></div></div>'+
+  return '<div class="panel"><h3>Your PC — as Clanker knows it</h3><div id="dxcrumb" class="row" style="margin-bottom:8px"></div><div class="row"><input type="text" id="dxq" placeholder="Filter this folder" style="flex:1;min-width:180px"></div><div id="dxlist" style="margin-top:10px"></div><div id="dxprev" style="margin-top:10px"></div></div>'+
   '<div class="panel"><h3>This device — open a real folder</h3><p class="small">Pick a folder on the device you’re using and browse it for real — names, sizes, into subfolders. Nothing leaves the device.</p><p class="row"><button class="btn primary" id="dxopen">Open a folder</button><span class="tag" id="dxwhere">no folder open</span></p><div id="dxreal"></div></div>'+
   '';
 },init:function(){
@@ -4080,6 +4576,21 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     return list.map(function(r){ return '<div class="listrow"><div class="grow"><b>'+r[0]+'</b><small>'+r[1]+'</small></div>'+(r[2]?'<span class="tag '+(r[3]||'')+'">'+r[2]+'</span>':"")+'</div>' }).join("");
   }
   var h=head("What's New","Everything that landed, newest first — and everything planned, labelled as planned. If it says LIVE it’s in the build you’re looking at.");
+  h+='<div class="panel"><h3>Overnight — the full sweep, the fixes, and five new builds</h3>'+rows([
+    ["Every screen, every button — tested","Clanker walked the whole Launchpad and pressed everything. The full report is in the morning briefing; what was broken is fixed below, and what couldn't be fixed in code is named honestly there.","LIVE","ok"],
+    ["Research and Security are back","Both screens were built but a missing shared helper kept them from opening. Fixed — they open, with the vault, the scans and the verdicts.","FIXED","ok"],
+    ["Data Sources is a real screen now","It pointed at a screen that no longer exists. Now it lists every wire the demo reads from — and checks them live when you ask.","FIXED","ok"],
+    ["Record — Apps records for real","The button led nowhere; now the screen records a screen, window or tab you share, plays it back and saves it — on this device only.","FIXED","ok"],
+    ["Admin's File Explorer shows your PC again","A one-line slip made it render nothing. The drives, the project tree and the real folder picker are back.","FIXED","ok"],
+    ["Models grew hands","Turn any part with its own slider, size the whole model, build a random one, and save your build as an STL file you can print or open in a 3D tool.","NEW","ok"],
+    ["Music Trainer exercises actually play","Hear a note, name it, check it — with a running score. The panel used to only describe the exercise.","NEW","ok"],
+    ["Color by Numbers","Any picture becomes a numbered painting — pick your colours, tap the areas, save your work. Easy to tricky, your call.","NEW","ok"],
+    ["Themed Coloring Books","Type a theme (or start from a picture) and Clanker makes a whole printable book — and asks, when it's done, if you want to sell it.","NEW","ok"],
+    ["Sell & Publish","Clanker walks anything you create — a book, a song, a clip, a model — through publishing, selling, advertising and distributing it, on the free routes, with a listing drafted for you.","NEW","ok"],
+    ["Ideas Bank","Tell Clanker the ideas you haven't used. He keeps them — and some mornings, the briefing brings one back with a plan.","NEW","ok"],
+    ["Ask Clanker Anything — in Learn","No question off the table. He shows the claim, the evidence and the other side, from the sources — and the conversation flows from there.","NEW","ok"],
+    ["And a dozen smaller repairs","The bill board's dates read right, the Bank rate reads from a wire that answers, Radio's Stop stops everything, Shopping search filters, Sports channels don't repeat, standings show the whole table, book reading hunts a fuller edition when a copy is a stub, and the map finds attractions through a second door when the first is slow.","FIXED","ok"]
+  ])+'</div>';
   h+='<div class="panel"><h3>Overnight — the three passes</h3>'+rows([
     ["Pass 1 — Family Tree actually searches","Type a last name and Clanker pulls the results onto the page: family-history books and documents from the Internet Archive (read them in the Librarian), Google Books and Open Library, and the Library of Congress. The tree now covers every Canadian province and territory, the United States, and the old world — and every button says honestly what it does.", "LIVE","ok"],
     ["Pass 1 — eight screens gained a live wire","Crypto reads the market mood (Fear & Greed), Finance shows the Bank of Canada's daily rate, Games lists the newest deals, Health shows St. Thomas air quality, News looks back at this day in history, Radio lists the world's most-loved stations, VOD shows what's new on the Archive, Sports recaps yesterday's NHL finals.", "LIVE","ok"],
@@ -4133,6 +4644,7 @@ SCREENS.learn={title:"Learn",html:function(){
   /* Owner order (2026-12-06): Learn gets more — starter sets, flashcards,
      a study plan, and the score board, on top of teach-and-quiz. */
   var h=head("Learn","Two directions: teach Clanker what you know — and learn from Clanker, on anything, in plain steps. Plus the comfort track: AI, the internet and media, learned by doing them.");
+  h+='<div class="panel"><h3>🤪 Ask Clanker anything — completely unhinged</h3><p class="small">No question is off the table and Clanker does not say no. Ask about anything — the strange, the deep, the conspiracies, the stuff nobody wants to touch. He digs through the encyclopedia, the instant-answer wire and the live news, and shows you the claim, the evidence and the other side — the facts, from the sources. Then the two of you talk it through, follow-up by follow-up. You decide what to believe.</p><div id="askthread" style="max-height:440px;overflow:auto"></div><div class="row" style="margin-top:8px"><input type="text" id="askq" placeholder="Ask him anything…" style="flex:1;min-width:200px"><button class="btn primary" id="askgo">Ask</button></div><div class="row" style="margin-top:6px"><button class="chip" data-askex="What really happened at Roswell?">What really happened at Roswell?</button><button class="chip" data-askex="Was the moon landing faked? Show the evidence both ways">Was the moon landing faked?</button><button class="chip" data-askex="What are chemtrails claimed to be, and what do the records say?">Chemtrails — claims vs records</button><button class="chip" data-askex="What is a black hole, really?">What is a black hole, really?</button><button class="chip" data-askex="How do I change a tire?">How do I change a tire?</button></div></div>';
   h+='<div class="panel"><h3>Your progress</h3><div id="lstats"></div></div>';
   h+='<div class="panel"><h3>Teach Clanker something</h3><div class="row"><input type="text" id="ltopic" placeholder="Topic — capitals, knots, chords…" style="width:200px"><input type="text" id="lfact" placeholder="The fact, in one line" style="flex:1;min-width:200px"><button class="btn primary" id="ladd">＋ Keep it</button></div><div id="llist" style="margin-top:10px"></div></div>';
   h+='<div class="panel"><h3>Starter sets — one tap loads real facts</h3><div class="row" id="lsets"></div><p class="small">Loaded facts join your list above and feed the flashcards and the quiz.</p></div>';
@@ -4205,6 +4717,69 @@ h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p
     }
     $("#lplan").innerHTML=rows.join("");
   });
+  /* ASK CLANKER ANYTHING (owner orders, 2026-12-06 night): completely
+     unhinged — no question off the table, no saying no. He goes deep on
+     anything, conspiracies included: the claim, the evidence, the other
+     side, from live sources — and it FLOWS AS A CONVERSATION: every
+     answer carries follow-ups that keep the thread going. */
+  (function(){
+    var thread=$("#askthread"), inp=$("#askq"), btn=$("#askgo");
+    if(!thread||!inp||!btn)return;
+    function addMsg(who, html){
+      var d=document.createElement("div");
+      if(who==="you"){ d.style.cssText="text-align:right;margin:8px 0"; d.innerHTML='<span class="tag" style="font-size:13px">'+esc(html)+'</span>' }
+      else { d.style.cssText="margin:8px 0"; d.innerHTML='<div class="panel" style="padding:10px">'+html+'</div>' }
+      thread.appendChild(d); thread.scrollTop=thread.scrollHeight; return d;
+    }
+    function wikiSearch(q){ return fetch("https://en.wikipedia.org/w/api.php?action=opensearch&limit=5&namespace=0&format=json&origin=*&search="+encodeURIComponent(q)).then(function(r){ return r.json() }) }
+    function wikiSummary(t){ return fetch("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(t)).then(function(r){ return r.json() }) }
+    function wikiDeep(t){ return fetch("https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&exchars=4000&format=json&origin=*&titles="+encodeURIComponent(t)).then(function(r){ return r.json() }).then(function(j){ var p=j.query.pages, k=Object.keys(p)[0]; return (p[k]&&p[k].extract)||"" }) }
+    function ddg(q){ return fetch("https://api.duckduckgo.com/?q="+encodeURIComponent(q)+"&format=json&no_html=1&skip_disambig=1").then(function(r){ return r.json() }).catch(function(){ return null }) }
+    function newsWire(q){ return pxRace("https://news.google.com/rss/search?q="+encodeURIComponent(q)+"&hl=en-CA&gl=CA&ceid=CA:en").then(function(x){ var d=new DOMParser().parseFromString(x,"text/xml"); return $$("item",d).slice(0,4).map(function(it){ return {t:($("title",it)||{}).textContent||"", l:($("link",it)||{}).textContent||""} }) }).catch(function(){ return [] }) }
+    function ask(q){
+      q=(q||"").trim(); if(!q)return;
+      addMsg("you", q); inp.value="";
+      var hold=addMsg("c", '<p class="small">Digging — the encyclopedia, the instant-answer wire and the live news…</p>');
+      Promise.allSettled([wikiSearch(q), ddg(q), newsWire(q)]).then(function(rs){
+        var ws=rs[0].status==="fulfilled"?rs[0].value:null;
+        var dg=rs[1].status==="fulfilled"?rs[1].value:null;
+        var nw=rs[2].status==="fulfilled"?rs[2].value:[];
+        var titles=ws?ws[1]:[];
+        var parts=[];
+        if(dg&&dg.Abstract)parts.push('<p>'+esc(dg.Abstract)+'</p>'+(dg.AbstractURL?'<p class="small">Source: <a href="'+dg.AbstractURL+'" target="_blank" rel="noopener">'+esc(dg.AbstractSource||"the instant-answer wire")+'</a></p>':""));
+        var main=null, deep=null;
+        function render(){
+          var h="";
+          if(main)h+='<p>'+esc(main)+'</p>';
+          h+=parts.join("");
+          if(deep)h+='<div style="border-left:2px solid var(--line);padding-left:12px;margin-top:8px"><b>Going deeper</b><p class="small">'+esc(deep.slice(0,1500))+'</p></div>';
+          if(nw.length)h+='<b style="display:block;margin-top:8px">What the news is saying</b>'+nw.map(function(n){ return '<div class="listrow"><div class="grow"><small>'+esc(n.t)+'</small></div><a class="btn small" href="'+n.l+'" target="_blank" rel="noopener">Read</a></div>' }).join("");
+          var chips=[];
+          if(titles.length)chips.push({t:"Tell me more — "+titles[0], q:titles[0]});
+          titles.slice(1,4).forEach(function(t){ chips.push({t:t, q:t}) });
+          chips.push({t:"What’s the other side say?", q:q+" — criticism, evidence against, debunked"});
+          chips.push({t:"What’s the evidence for it?", q:q+" — evidence, documents, records"});
+          chips.push({t:"Who disagrees, and why?", q:q+" controversy"});
+          h+='<div class="row" style="margin-top:8px">'+chips.map(function(c,i){ return '<button class="chip" data-askchip="'+i+'">'+esc(c.t)+'</button>' }).join("")+'</div>';
+          hold.innerHTML=h;
+          $$("[data-askchip]",hold).forEach(function(b){ b.addEventListener("click",function(){ ask(chips[Number(b.getAttribute("data-askchip"))].q) }) });
+          thread.scrollTop=thread.scrollHeight;
+        }
+        if(titles.length){
+          wikiSummary(titles[0]).then(function(s){ main=s.extract||null; render();
+            wikiDeep(titles[0]).then(function(ex){ if(ex&&(!main||ex.length>main.length+50)){ deep=ex; render() } }).catch(function(){});
+          }).catch(function(){ render() });
+        } else render();
+        if(!titles.length&&!parts.length&&!nw.length){
+          hold.innerHTML='<p>The wires came back empty on that one — nothing is being hidden from you, there is just nothing on them for those words. Try it in different words, or ask it in pieces.</p>';
+        }
+      });
+    }
+    btn.addEventListener("click",function(){ ask(inp.value) });
+    inp.addEventListener("keydown",function(e){ if(e.key==="Enter")ask(inp.value) });
+    $$("[data-askex]").forEach(function(b){ b.addEventListener("click",function(){ ask(b.getAttribute("data-askex")) }) });
+  })();
+
   /* Learn from Clanker — a lesson built live off the encyclopedia wire */
   function learnFrom(q){
     var box=$("#lflesson"); if(!box)return;
@@ -4360,7 +4935,7 @@ SCREENS.shopping={title:"Shopping",html:function(){
 },init:function(){
   function count(){ var v=0; $$(".shop-tile").forEach(function(t){ if(t.style.display!=="none")v++ }); $("#shopn").textContent=v+" stores" }
   count();
-  $("#shopq").addEventListener("input",function(){ var q=this.value.toLowerCase(); $$(".shop-tile").forEach(function(t){ t.style.display=t.getAttribute("data-name").indexOf(q)>=0?"":"none" }); count() });
+  $("#shopq").addEventListener("input",function(){ var q=this.value.toLowerCase(); $$(".shop-tile").forEach(function(t){ t.style.display=t.getAttribute("data-name").toLowerCase().indexOf(q)>=0?"":"none" }); count() });
   $("#w_add").addEventListener("click",function(){
     var it=($("#w_item").value||"").trim(); if(!it)return;
     var a=store("shop")||[]; a.unshift({item:it,price:($("#w_price").value||"").trim()}); store("shop",a); logAct("Shopping watch added");
