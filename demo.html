@@ -766,7 +766,7 @@ document.addEventListener("click",function(e){
 "use strict";
 /* ================= Launchpad inventory (from his app) ================= */
 var LP_GROUPS=[
- ["HOME",[["Weather","weather","St. Thomas — now, the hours, the week"],["Learn","learn","Clank-It \u00b7 study plan \u00b7 quiz"],["Agents","agents","Tools \u00b7 channels \u00b7 tasks \u00b7 memory"],["Research","research","Checked reports & verdicts"],["Get Started","getstarted","First run & system requirements"],["What's New","whatsnew","Recent changes, newest first"],["API Catalogue","apicat","Pre-set free APIs per mode"]]],
+ ["HOME",[["Learn","learn","Clank-It \u00b7 study plan \u00b7 quiz"],["Agents","agents","Tools \u00b7 channels \u00b7 tasks \u00b7 memory"],["Research","research","Checked reports & verdicts"],["Get Started","getstarted","First run & system requirements"],["What's New","whatsnew","Recent changes, newest first"],["API Catalogue","apicat","Pre-set free APIs per mode"]]],
  ["CREATE",[["Create","create","AI generators — pics, clips, code & more"],["AI Clips","genclips","Generate clips with AI"],["AI Code","gencode","Generate code with AI"],["Compilations","compile","Clips + music, one video"],["Models","models","View, move & cut 3D"],["Remaster","remaster","Disassemble \u2192 reassemble \u2192 rebrand"],["Sell & Publish","sell","Publish, sell, advertise & distribute what you make"],["Ideas Bank","ideas","Every idea you have had and not used yet — kept safe"],["Music Trainer","musictrainer","Ear training, in steps"],["Job Audio","audio","Mics, speakers & presets"]]],
  ["WATCH",[["VOD","media","Movies & Shows · public domain shelf"],["PVR","pvr","Record what plays · recordings live here"],["Streams","streams","Live services"],["Creators","creators","New from the people you follow"],["Live Guide","guide","Now, next & later"],["Sports","sports","Desk · live scores · sports channels"],["Music","music","Your generated songs & sources"],["News","news","Headlines & weather alerts"],["Radio","radio","AM · FM · Internet — live streams"]]],
  ["PLAY",[["Games","games","Minecraft & library"],["Record — Games","gamerecord","Gameplay clips & sessions"],["Mods","mods","Load orders"],["Kids","kids","Family games"]]],
@@ -1248,6 +1248,7 @@ SCREENS.media={title:"VOD",html:function(){
   h+='<div class="panel"><h3>\uD83C\uDFAD Cartoons &amp; dubbed anime — WCOstream</h3><p class="small">New cartoons and new dubbed anime — English first, per the house rule (the one exception: brand-new Dragon Ball). Shown inside Clanker; if the site puts up a wall in your browser, its own page is one tap below.</p><p class="small">WCOstream\u2019s screen comes up blank inside any other app (checked in the browser, 2026-12-07) \u2014 so this desk opens it on its own page, the standing exception.</p><p class="row"><a class="btn primary" href="https://www.wcostream.tv/" target="_blank" rel="noopener">Open WCOstream \u2014 cartoons &amp; dubbed anime</a></p></div>';
   h+='<div class="panel"><h3>\uD83C\uDFAC New movies — UltraVid</h3><p class="small">The new-movie shelf the owner actually uses. UltraVid refuses to be shown inside another app (its own frame rule), so this desk opens it on its own page — the same standing exception as the booking desks.</p><p class="row"><a class="btn primary" href="https://ultravid.ca/" target="_blank" rel="noopener">Open UltraVid — new movies</a></p></div>';
   h+='<div class="panel"><h3>\uD83D\uDCFA New TV shows &amp; full seasons — BSTSRS</h3><p class="small">New shows and complete seasons, shown right here inside Clanker (no frame wall found Dec 7). If a player inside refuses, the site\u2019s own page is one tap below.</p><iframe src="https://bstsrs.in/index.php" style="width:100%;height:560px;border:0;border-radius:10px;background:#0a0f16" loading="lazy" title="BSTSRS — new TV shows and full seasons"></iframe><p class="row" style="margin-top:8px"><a class="btn small" href="https://bstsrs.in/index.php" target="_blank" rel="noopener">Open BSTSRS on its own page</a></p></div>';
+  h+='<div class="panel"><h3>\uD83C\uDFD4\uFE0F South Park — official episodes</h3><p class="small">The 24/7 channel is Pluto\u2019s and Pluto only lets its own site play it (the guide carries it as a desk row). The episodes themselves live free at the official South Park site — it won\u2019t frame inside another app, so the desk opens it on its own page.</p><p class="row"><a class="btn primary" href="https://southpark.cc.com/" target="_blank" rel="noopener">Open southpark.cc.com — full episodes</a></p></div>';
   h+='<div class="panel"><h3>\uD83E\uDDE2 Torrent desks — movies &amp; shows</h3><p class="small">For the download shelf (the PC side handles the client; these are the desks). Both refuse to be shown inside another app — their own frame rule — so they open on their own pages, the standing exception. Note: the torrentgalaxy-official.is address going around is dead; the working desk is torrentgalaxy.net, the same one Grab uses.</p><p class="row"><a class="btn primary" href="https://yts.pw/browse-movies" target="_blank" rel="noopener">YTS — browse movies</a><a class="btn" href="https://torrentgalaxy.net/" target="_blank" rel="noopener">TorrentGalaxy — movies &amp; shows</a></p></div>';
   h+='<div data-vpane="movies">';
   h+='<div class="panel"><div class="row"><input type="text" id="vodq" placeholder="Search the catalogue…" style="flex:1;min-width:180px"><span class="tag" id="vodcount">…</span></div><div id="vodhist"></div><h3 style="margin-top:10px">Movies — free &amp; playable here</h3><div id="vodrail" style="display:flex;gap:12px;overflow-x:auto;padding:6px 2px 12px"></div><h3 style="margin-top:6px">Included with Prime</h3><div id="primerail" style="display:flex;gap:12px;overflow-x:auto;padding:6px 2px 12px"></div><div id="vshowdetail"></div><h3 style="margin-top:6px">Series — discover</h3><div id="showrail" style="display:flex;gap:12px;overflow-x:auto;padding:6px 2px 12px"><p class="small">Pulling the series shelf…</p></div><div id="vodgrid" style="margin-top:8px"></div></div>';
@@ -2105,8 +2106,11 @@ SCREENS.news={title:"News",html:function(){
      Weather alerts: ONE row per alert — Environment Canada issues the
      same alert once per zone, and the old screen printed every zone as
      its own row (the same alert eight times). */
-  return head("News","Your local papers, readable right here — plus Canada and hockey.")+
+  return head("News","Weather and alerts up top — they\u2019re news — then your local papers, Canada and hockey.")+
   '<div class="panel" id="nreader" style="display:none"></div>'+
+  '<div class="panel"><h3>\u26A0\uFE0F Weather alerts — Ontario</h3><div id="nwx"><p class="small">Checking Environment Canada…</p></div></div>'+
+  '<div class="panel"><h3>St. Thomas — right now</h3><p class="small" id="wxnow">Pulling the weather wire…</p><p class="small">Alerts are Environment Canada\u2019s word, never altered — <a href="https://weather.gc.ca/en/location/index.html?coords=42.779,-81.183" target="_blank" rel="noopener">the official St. Thomas page</a> carries them.</p></div>'+
+  '<div class="panel"><h3>Full forecast — St. Thomas</h3><div id="wxhour" class="row" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px"><p class="small">Pulling the hours…</p></div><div id="wxdays" style="margin-top:6px"></div></div>'+
 
   '<div class="panel"><h3>St. Thomas Police — reports</h3><div id="nstps"><p class="small">Pulling the latest reports…</p></div><p class="row" style="margin-top:8px"><a class="btn small" href="https://www.facebook.com/StThomasPoliceService" data-ext>STPS on Facebook</a><a class="btn small" href="https://www.stthomaspolice.ca/" data-ext>Their site</a></p><p class="small">The reports the St. Thomas Police Service posts — their Facebook page is where they land first; the headlines above gather them here.</p></div>'+
   '<div class="panel"><h3>📅 On this day in history</h3><div data-autoload="p1OnThisDay"><p class="small">Looking back…</p></div></div>'+
@@ -2118,6 +2122,37 @@ SCREENS.news={title:"News",html:function(){
   '<div class="panel"><h3>Canada — CBC</h3><div id="ntop"><p class="small">Pulling the news wire…</p></div></div>'+
   '<div class="panel"><h3>Hockey headlines</h3><div id="nhl"><p class="small">Pulling the sports wire…</p></div></div>';
 },init:function(){
+
+
+  fetch("https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=100").then(function(r){return r.json()}).then(function(d){
+    var byName={}, order=[];
+    (d.features||[]).forEach(function(f){ var p=f.properties||{}; if(!/ON|Ontario/i.test(JSON.stringify(p).slice(0,400)))return;
+      var nm=p.alert_name_en||p.alert_name||""; if(!nm)return;
+      if(!byName[nm]){ byName[nm]={name:nm,text:(p.alert_text_en||p.description||""),zones:0}; order.push(nm) }
+      byName[nm].zones++;
+    });
+    var list=order.slice(0,5).map(function(nm){ return byName[nm] });
+    $("#nwx").innerHTML=list.length?list.map(function(a){
+      return '<div class="listrow"><div class="grow"><b>'+esc(a.name)+'</b><small>'+esc(a.text.slice(0,220))+(a.zones>1?' ('+a.zones+' zones under this one alert)':'')+'</small></div><span class="tag warn">ALERT</span></div>' }).join("")
+      :'<p class="small">No Ontario alerts on the board right now.</p>';
+  }).catch(function(){ $("#nwx").innerHTML='<p class="small">Environment Canada\'s wire didn\'t answer.</p>' });
+    fetch("https://api.open-meteo.com/v1/forecast?latitude=42.78&longitude=-81.18&current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&forecast_days=7&timezone=America%2FToronto").then(function(r){return r.json()}).then(function(d){
+    var c=d.current, codes={0:"Clear",1:"Mainly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Fog",51:"Light drizzle",53:"Drizzle",55:"Drizzle",56:"Freezing drizzle",57:"Freezing drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Freezing rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow grains",80:"Showers",81:"Showers",82:"Heavy showers",85:"Snow showers",86:"Snow showers",95:"Thunderstorm",96:"Thunderstorm, hail",99:"Thunderstorm, hail"};
+    var icons={0:"☀️",1:"🌤️",2:"⛅",3:"☁️",45:"🌫️",48:"🌫️",51:"🌦️",53:"🌦️",55:"🌦️",56:"🌦️",57:"🌦️",61:"🌧️",63:"🌧️",65:"🌧️",66:"🌧️",67:"🌧️",71:"🌨️",73:"🌨️",75:"🌨️",77:"🌨️",80:"🌦️",81:"🌦️",82:"🌦️",85:"🌨️",86:"🌨️",95:"⛈️",96:"⛈️",99:"⛈️"};
+    $("#wxnow").innerHTML="<b>"+Math.round(c.temperature_2m)+"°C</b> · "+(codes[c.weather_code]||"—")+" · wind "+Math.round(c.wind_speed_10m)+" km/h · humidity "+Math.round(c.relative_humidity_2m)+"% · today "+Math.round(d.daily.temperature_2m_min[0])+"° to "+Math.round(d.daily.temperature_2m_max[0])+"°";
+    var H=d.hourly, nowI=0;
+    for(var i=0;i<H.time.length;i++){ if(new Date(H.time[i])<=new Date())nowI=i }
+    var hh="";
+    for(var j=nowI;j<Math.min(nowI+24,H.time.length);j++){
+      var hr=new Date(H.time[j]).toLocaleString("en-CA",{timeZone:"America/Toronto",hour:"numeric"});
+      hh+='<div style="flex:0 0 auto;text-align:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;min-width:74px"><div class="small">'+esc(hr)+'</div><div style="font-size:19px">'+(icons[H.weather_code[j]]||"")+'</div><div><b>'+Math.round(H.temperature_2m[j])+'°</b></div><div class="small">'+(codes[H.weather_code[j]]||"")+'</div><div class="small" style="color:#6fd3ff">💧 '+(H.precipitation_probability[j]==null?"—":H.precipitation_probability[j]+"%")+'</div></div>';
+    }
+    $("#wxhour").innerHTML=hh;
+    var D=d.daily;
+    $("#wxdays").innerHTML=D.time.map(function(t,i){
+      var dn=new Date(t+"T12:00:00").toLocaleDateString("en-CA",{timeZone:"America/Toronto",weekday:"long"});
+      return '<div class="listrow"><div class="grow"><b>'+(i===0?"Today":dn)+'</b><small>'+(icons[D.weather_code[i]]||"")+' '+(codes[D.weather_code[i]]||"")+' · 💧 '+(D.precipitation_probability_max[i]==null?"—":D.precipitation_probability_max[i]+"%")+' · wind to '+Math.round(D.wind_speed_10m_max[i])+' km/h</small></div><span><b>'+Math.round(D.temperature_2m_max[i])+'°</b> <span class="dim">/ '+Math.round(D.temperature_2m_min[i])+'°</span></span></div>' }).join("");
+  }).catch(function(){ $("#wxnow").textContent="The weather wire didn't answer — the official page link above always works." });
   function px(u){ return pxRace(u) }
   function rssItems(t){
     var doc=new DOMParser().parseFromString(t,"text/xml"), items=doc.querySelectorAll("item"), out=[];
@@ -4818,45 +4853,7 @@ function research(){
   $("#ftgo").addEventListener("click",research);
   $("#ftname").addEventListener("keydown",function(e){ if(e.key==="Enter")research() });
 }};
-SCREENS.weather={title:"Weather",html:function(){
-  var h=head("Weather","St. Thomas — right now, the next 24 hours, and the week, from the weather wire.");
-  h+='<div class="panel"><h3>St. Thomas — right now</h3><p class="small" id="wxnow">Pulling the weather wire…</p><p class="small">Alerts are Environment Canada\u2019s word, never altered — <a href="https://weather.gc.ca/en/location/index.html?coords=42.779,-81.183" target="_blank" rel="noopener">the official St. Thomas page</a> carries them.</p></div>';
-  h+='<div class="panel"><h3>\u26A0\uFE0F Weather alerts — Ontario</h3><div id="wxalerts"><p class="small">Checking Environment Canada…</p></div><p class="small">Moved here from News (owner, 2026-12-07): weather lives on the Weather screen, alerts included.</p></div>';
-  h+='<div class="panel"><h3>Full forecast — St. Thomas</h3><div id="wxhour" class="row" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px"><p class="small">Pulling the hours…</p></div><div id="wxdays" style="margin-top:6px"></div><p class="small">The full picture — the next 24 hours, then the week — rebuilt in the app from the weather wire, the way a forecast should read.</p></div>';
-  h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
-  return h;
-},init:function(){
 
-  fetch("https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=100").then(function(r){return r.json()}).then(function(d){
-    var byName={}, order=[];
-    (d.features||[]).forEach(function(f){ var p=f.properties||{}; if(!/ON|Ontario/i.test(JSON.stringify(p).slice(0,400)))return;
-      var nm=p.alert_name_en||p.alert_name||""; if(!nm)return;
-      if(!byName[nm]){ byName[nm]={name:nm,text:(p.alert_text_en||p.description||""),zones:0}; order.push(nm) }
-      byName[nm].zones++;
-    });
-    var list=order.slice(0,5).map(function(nm){ return byName[nm] });
-    $("#wxalerts").innerHTML=list.length?list.map(function(a){
-      return '<div class="listrow"><div class="grow"><b>'+esc(a.name)+'</b><small>'+esc(a.text.slice(0,220))+(a.zones>1?' ('+a.zones+' zones under this one alert)':'')+'</small></div><span class="tag warn">ALERT</span></div>' }).join("")
-      :'<p class="small">No Ontario alerts on the board right now.</p>';
-  }).catch(function(){ $("#wxalerts").innerHTML='<p class="small">Environment Canada\'s wire didn\'t answer.</p>' });
-    fetch("https://api.open-meteo.com/v1/forecast?latitude=42.78&longitude=-81.18&current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&forecast_days=7&timezone=America%2FToronto").then(function(r){return r.json()}).then(function(d){
-    var c=d.current, codes={0:"Clear",1:"Mainly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Fog",51:"Light drizzle",53:"Drizzle",55:"Drizzle",56:"Freezing drizzle",57:"Freezing drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Freezing rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow grains",80:"Showers",81:"Showers",82:"Heavy showers",85:"Snow showers",86:"Snow showers",95:"Thunderstorm",96:"Thunderstorm, hail",99:"Thunderstorm, hail"};
-    var icons={0:"☀️",1:"🌤️",2:"⛅",3:"☁️",45:"🌫️",48:"🌫️",51:"🌦️",53:"🌦️",55:"🌦️",56:"🌦️",57:"🌦️",61:"🌧️",63:"🌧️",65:"🌧️",66:"🌧️",67:"🌧️",71:"🌨️",73:"🌨️",75:"🌨️",77:"🌨️",80:"🌦️",81:"🌦️",82:"🌦️",85:"🌨️",86:"🌨️",95:"⛈️",96:"⛈️",99:"⛈️"};
-    $("#wxnow").innerHTML="<b>"+Math.round(c.temperature_2m)+"°C</b> · "+(codes[c.weather_code]||"—")+" · wind "+Math.round(c.wind_speed_10m)+" km/h · humidity "+Math.round(c.relative_humidity_2m)+"% · today "+Math.round(d.daily.temperature_2m_min[0])+"° to "+Math.round(d.daily.temperature_2m_max[0])+"°";
-    var H=d.hourly, nowI=0;
-    for(var i=0;i<H.time.length;i++){ if(new Date(H.time[i])<=new Date())nowI=i }
-    var hh="";
-    for(var j=nowI;j<Math.min(nowI+24,H.time.length);j++){
-      var hr=new Date(H.time[j]).toLocaleString("en-CA",{timeZone:"America/Toronto",hour:"numeric"});
-      hh+='<div style="flex:0 0 auto;text-align:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;min-width:74px"><div class="small">'+esc(hr)+'</div><div style="font-size:19px">'+(icons[H.weather_code[j]]||"")+'</div><div><b>'+Math.round(H.temperature_2m[j])+'°</b></div><div class="small">'+(codes[H.weather_code[j]]||"")+'</div><div class="small" style="color:#6fd3ff">💧 '+(H.precipitation_probability[j]==null?"—":H.precipitation_probability[j]+"%")+'</div></div>';
-    }
-    $("#wxhour").innerHTML=hh;
-    var D=d.daily;
-    $("#wxdays").innerHTML=D.time.map(function(t,i){
-      var dn=new Date(t+"T12:00:00").toLocaleDateString("en-CA",{timeZone:"America/Toronto",weekday:"long"});
-      return '<div class="listrow"><div class="grow"><b>'+(i===0?"Today":dn)+'</b><small>'+(icons[D.weather_code[i]]||"")+' '+(codes[D.weather_code[i]]||"")+' · 💧 '+(D.precipitation_probability_max[i]==null?"—":D.precipitation_probability_max[i]+"%")+' · wind to '+Math.round(D.wind_speed_10m_max[i])+' km/h</small></div><span><b>'+Math.round(D.temperature_2m_max[i])+'°</b> <span class="dim">/ '+Math.round(D.temperature_2m_min[i])+'°</span></span></div>' }).join("");
-  }).catch(function(){ $("#wxnow").textContent="The weather wire didn't answer — the official page link above always works." });
-}};
 SCREENS.canada={title:"Canada",html:function(){
   var h=head("Canada","Canadian sources, built in — Statistics Canada, Environment Canada, Library and Archives Canada, Nova Scotia Archives.");
   h+='<div class="panel"><h3>Ask Canada</h3><div class="row"><input type="text" id="canq" placeholder="Ask about Canada — a place, a service, a bit of history…" style="flex:1;min-width:200px"><button class="btn primary" id="canqgo">Search</button></div><div id="canres" style="margin-top:10px"></div><div id="canread" style="margin-top:10px"></div><p class="small">Results open right here. For a government form itself, Canada.ca keeps its own doors — <a href="https://www.canada.ca/en.html" target="_blank" rel="noopener">Canada.ca</a> — and the sources below open their own sites.</p></div>';
@@ -5656,8 +5653,9 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     ["Real line art, at last","The painters paint in colour and ignore the words \u2018line art\u2019 \u2014 proven the hard way this morning. A coloring page is now painted, then turned into real line art on the spot: black lines on white, ready to print and colour.","FIXED","ok"],
     ["Three dead buttons, fixed","The bottom \u2190 Back to Launchpad bar now ends EVERY screen (Music was skipping it), and a News Read button can no longer be killed by an apostrophe in its own headline \u2014 Monday's hockey headline was one of the casualties.","FIXED","ok"],
     ["Guide: English only, no world soccer, more shelves","Non-English channels are out of the Guide (French included), soccer is out unless a North American team is in it, and the Guide gains two shelves: 🎵 Music and 🗣 Talk Shows. Game Shows got deeper too — Game Show Network, The Price Is Right and more, every one gate-proven before it lists.","NEW","ok"],
+    ["Pluto streams hunted everywhere — same wall","The whole channel index, Pluto\u2019s three stream hosts and the community m3u lists (refreshed daily) were checked: every South Park / Price Is Right / Judge Judy stream on Earth routes back to Pluto\u2019s own servers, which answer only pluto.tv. Those lists play in TV-player apps, which don\u2019t enforce the browser\u2019s rule; a web demo must. The desks stand: Pluto\u2019s page from the guide, the official episodes site from VOD.","FIXED","ok"],
     ["South Park: Pluto\u2019s wall, named plainly","South Park 24/7 exists and its stream answers \u2014 but Pluto\u2019s server only allows pluto.tv to play it, so the guide can\u2019t list it as a playable channel. It now sits in TV Shows as a labelled desk row to Pluto\u2019s own page; in the PC app it plays inside. A Talk Shows channel (The Chat Show Channel) was added the same round.","FIXED","ok"],
-    ["If a site won\u2019t play inside, Clanker offers the download","The standing offer now (owner): when a site refuses to play or display properly inside Clanker — like the YouTube Liked list — Clanker offers to download the playlist, songs or videos to your own library, so they play and display properly inside. The Liked panel has the button; the list lives on the Music screen.","NEW","ok"],["Weather alerts live on the Weather screen now","News was carrying Environment Canada\u2019s alerts at the top; they moved to Weather, where weather lives. News leads with the papers.","FIXED","ok"],["English-only guide — second sweep","More non-English channels caught and kept out (French, Spanish, Italian, Bangla, Punjabi, Malayalam and Inuktitut feeds).","FIXED","ok"],["Slow channels get a calmer second chance","Channels that answer but stitch slowly (the Pluto family — South Park, Price Is Right) now get a longer, calmer retest at the gate before the guide settles.","FIXED","ok"],["Jubal & Dave and Chuck videos fixed","Their video shelves now ride the morning bundle like everyone else\u2019s — they were being left out of it.","FIXED","ok"],["WCOstream is an outside desk","Its screen comes up blank inside any other app (browser-checked), so its desk opens it on its own page.","FIXED","ok"],
+    ["If a site won\u2019t play inside, Clanker offers the download","The standing offer now (owner): when a site refuses to play or display properly inside Clanker — like the YouTube Liked list — Clanker offers to download the playlist, songs or videos to your own library, so they play and display properly inside. The Liked panel has the button; the list lives on the Music screen.","NEW","ok"],["Weather lives in News — there\u2019s no Weather screen","Owner\u2019s correction, plain and right: weather and its alerts ARE news. The Weather screen is gone; St. Thomas right-now, the hours, the week and Environment Canada\u2019s alerts all sit at the top of News.","FIXED","ok"],["English-only guide — second sweep","More non-English channels caught and kept out (French, Spanish, Italian, Bangla, Punjabi, Malayalam and Inuktitut feeds).","FIXED","ok"],["Slow channels get a calmer second chance","Channels that answer but stitch slowly (the Pluto family — South Park, Price Is Right) now get a longer, calmer retest at the gate before the guide settles.","FIXED","ok"],["Jubal & Dave and Chuck videos fixed","Their video shelves now ride the morning bundle like everyone else\u2019s — they were being left out of it.","FIXED","ok"],["WCOstream is an outside desk","Its screen comes up blank inside any other app (browser-checked), so its desk opens it on its own page.","FIXED","ok"],
     ["Fox Sports & ESPN — fixed","The Fox Sports pages had moved at their source; all six Fox Sports channels are re-pointed and ESPN plays full-size in the player now (the embed had no height, so the picture hid in a corner). Channels that still won\u2019t play get one reload, then they come off your list and the next channel plays.","FIXED","ok"],
     ["South Park, 24/7 — and the classic sitcoms","The Canada wire carries South Park around the clock, plus the Cartman, Kenny, Kyle and Stan collections — they\u2019re in TV Shows. Cheers, Frasier, Happy Days and I Love Lucy ride the same wire. Family Guy and The Simpsons have no free 24/7 channel anywhere on the open wires — they\u2019re locked inside paid services, so they\u2019re honestly absent.","NEW","ok"],
     ["Games — bigger, clearer, more to see","Deal cards show full-size cover art, the discount, Metacritic and what Steam players think; tap any card for the full detail right here, and add it to your library from there. Your library tiles pick up the real cover art too.","NEW","ok"],
