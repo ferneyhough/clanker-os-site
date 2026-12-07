@@ -270,7 +270,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-2141";
+var CK_BUILD="v20261206-2145";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -565,7 +565,7 @@ var LP_GROUPS=[
  ["CREATE",[["Create","create","AI generators — pics, clips, code & more"],["AI Clips","genclips","Generate clips with AI"],["AI Code","gencode","Generate code with AI"],["Compilations","compile","Clips + music, one video"],["Models","models","View, move & cut 3D"],["Remaster","remaster","Disassemble \u2192 reassemble \u2192 rebrand"],["Music Trainer","musictrainer","Ear training, in steps"],["Job Audio","audio","Mics, speakers & presets"]]],
  ["WATCH",[["VOD","media","Movies & Shows · public domain shelf"],["PVR","pvr","Record what plays · recordings live here"],["Streams","streams","Live services"],["Live Guide","guide","Now, next & later"],["Sports","sports","Desk · live scores · sports channels"],["Music","music","Your generated songs & sources"],["News","news","Headlines & weather alerts"],["Radio","radio","AM · FM · Internet — live streams"]]],
  ["PLAY",[["Games","games","Minecraft & library"],["Record — Games","gamerecord","Gameplay clips & sessions"],["Mods","mods","Load orders"],["Kids","kids","Family games"]]],
- ["LIFE",[["Rooms","rooms","Group rooms & threads"],["Maps","maps","Places & drive times"],["Admin","admin","Code window \u00b7 scripts \u00b7 lockpick"],["Finance","finance","Bills & watchlist"],["Health","health","Week plan \u00b7 grocery list \u00b7 fitness"],["Travel","travel","Trips & rides"],["Learn","learn","Clank-It \u00b7 study plan \u00b7 quiz"],["Shopping","shopping","Lists & price watch"],["Social","social","Feeds & posts"],["Stores","shopping","Your stores"],["Crypto","crypto","Market prices — no wallet, ever"],["Family Tree","family","Search a name — its tree from the archives"],["Canada","canada","Ask Canada \u00b7 census \u00b7 alerts"],["Records","records","Collections & all records"],["Documents","documents","File explorer \u2014 your PC & this device"],["Librarian","librarian","Books & comics \u2014 covers, reader, suggestions"],["Grab","grab","Grab digital books & comics"],["Apps","apps","Installed apps, grouped"]]],
+ ["LIFE",[["Rooms","rooms","Group rooms & threads"],["Maps","maps","Places & drive times"],["Admin","admin","Code window, lockpick bench, file explorer & every tool"],["Finance","finance","Bills & watchlist"],["Health","health","Week plan \u00b7 grocery list \u00b7 fitness"],["Travel","travel","Trips & rides"],["Learn","learn","Clank-It \u00b7 study plan \u00b7 quiz"],["Shopping","shopping","Lists & price watch"],["Social","social","Feeds & posts"],["Stores","shopping","Your stores"],["Crypto","crypto","Market prices — no wallet, ever"],["Family Tree","family","Search a name — its tree from the archives"],["Canada","canada","Ask Canada \u00b7 census \u00b7 alerts"],["Records","records","Collections & all records"],["Librarian","librarian","Books & comics \u2014 covers, reader, suggestions"],["Grab","grab","Grab digital books & comics"],["Apps","apps","Installed apps, grouped"]]],
  ["SYSTEM",[["Security & Lockpick","security","Vault · scans · Prompt Lab"],["Operating Systems","os","Machines Clanker can reach"],["Data Sources","datasources","Channels & memory — live source checks"],["Logs","logs","Recent activity from this session"],["Desktop","desktop","Every installed app in one grid"],["Modes","modes","The fifteen modes & their rules"]]]
 ];
 var LP_APPS=[["Edge","Browser · Microsoft"],["Outlook","Mail · Microsoft"],["Google Chrome","Browser · Google"],["Minecraft Launcher","Games"],["OBS","Streaming"],["Blender","3D work"],["VS Code","Code · Microsoft"],["Spotify","Music"],["VLC","Video"],["Steam","Games"],["Tor Browser","Private"],["Paint Studio","Pictures"]];
@@ -2850,6 +2850,7 @@ h+='<div class="panel"><h3>Wake checks — the boot gate, on demand</h3><p class
   '<div class="panel"><h3>Notepad</h3><textarea id="padtext" placeholder="Notes save on this machine as you type…"></textarea><p class="small" id="padst"></p></div>'+
   '<div class="panel"><h3>Picture resizer</h3><p class="small">Pick a picture, pick a width — get the resized file.</p><div class="row"><input type="file" id="rsfile" accept="image/*"><select id="rsw"><option>400</option><option selected>800</option><option>1200</option></select><button class="btn small primary" id="rsgo">Resize</button></div><div id="rsout" style="margin-top:8px"></div></div>'+
   '</div><p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+  h+='<div class="panel"><h3>🗂 File Explorer</h3><div id="adfx"></div></div>';
   h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
   return h;
 },init:function(){
@@ -2949,6 +2950,8 @@ h+='<div class="panel"><h3>Wake checks — the boot gate, on demand</h3><p class
     log("Wake checks run from Admin.");
   });
 
+  /* File Explorer — the old Documents screen, folded in */
+  $("#adfx").innerHTML=FILEXPLORER.html(); FILEXPLORER.init();
   /* the folded-in Toolbox, wired */
   (function(){
 
@@ -3514,7 +3517,7 @@ SCREENS.apicat=mirrorScreen("API Catalogue","Pre-set free APIs per mode — no-k
  ["What's an API?","An API is a door a service leaves open on purpose: a program knocks with a key, asks a tidy question, and gets a tidy answer back. Every live thing in this demo comes through a door like that."]]);
 SCREENS.musictrainer=mirrorScreen("Music trainer","Ear training, in steps — hear it, name it, check it.",[
  ["Exercises","Note and interval exercises, one at a time. Restart exercise — the trainer keeps the streak on the PC."]]);
-SCREENS.documents={title:"Documents",html:function(){
+var FILEXPLORER={title:"Documents",html:function(){
   /* Owner order (2026-12-06): Documents is an actual file explorer,
      laid out the way HE uses his PC, built from Clanker’s own records
      of that machine — the drives, the project tree, the locked assets
@@ -3522,10 +3525,10 @@ SCREENS.documents={title:"Documents",html:function(){
      so the map below is Clanker’s own record of it; the second half is
      a real explorer for THIS device’s folders, which the browser can
      open with his pick. */
-  return head("Documents","The file explorer. Clanker’s own map of your PC first — drives, the project, the tools, the locked assets — then a real explorer for folders on this device.")+
+  return 
   '<div class="panel"><h3>Your PC — as Clanker knows it</h3><div id="dxcrumb" class="row" style="margin-bottom:8px"></div><div class="row"><input type="text" id="dxq" placeholder="Filter this folder" style="flex:1;min-width:180px"></div><div id="dxlist" style="margin-top:10px"></div><div id="dxprev" style="margin-top:10px"></div></div>'+
   '<div class="panel"><h3>This device — open a real folder</h3><p class="small">Pick a folder on the device you’re using and browse it for real — names, sizes, into subfolders. Nothing leaves the device.</p><p class="row"><button class="btn primary" id="dxopen">Open a folder</button><span class="tag" id="dxwhere">no folder open</span></p><div id="dxreal"></div></div>'+
-  '<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+  '';
 },init:function(){
   var TREE={
    "This PC":[
@@ -3624,7 +3627,7 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     return list.map(function(r){ return '<div class="listrow"><div class="grow"><b>'+r[0]+'</b><small>'+r[1]+'</small></div>'+(r[2]?'<span class="tag '+(r[3]||'')+'">'+r[2]+'</span>':"")+'</div>' }).join("");
   }
   var h=head("What's New","Everything that landed, newest first — and everything planned, labelled as planned. If it says LIVE it’s in the build you’re looking at.");
-  h+='<div class="panel"><h3>Tonight — build v20261206-2141</h3>'+rows([
+  h+='<div class="panel"><h3>Tonight — build v20261206-2145</h3>'+rows([
     ["The load gate pulls everything","News, weather and sports are pulled while the boot checks run — racing three proxies so one dead wire can’t hang a page — and screens render from the gate instead of spinning.", "LIVE","ok"],
     ["VOD rebuilt","16 real public-domain films with posters, Continue Watching from your history, the Prime rail, a TVMaze series rail — and your local files and links kept.", "LIVE","ok"],
     ["Admin is the code window now","Console, auto-run scripts, a live code runner, script tools, the lockpick bench with its pin trainer, the wake checks and the onion desk — one proper panel.", "LIVE","ok"],
