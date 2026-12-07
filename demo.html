@@ -584,7 +584,7 @@ function prefetchWires(){
     fetchT("https://getcomics.org/wp-json/wp/v2/posts?per_page=12&_embed=1",15000).then(function(t){ WIRES.grabGC=t }),
     fetchT("https://www.planetebook.com/wp-json/wp/v2/posts?per_page=12&_embed=1",15000).then(function(t){ WIRES.grabPE=t }),
     fetchT("https://www.cheapshark.com/api/1.0/deals?upperPrice=0&pageSize=9",12000).then(function(t){ WIRES.dealsFree=t }),
-    fetchT("creators.json",9000).then(function(t){ var j=JSON.parse(t); ["rogan","whyfiles","ninjas","ninjaspod","jubal","jubalpod","jubalroses","davechuck","davechuckpod","mrballen","mrballenpod","mrballenmed","startalk","startalkpod"].forEach(function(k){ if(j[k]&&j[k].length)WIRES.creators[k]=j[k] }) }).catch(function(){}),
+    fetchT("creators.json",9000).then(function(t){ var j=JSON.parse(t); ["rogan","whyfiles","ninjas","ninjaspod","jubal","jubalpod","jubalroses","davechuck","davechuckpod","mrballen","mrballenpod","mrballenmed","startalk","startalkpod","shawnryan","shawnryanpod"].forEach(function(k){ if(j[k]&&j[k].length)WIRES.creators[k]=j[k] }) }).catch(function(){}),
     pxRaceD("https://www.youtube.com/feeds/videos.xml?channel_id=UCzQUP1qoWDoEbmsQxvdjxgQ").then(function(t){ var x=ytParse(t); if(x.length)WIRES.creators.rogan=x }),
     pxRaceD("https://www.youtube.com/feeds/videos.xml?channel_id=UCIFk2uvCNcEmZ77g0ESKLcQ").then(function(t){ var x=ytParse(t); if(x.length)WIRES.creators.whyfiles=x }),
     pxRaceD("https://www.youtube.com/feeds/videos.xml?channel_id=UCGo0VEAAJW0o0FZdQ-wmTmQ").then(function(t){ var x=ytParse(t); if(x.length)WIRES.creators.ninjas=x }),
@@ -592,6 +592,7 @@ function prefetchWires(){
     pxRaceD("https://www.youtube.com/feeds/videos.xml?channel_id=UCiUxCGhbDQa6K8-FgLBFYkA").then(function(t){ var x=ytParse(t); if(x.length)WIRES.creators.davechuck=x }),
     pxRaceD("https://www.youtube.com/feeds/videos.xml?channel_id=UCHpGOTBGfltnrLqxfJn6zog").then(function(t){ var x=ytParse(t); if(x.length)WIRES.creators.mrballen=x }),
     pxRaceD("https://www.youtube.com/feeds/videos.xml?channel_id=UCqoAEDirJPjEUFcF2FklnBA").then(function(t){ var x=ytParse(t); if(x.length)WIRES.creators.startalk=x }),
+    pxRaceD("https://www.youtube.com/feeds/videos.xml?channel_id=UCkoujZQZatbqy4KGcgjpVxQ").then(function(t){ var x=ytParse(t); if(x.length)WIRES.creators.shawnryan=x }),
     pxRaceD("https://feeds.megaphone.fm/ninjasarebutterflies").then(function(t){ var x=podParse(t); if(x.length)WIRES.creators.ninjaspod=x }),
     fetchT("fbreels.json",9000).then(function(t){ WIRES.fbreels=JSON.parse(t) }).catch(function(){}),
     fetchT("social.json",9000).then(function(t){ WIRES.social=JSON.parse(t) }).catch(function(){}),
@@ -2020,10 +2021,14 @@ SCREENS.creators={title:"Creators",html:function(){
   h+='<div class="panel"><h3>\uD83D\uDCF0 Jon Breaks Bad News</h3><p class="small">The news, broken — his newest Facebook reels, listed right here and playing in the player above. (1.6 million people follow along; the owner is one of them as of today.)</p><div id="cr-jonfb"><p class="small">Pulling his newest reels\u2026</p></div><p class="row"><a class="btn small primary" Open his reels</a></p></div>';
   h+='<div class="panel"><h3>\uD83D\uDD26 MrBallen</h3><p class="small">Strange, dark and mysterious stories \u2014 another of the owner\u2019s favourites, as of today. Videos up top, the podcasts play right here, and his newest Facebook reels are below.</p><div id="cr-mrballen"><p class="small">Pulling the latest\u2026</p></div><h4 style="margin:12px 0 6px">The podcast \u2014 Strange, Dark &amp; Mysterious Stories</h4><div id="cr-mrballenpod"><p class="small">Pulling episodes\u2026</p></div><h4 style="margin:12px 0 6px">MrBallen\u2019s Medical Mysteries</h4><div id="cr-mrballenmed"><p class="small">Pulling episodes\u2026</p></div><h4 style="margin:12px 0 6px">Newest Facebook reels</h4><div id="cr-mrballenfb"><p class="small">Pulling his newest reels\u2026</p></div><p class="row"><a class="btn small" href="https://www.youtube.com/@mrballen" target="_blank" rel="noopener">YouTube</a><a class="btn small" href="https://www.facebook.com/mrballen/reels/" target="_blank" rel="noopener">His reels</a></p></div>';
   h+='<div class="panel"><h3>\uD83D\uDD2D StarTalk \u2014 Neil deGrasse Tyson</h3><p class="small">The universe, explained by the man himself \u2014 another of the owner\u2019s picks. Videos up top; the StarTalk podcast plays right here.</p><div id="cr-startalk"><p class="small">Pulling the latest\u2026</p></div><h4 style="margin:12px 0 6px">The StarTalk podcast</h4><div id="cr-startalkpod"><p class="small">Pulling episodes\u2026</p></div><p class="row"><a class="btn small" href="https://www.youtube.com/@StarTalk" target="_blank" rel="noopener">YouTube</a></p></div>';
+  h+='<div class="panel"><h3>\uD83C\uDF99\uFE0F Shawn Ryan Show</h3><p class="small">The former Navy SEAL\u2019s long-form interviews \u2014 \u201Cpretty good,\u201D per the owner. Videos up top, the podcast plays right here, his newest Facebook reels below.</p><div id="cr-shawnryan"><p class="small">Pulling the latest\u2026</p></div><h4 style="margin:12px 0 6px">The podcast</h4><div id="cr-shawnryanpod"><p class="small">Pulling episodes\u2026</p></div><h4 style="margin:12px 0 6px">Newest Facebook reels</h4><div id="cr-shawnfb"><p class="small">Pulling his newest reels\u2026</p></div><p class="row"><a class="btn small" href="https://www.youtube.com/@ShawnRyanShow" target="_blank" rel="noopener">YouTube</a><a class="btn small" href="https://www.facebook.com/shawnryanshow/reels/" target="_blank" rel="noopener">His reels</a></p></div>';
+  h+='<div class="panel"><h3>\uD83E\uDD4A Nick Savage \u2014 SavageReacts</h3><p class="small">Combat sports reactions from Yorkshire \u2014 4.4 million followers. His newest Facebook reels, listed right here and playing in the player above.</p><div id="cr-savagefb"><p class="small">Pulling his newest reels\u2026</p></div><p class="row"><a class="btn small primary" href="https://www.facebook.com/SavageReacts/reels/" target="_blank" rel="noopener">Open his reels</a></p></div>';
+  h+='<div class="panel"><h3>\uD83D\uDDFF Randall Carlson</h3><p class="small">Ancient mysteries and catastrophism \u2014 Younger Dryas impacts, the Carolina Bays, lost Ice Age worlds. Daily clips from the Randall Carlson Fan page; his own page is linked below.</p><div id="cr-randallfb"><p class="small">Pulling the newest clips\u2026</p></div><p class="row"><a class="btn small primary" href="https://www.facebook.com/profile.php?id=61596728091198&sk=reels_tab" target="_blank" rel="noopener">Open the clips</a><a class="btn small" href="https://www.facebook.com/TheRandallCarlson" target="_blank" rel="noopener">His own page</a></p></div>';
+  h+='<div class="panel"><h3>\uD83C\uDFAE Asmongold \u2014 daily clips</h3><p class="small">The streamer, in short form \u2014 daily clips of Asmongold reacting to games and internet culture, from the Asmongold Clip page.</p><div id="cr-asmonfb"><p class="small">Pulling the newest clips\u2026</p></div><p class="row"><a class="btn small primary" href="https://www.facebook.com/profile.php?id=61569730510293&sk=reels_tab" target="_blank" rel="noopener">Open the clips</a></p></div>';
   h+='<div class="panel"><h3>\u2795 Add your own</h3><p class="small">Paste a YouTube channel ID (it starts with UC \u2014 it\u2019s in the channel\u2019s own links) and Clanker adds it to your feed on this device.</p><div class="row"><input type="text" id="crownname" placeholder="Name \u2014 e.g. My favourite channel" style="flex:1;min-width:160px"><input type="text" id="crownid" placeholder="Channel ID \u2014 UC\u2026" style="flex:1;min-width:160px"><button class="btn primary" id="crownadd">Add</button></div><div id="crownhere"></div></div>';
   return h;
 },init:function(){
-  var FEEDS={rogan:"UCzQUP1qoWDoEbmsQxvdjxgQ",whyfiles:"UCIFk2uvCNcEmZ77g0ESKLcQ",ninjas:"UCGo0VEAAJW0o0FZdQ-wmTmQ",jubal:"UCIC8BQUpYn0hgLTEiEAlbVQ",davechuck:"UCiUxCGhbDQa6K8-FgLBFYkA",mrballen:"UCHpGOTBGfltnrLqxfJn6zog",startalk:"UCqoAEDirJPjEUFcF2FklnBA"};
+  var FEEDS={rogan:"UCzQUP1qoWDoEbmsQxvdjxgQ",whyfiles:"UCIFk2uvCNcEmZ77g0ESKLcQ",ninjas:"UCGo0VEAAJW0o0FZdQ-wmTmQ",jubal:"UCIC8BQUpYn0hgLTEiEAlbVQ",davechuck:"UCiUxCGhbDQa6K8-FgLBFYkA",mrballen:"UCHpGOTBGfltnrLqxfJn6zog",startalk:"UCqoAEDirJPjEUFcF2FklnBA",shawnryan:"UCkoujZQZatbqy4KGcgjpVxQ"};
   function when(d){ try{ return new Date(d).toLocaleDateString("en-CA",{month:"short",day:"numeric",year:"numeric"}) }catch(e){ return "" } }
   function play(id,title){
     var st=$("#crstage"); st.style.display="block";
@@ -2045,7 +2050,7 @@ SCREENS.creators={title:"Creators",html:function(){
     if(got){ renderVids(el,got); return }
     pxRaceD("https://www.youtube.com/feeds/videos.xml?channel_id="+FEEDS[key]).then(function(t){ renderVids(el,ytParse(t)) }).catch(function(){ renderVids(el,[]) });
   }
-  ["rogan","whyfiles","ninjas","jubal","davechuck","mrballen","startalk"].forEach(fill);
+  ["rogan","whyfiles","ninjas","jubal","davechuck","mrballen","startalk","shawnryan"].forEach(fill);
   function playFb(url,title){
     var st=$("#crstage"); st.style.display="block";
     $("#crtitle").textContent=title;
@@ -2061,8 +2066,8 @@ SCREENS.creators={title:"Creators",html:function(){
     $$("[data-fbplay]",el).forEach(function(b){ b.addEventListener("click",function(){ var r=items[Number(b.getAttribute("data-fbplay"))]; playFb(r.url,r.title) }) });
   }
   (WIRES.fbreels?Promise.resolve(WIRES.fbreels):fetch("fbreels.json").then(function(r){ return r.json() })).then(function(j){
-    renderFb($("#cr-tfnfb"),j.tfn); renderFb($("#cr-thunderfb"),j.thunder); renderFb($("#cr-jonfb"),j.jon); renderFb($("#cr-mrballenfb"),j.mrballen);
-  }).catch(function(){ ["#cr-tfnfb","#cr-thunderfb","#cr-jonfb","#cr-mrballenfb"].forEach(function(id){ var el=$(id); if(el)el.innerHTML='<p class="small">The reels bundle didn\u2019t answer just now.</p>' }) });
+    renderFb($("#cr-tfnfb"),j.tfn); renderFb($("#cr-thunderfb"),j.thunder); renderFb($("#cr-jonfb"),j.jon); renderFb($("#cr-mrballenfb"),j.mrballen); renderFb($("#cr-shawnfb"),j.shawn); renderFb($("#cr-savagefb"),j.savage); renderFb($("#cr-randallfb"),j.randall); renderFb($("#cr-asmonfb"),j.asmon);
+  }).catch(function(){ ["#cr-tfnfb","#cr-thunderfb","#cr-jonfb","#cr-mrballenfb","#cr-shawnfb","#cr-savagefb","#cr-randallfb","#cr-asmonfb"].forEach(function(id){ var el=$(id); if(el)el.innerHTML='<p class="small">The reels bundle didn\u2019t answer just now.</p>' }) });
   var pel=$("#cr-ninjaspod");
   function renderPod(items){
     if(!items||!items.length){ pel.innerHTML='<p class="small">The podcast wire didn\u2019t answer just now.</p>'; return }
@@ -2091,6 +2096,7 @@ SCREENS.creators={title:"Creators",html:function(){
   fillPod("mrballenpod","#cr-mrballenpod","https://feeds.simplecast.com/dloY8UYJ");
   fillPod("mrballenmed","#cr-mrballenmed","https://rss.art19.com/mrballens-medical-mysteries");
   fillPod("startalkpod","#cr-startalkpod","https://feeds.simplecast.com/4T39_jAj");
+  fillPod("shawnryanpod","#cr-shawnryanpod","https://feeds.megaphone.fm/WWO7410387571");
   var own=[]; try{ own=JSON.parse(localStorage.getItem("owncreators")||"[]") }catch(e){}
   var here=$("#crownhere");
   function renderOwn(){
@@ -5717,6 +5723,7 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     ["Real line art, at last","The painters paint in colour and ignore the words \u2018line art\u2019 \u2014 proven the hard way this morning. A coloring page is now painted, then turned into real line art on the spot: black lines on white, ready to print and colour.","FIXED","ok"],
     ["Three dead buttons, fixed","The bottom \u2190 Back to Launchpad bar now ends EVERY screen (Music was skipping it), and a News Read button can no longer be killed by an apostrophe in its own headline \u2014 Monday's hockey headline was one of the casualties.","FIXED","ok"],
     ["Guide: English only, no world soccer, more shelves","Non-English channels are out of the Guide (French included), soccer is out unless a North American team is in it, and the Guide gains two shelves: 🎵 Music and 🗣 Talk Shows. Game Shows got deeper too — Game Show Network, The Price Is Right and more, every one gate-proven before it lists.","NEW","ok"],
+    ["Four more Creators shelves","Shawn Ryan (videos, podcast and reels), Nick Savage\u2019s fight reactions, Randall Carlson\u2019s ancient-mysteries clips and daily Asmongold clips are on the Creators screen, reels refreshed every morning with the rest.","NEW","ok"],
     ["StarTalk joins Creators","Neil deGrasse Tyson\u2019s StarTalk is on the Creators screen \u2014 the latest videos plus the StarTalk podcast, playing right here. (Also noted today: Married\u2026 with Children is one of the owner\u2019s favourite shows.)","NEW","ok"],
     ["MrBallen joins Creators","Strange, dark and mysterious \u2014 MrBallen is on the Creators screen now: his YouTube videos, the Strange Dark &amp; Mysterious Stories podcast, Medical Mysteries, and his six newest Facebook reels, refreshed every morning with the rest.","NEW","ok"],
     ["Word-match junk swept off the shelves","The check round caught shelves matching single words instead of the real thing \u2014 UFO books under Alien, spy files under BOOM!, books ABOUT Stephen King ahead of his own. Fixed: author searches rank the author\u2019s own books first, the Marvel shelf is back to hunting the comics collection with a second pass for any hero it missed, Conan/Alien/Predator stays inside the comics collection with the UFO shelf filtered out, and BOOM! lost the word that was dragging in spy files.","NEW","ok"],
