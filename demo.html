@@ -2000,10 +2000,9 @@ SCREENS.news={title:"News",html:function(){
       doc.querySelectorAll("p").forEach(function(p){ var s=(p.textContent||"").replace(/\s+/g," ").trim(); if(s.length>60&&!seenP[s]){ seenP[s]=1; ps.push(s) } });
       ps=ps.filter(function(s){ return !/cookie|subscribe|newsletter|sign up|advertisement/i.test(s) }).slice(0,30);
       if(ps.length<2)throw new Error("thin");
-      box.innerHTML='<h3>'+esc(title)+'</h3>'+ps.map(function(s){ return '<p style="margin:8px 0;line-height:1.55">'+esc(s)+'</p>' }).join("")+'<p class="row" style="margin-top:10px"><a class="btn small" href="'+esc(url)+'">Open on the paper\'s site</a><button class="btn small" onclick="document.getElementById(\'nreader\').style.display=\'none\'">Close</button></p>';
+      box.innerHTML='<h3>'+esc(title)+'</h3>'+ps.map(function(s){ return '<p style="margin:8px 0;line-height:1.55">'+esc(s)+'</p>' }).join("")+'<p class="row" style="margin-top:10px"><a class="btn small" href="'+esc(url)+'" target="_blank" rel="noopener">Open on the paper\'s site</a><button class="btn small" onclick="document.getElementById(\'nreader\').style.display=\'none\'">Close</button></p>';
     }).catch(function(){
-      box.innerHTML='<h3>'+esc(title)+'</h3><p class="small">The paper wouldn\'t hand the article text to the reader this time — it opens in your browser instead.</p>';
-      window.open(url,"_blank");
+      box.innerHTML='<h3>'+esc(title)+'</h3><p>The paper wouldn\'t hand the article text to the reader this time.</p><p class="row" style="margin-top:10px"><a class="btn primary" href="'+esc(url)+'" target="_blank" rel="noopener">Open it on the paper\'s site</a><button class="btn" onclick="document.getElementById(\'nreader\').style.display=\'none\'">Close</button></p>';
     });
   };
   function rows(el,items,paper){
@@ -2023,7 +2022,7 @@ SCREENS.news={title:"News",html:function(){
   ((WIRES.news&&WIRES.news.tv&&WIRES.news.tv.length)?Promise.resolve(WIRES.news.tv):Promise.allSettled([gnews('site:ctvnews.ca "St. Thomas"'),gnews('site:cbc.ca "St. Thomas"')]).then(function(rs){ var all=[]; rs.forEach(function(r){ if(r.status==="fulfilled")all=all.concat(r.value) }); var seen={}, out=[]; all.forEach(function(o){ if(!seen[o.l]){ seen[o.l]=1; out.push(o) } }); return out })).then(function(items){
     $("#ntv").innerHTML=items.length?items.map(function(o){
       var when=o.d?new Date(o.d).toLocaleString("en-CA",{timeZone:"America/Toronto",weekday:"short",hour:"numeric",minute:"2-digit"}):"";
-      return '<div class="panel" style="margin:8px 0;padding:12px"><b>'+esc(o.t)+'</b><p class="small">'+esc(o.s||"TV news")+(when?" · "+esc(when):"")+'</p><p class="row"><button class="btn small" onclick="_nRead(\''+esc(o.l)+'\',\''+esc(o.t).replace(/'/g,"\\'")+'\')">Read the article</button><a class="btn small primary" href="'+esc(o.l)+'">▶ Watch</a></p></div>' }).join("")
+      return '<div class="panel" style="margin:8px 0;padding:12px"><b>'+esc(o.t)+'</b><p class="small">'+esc(o.s||"TV news")+(when?" · "+esc(when):"")+'</p><p class="row"><button class="btn small" onclick="_nRead(\''+esc(o.l)+'\',\''+esc(o.t).replace(/'/g,"\\'")+'\')">Read the article</button><a class="btn small primary" href="'+esc(o.l)+'" target="_blank" rel="noopener">▶ Watch</a></p></div>' }).join("")
       :'<p class="small">No TV stories naming the area right now — that’s the honest wire.</p>';
   }).catch(function(){ $("#ntv").innerHTML='<p class="small">The TV wire didn\'t answer just now.</p>' });
   if(WIRES.news&&WIRES.news.home&&WIRES.news.home.length)rows("#nhome",WIRES.news.home,"St. Thomas & area");
@@ -4980,6 +4979,7 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     ["Back to the launcher, where you left it","Every screen has a \u2190 Launchpad button now, and the Launchpad returns you to the exact scroll spot you left it at.","NEW","ok"],
     ["Series posters open a real detail","On the VOD screen a series poster used to dump you on the TVMaze website, which bot-walls the viewer. Now it opens the show's own detail inside Clanker \u2014 write-up, network, schedule and the episode list.","FIXED","ok"],
     ["AI Code lives in Admin too","The code generator from Create is folded into Admin's code window, with the console and the script tools.","NEW","ok"],
+    ["News stories that wouldn't open","Some Read buttons did nothing: when a paper wouldn't hand its text to the reader, the fallback tried to pop the story open and the browser ate it as a popup. Now the reader box gives you a real button to the story on the paper's own site \u2014 that always opens.","FIXED","ok"],
     ["And a dozen smaller repairs","The bill board's dates read right, the Bank rate reads from a wire that answers, Radio's Stop stops everything, Shopping search filters, Sports channels don't repeat, standings show the whole table, book reading hunts a fuller edition when a copy is a stub, and the map finds attractions through a second door when the first is slow.","FIXED","ok"]
   ])+'</div>';
   h+='<div class="panel"><h3>Overnight — the three passes</h3>'+rows([
