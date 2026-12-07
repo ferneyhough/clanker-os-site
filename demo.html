@@ -270,7 +270,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-2145";
+var CK_BUILD="v20261206-2149";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -3445,18 +3445,59 @@ SCREENS.librarian={title:"Librarian",html:function(){
   function read(b){
     var box=$("#lbread");
     if(!b||!b.ia){ box.innerHTML='<p class="small">That one has no reading copy at the Archive — the cover and record are here, the reading copy isn’t free to open.</p>'; return }
-    if(b.kind==="comic"){ box.innerHTML='<b>'+esc(b.title)+'</b><iframe src="https://archive.org/embed/'+b.ia+'" style="width:100%;height:520px;border:1px solid var(--line);border-radius:10px;margin-top:8px" allowfullscreen></iframe>'; box.scrollIntoView({behavior:"smooth"}); return }
-    box.innerHTML='<b>'+esc(b.title)+'</b><p class="small">Pulling the book’s text…</p>';
-    var url="https://archive.org/download/"+b.ia+"/"+b.ia+"_djvu.txt";
-    fetchT(url,12000).catch(function(){ return pxRace(url) }).then(function(t){
-      var pos=0, CH=7000;
-      function page(){ box.innerHTML='<b>'+esc(b.title)+'</b> <span class="small">— reading copy from the Archive</span><div style="margin-top:10px;line-height:1.75;font-size:15.5px;white-space:pre-wrap;max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:16px">'+esc(t.slice(pos,pos+CH))+'</div><p class="row" style="margin-top:8px"><button class="btn" id="lbprev">← Back</button><button class="btn primary" id="lbnext">Keep reading →</button><span class="small">'+Math.round(pos/t.length*100)+'% through</span></p>';
-        var nx=$("#lbnext"), pv=$("#lbprev");
-        if(nx)nx.addEventListener("click",function(){ pos=Math.min(t.length-CH,pos+CH); page() });
-        if(pv)pv.addEventListener("click",function(){ pos=Math.max(0,pos-CH); page() });
+    var ia=b.ia, R={n:0,pages:0,mode:"pages",txt:null,tpages:null};
+    box.innerHTML='<b>'+esc(b.title)+'</b> <span class="small">— the reading copy, opened like a real book</span>'+
+    '<div style="position:relative;margin-top:10px;background:linear-gradient(90deg,#08111a,#122433 10%,#08111a);border:1px solid var(--line);border-radius:12px;padding:16px 52px">'+
+    '<button class="btn" id="bkprev" style="position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:2">❮</button>'+
+    '<div id="bkpage" style="background:#f4ecd9;color:#1c1a14;border-radius:4px 10px 10px 4px;box-shadow:8px 8px 28px rgba(0,0,0,.6), inset 5px 0 12px rgba(0,0,0,.22);min-height:420px;padding:18px 22px;overflow:hidden"><p class="small" style="color:#5a5344">Opening the book…</p></div>'+
+    '<button class="btn" id="bknext" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);z-index:2">❯</button></div>'+
+    '<div class="row" style="margin-top:8px"><button class="btn small" id="bkmode">Read as text</button><input type="range" id="bkslide" min="0" value="0" style="flex:1"><span class="small" id="bkcount"></span></div>'+
+    '<p class="small" id="bknote">Turn the pages with the ❮ ❯ arrows, the slider, the arrow keys — or click the left / right side of the page, like turning a real one. Books and comics both read this way: these are the book’s actual pages.</p>';
+    box.scrollIntoView({behavior:"smooth"});
+    function pageURL(n){ return "https://archive.org/download/"+ia+"/page/n"+n+".jpg" }
+    function flip(dir){ var pg=$("#bkpage"); if(pg&&pg.animate)pg.animate([{transform:"perspective(1400px) rotateY("+(dir<0?"-7deg":"7deg")+")",opacity:.35},{transform:"perspective(1400px) rotateY(0deg)",opacity:1}],{duration:280,easing:"ease-out"}) }
+    function show(dir){
+      var pg=$("#bkpage"), ct=$("#bkcount"), sl=$("#bkslide"); if(!pg)return;
+      if(ct)ct.textContent=R.pages?("Page "+(R.n+1)+" of "+R.pages):("Page "+(R.n+1));
+      if(sl&&R.pages){ sl.max=R.pages-1; if(+sl.value!==R.n)sl.value=R.n }
+      if(R.mode==="text"){
+        pg.style.padding="18px 22px";
+        if(!R.tpages){ pg.innerHTML='<p class="small" style="color:#5a5344">Pulling the text…</p>'; loadTxt(function(){ show(0) }); return }
+        pg.innerHTML='<div style="white-space:pre-wrap;line-height:1.75;font-size:15.5px;max-height:600px;overflow:auto">'+esc(R.tpages[R.n]||"")+'</div>';
+        flip(dir||0); return;
       }
-      page(); box.scrollIntoView({behavior:"smooth"});
-    }).catch(function(){ box.innerHTML='<b>'+esc(b.title)+'</b><iframe src="https://archive.org/embed/'+b.ia+'" style="width:100%;height:520px;border:1px solid var(--line);border-radius:10px;margin-top:8px" allowfullscreen></iframe>' });
+      pg.style.padding="6px";
+      var img=new Image();
+      img.alt="Page "+(R.n+1)+" of "+esc(b.title);
+      img.style.cssText="max-width:100%;max-height:660px;display:block;margin:0 auto;border-radius:3px 8px 8px 3px";
+      img.onload=function(){ if(!$("#bkpage"))return; pg.innerHTML=""; pg.appendChild(img); flip(dir||0) };
+      img.onerror=function(){
+        if(R.n>0&&!R.pages){ R.pages=R.n; R.n=R.pages-1; var nt=$("#bknote"); if(nt)nt.textContent="That was the last page of this copy — you’ve reached the end."; show(0); return }
+        pg.innerHTML='<p class="small" style="color:#5a5344;padding:14px">This copy’s pages can’t be shown — some Archive copies are borrow-only and their pages stay locked. Try “Read as text”, or grab another edition of the same book.</p>';
+      };
+      img.src=pageURL(R.n);
+      [R.n+1,R.n-1].forEach(function(k){ if(k>=0&&(!R.pages||k<R.pages)){ var p=new Image(); p.src=pageURL(k) } });
+    }
+    function turn(d){ var n=R.n+d; if(n<0)return; if(R.pages&&n>=R.pages)return; R.n=n; show(d) }
+    function loadTxt(cb){
+      if(R.txt!==null){ cb&&cb(); return }
+      var url="https://archive.org/download/"+ia+"/"+ia+"_djvu.txt";
+      fetchT(url,15000).catch(function(){ return pxRace(url) }).then(function(t){
+        R.txt=t; R.tpages=t.split("\f"); if(!R.pages)R.pages=R.tpages.length;
+        if(R.n>=R.pages)R.n=Math.max(0,R.pages-1);
+        cb&&cb();
+      }).catch(function(){ R.txt=""; R.tpages=["The text copy didn’t answer — the pages above may still turn."]; cb&&cb() });
+    }
+    $("#bkprev").addEventListener("click",function(){ turn(-1) });
+    $("#bknext").addEventListener("click",function(){ turn(1) });
+    $("#bkpage").addEventListener("click",function(e){ if(R.mode!=="pages")return; var r=this.getBoundingClientRect(); if(e.clientX<r.left+r.width*0.5)turn(-1); else turn(1) });
+    $("#bkslide").addEventListener("input",function(){ R.n=+this.value; show(0) });
+    $("#bkmode").addEventListener("click",function(){ R.mode=R.mode==="pages"?"text":"pages"; this.textContent=R.mode==="pages"?"Read as text":"See the pages"; if(R.mode==="text")loadTxt(function(){ show(0) }); else show(0) });
+    if(window._bkKeys)document.removeEventListener("keydown",window._bkKeys);
+    window._bkKeys=function(e){ if(!$("#bkpage"))return; var t=e.target; if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"))return; if(e.key==="ArrowRight")turn(1); if(e.key==="ArrowLeft")turn(-1) };
+    document.addEventListener("keydown",window._bkKeys);
+    loadTxt(function(){ show(0) });
+    show(0);
   }
   function grabBtn(b){
     var on=shelfIds().indexOf(b.title)>=0;
@@ -3627,7 +3668,7 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     return list.map(function(r){ return '<div class="listrow"><div class="grow"><b>'+r[0]+'</b><small>'+r[1]+'</small></div>'+(r[2]?'<span class="tag '+(r[3]||'')+'">'+r[2]+'</span>':"")+'</div>' }).join("");
   }
   var h=head("What's New","Everything that landed, newest first — and everything planned, labelled as planned. If it says LIVE it’s in the build you’re looking at.");
-  h+='<div class="panel"><h3>Tonight — build v20261206-2145</h3>'+rows([
+  h+='<div class="panel"><h3>Tonight — build v20261206-2149</h3>'+rows([
     ["The load gate pulls everything","News, weather and sports are pulled while the boot checks run — racing three proxies so one dead wire can’t hang a page — and screens render from the gate instead of spinning.", "LIVE","ok"],
     ["VOD rebuilt","16 real public-domain films with posters, Continue Watching from your history, the Prime rail, a TVMaze series rail — and your local files and links kept.", "LIVE","ok"],
     ["Admin is the code window now","Console, auto-run scripts, a live code runner, script tools, the lockpick bench with its pin trainer, the wake checks and the onion desk — one proper panel.", "LIVE","ok"],
@@ -3670,7 +3711,7 @@ SCREENS.whatsnew={title:"What's New",html:function(){
 SCREENS.learn={title:"Learn",html:function(){
   /* Owner order (2026-12-06): Learn gets more — starter sets, flashcards,
      a study plan, and the score board, on top of teach-and-quiz. */
-  var h=head("Learn","Teach Clanker, drill it with flashcards, quiz from exactly what was taught, and follow a plan. Nothing here comes from anywhere else.");
+  var h=head("Learn","Two directions: teach Clanker what you know — and learn from Clanker, on anything, in plain steps. Plus the comfort track: AI, the internet and media, learned by doing them.");
   h+='<div class="panel"><h3>Your progress</h3><div id="lstats"></div></div>';
   h+='<div class="panel"><h3>Teach Clanker something</h3><div class="row"><input type="text" id="ltopic" placeholder="Topic — capitals, knots, chords…" style="width:200px"><input type="text" id="lfact" placeholder="The fact, in one line" style="flex:1;min-width:200px"><button class="btn primary" id="ladd">＋ Keep it</button></div><div id="llist" style="margin-top:10px"></div></div>';
   h+='<div class="panel"><h3>Starter sets — one tap loads real facts</h3><div class="row" id="lsets"></div><p class="small">Loaded facts join your list above and feed the flashcards and the quiz.</p></div>';
@@ -3678,7 +3719,9 @@ SCREENS.learn={title:"Learn",html:function(){
   h+='<div class="panel"><h3>Quiz — from what was taught</h3><div id="lquiz"><p class="small">Add two or more facts and the quiz builds itself from them.</p></div><p class="small" id="lscore"></p></div>';
   h+='<div class="panel"><h3>Study plan</h3><div class="row"><select id="lpdays"><option value="3">3 days</option><option value="7" selected>7 days</option><option value="14">14 days</option></select><button class="btn primary" id="lpgo">Make my plan</button></div><div id="lplan" style="margin-top:10px"></div></div>';
   h+='<div class="panel"><h3>Clank-It — one memory, every brain</h3><p class="small">The memory switch sits in the sidebar footer — flip it to Paused and nothing new is kept. In Chat, every message has a Clank-It marker; a wipe is permanent and asks first.</p></div>';
-  h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
+    h+='<div class="panel"><h3>🎓 Learn from Clanker</h3><p class="small">Name anything — Clanker builds you a short lesson on the spot: the plain-words version first, the key points, and one question to check it landed. The lesson comes off the encyclopedia wire, live.</p><div class="row"><input type="text" id="lfq" placeholder="Teach me about… bees, black holes, the Leafs, anything" style="flex:1;min-width:200px"><button class="btn primary" id="lfgo">Teach me</button></div><div id="lflesson" style="margin-top:10px"></div></div>';
+  h+='<div class="panel"><h3>🧭 Get comfortable — four doors</h3><p class="small">For anyone new to all this — Mum, Gord, anyone. Four short lessons, each learned by DOING the thing, not reading about it. Nothing here can be broken: the worst outcome is you close the tab and nothing happened. Progress is kept on this device.</p><div id="lfpath"></div></div>';
+h+='<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
   return h;
 },init:function(){
   var SETS={
@@ -3741,6 +3784,56 @@ SCREENS.learn={title:"Learn",html:function(){
     }
     $("#lplan").innerHTML=rows.join("");
   });
+  /* Learn from Clanker — a lesson built live off the encyclopedia wire */
+  function learnFrom(q){
+    var box=$("#lflesson"); if(!box)return;
+    box.innerHTML='<p class="small">Clanker is putting your lesson together…</p>';
+    var url="https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(q.replace(/\s+/g,"_"));
+    fetchT(url,10000).then(function(txt){
+      var d; try{ d=JSON.parse(txt) }catch(e){ throw 0 }
+      if(!d||!d.extract)throw 0;
+      var sents=d.extract.split(/(?<=[.!?])\s+/).filter(function(s){ return s.length>25 });
+      var pts=sents.slice(0,3);
+      var first=sents[0]||d.extract;
+      var rest=sents.slice(1,4).join(" ");
+      var h='<b style="font-size:17px">'+esc(d.title)+'</b>';
+      if(d.thumbnail&&d.thumbnail.source)h+='<img src="'+d.thumbnail.source+'" alt="" style="float:right;width:110px;border-radius:10px;margin:0 0 8px 12px">';
+      h+='<p style="line-height:1.7;margin-top:6px"><b>In plain words:</b> '+esc(first)+'</p>';
+      if(rest)h+='<p style="line-height:1.7">'+esc(rest)+'</p>';
+      if(pts.length)h+='<p style="margin-top:8px"><b>The key points:</b></p>'+pts.map(function(p){ return '<div class="listrow"><div class="grow">'+esc(p)+'</div></div>' }).join("");
+      var correct=pts[pts.length-1]||first;
+      var wrong=["It’s mostly a mystery and nobody really knows anything about it yet.","It was invented last year and is still experimental.","Experts agree it isn’t worth learning about."];
+      var opts=[correct].concat(wrong).sort(function(){ return Math.random()-0.5 });
+      h+='<div style="margin-top:10px"><b>Check it landed — which of these did the lesson just say?</b><div style="margin-top:6px">'+opts.map(function(o){ return '<p><button class="btn small" data-lfquiz="'+(o===correct?"1":"0")+'">'+esc(o.length>110?o.slice(0,110)+"…":o)+'</button></p>' }).join("")+'</div><p class="small" id="lflessongo"></p></div>';
+      h+='<p class="row" style="margin-top:8px"><button class="btn small" data-lfmore="'+esc(d.title)+'">Teach me more about this</button><a class="btn small" href="'+(d.content_urls&&d.content_urls.desktop?d.content_urls.desktop.page:"https://en.wikipedia.org/wiki/"+encodeURIComponent(d.title))+'" data-ext target="_blank" rel="noopener">The full article</a></p>';
+      box.innerHTML=h;
+      $$("[data-lfquiz]",box).forEach(function(x){ x.addEventListener("click",function(){ var ok=x.getAttribute("data-lfquiz")==="1"; $("#lflessongo").innerHTML=ok?"✓ That’s the one — it landed.":"Not that one — scroll up, the key points are the lesson in short form."; if(ok){ var s=store("learnscore")||{right:0,wrong:0}; s.right++; store("learnscore",s); if($("#lstats"))stats() } }) });
+      $$("[data-lfmore]",box).forEach(function(x){ x.addEventListener("click",function(){ learnFrom(x.getAttribute("data-lfmore")+" ") }) });
+    }).catch(function(){
+      fetchT("https://en.wikipedia.org/w/api.php?action=opensearch&limit=1&format=json&origin=*&search="+encodeURIComponent(q),10000).then(function(t){
+        var d=JSON.parse(t); if(d&&d[1]&&d[1][0]){ learnFrom(d[1][0]); return }
+        box.innerHTML='<p class="small">The wire didn’t answer with a lesson on that one. Try different words — a single thing works best (“bees”, not “stuff about bees maybe”).</p>';
+      }).catch(function(){ box.innerHTML='<p class="small">The lesson wire didn’t answer at all — check the connection and try again.</p>' });
+    });
+  }
+  if($("#lfgo"))$("#lfgo").addEventListener("click",function(){ var q=($("#lfq").value||"").trim(); if(q)learnFrom(q) });
+  /* The comfort track — four doors, learned by doing */
+  var DOORS=[
+    {id:"ai",icon:"🤖",name:"Door 1 — Talking to AI",steps:["Ask it like a person: “explain rain like I’m five” works better than keywords.","It answers in plain words — and you can always say “shorter”, “simpler”, or “give an example”.","Never type a bank password, a card number, or a code someone texted you into any AI. Ever."],act:"Ask Clanker for a lesson",go:"lf"},
+    {id:"net",icon:"🌐",name:"Door 2 — The internet without fear",steps:["A link is just a door — clicking one can’t break your computer. Closing the tab undoes almost everything.","Check who’s talking: a known name (CBC, the library, Wikipedia) beats a random page with flashing warnings.","If a page screams “YOUR COMPUTER IS INFECTED — CALL NOW”, it’s lying. Close the tab. That’s the whole fix."],act:"Open the News wire",go:"news"},
+    {id:"media",icon:"🎬",name:"Door 3 — Pictures, clips and sound",steps:["Pictures: describe what you want and Clanker paints it — change one word, get a new picture. Nothing is used up.","Clips: one tap turns a picture into a short video. Radio: press play, it’s just the radio, on here.","Everything you make is yours to keep — Save means it lands on your device."],act:"Paint a picture",go:"pictures"},
+    {id:"safe",icon:"🛡",name:"Door 4 — Staying safe, staying calm",steps:["Clanker never needs your banking password, and no real company will ever ask for a code over the phone.","Go slow. Every scam ever made is in a hurry — that hurry IS the tell.","You can stop anything, any time: close the tab, press the ✕, walk away. Nothing follows you."],act:"See the Security page",go:"security"}
+  ];
+  function doors(){
+    var done=store("learnpath")||{}, box=$("#lfpath"); if(!box)return;
+    box.innerHTML=DOORS.map(function(d){
+      var isd=!!done[d.id];
+      return '<div class="listrow"><div class="grow"><b>'+d.icon+' '+esc(d.name)+'</b>'+d.steps.map(function(s,i){ return '<small>'+(i+1)+'. '+esc(s)+'</small>' }).join("")+'</div><span style="display:flex;flex-direction:column;gap:6px"><button class="btn small" data-doorgo="'+d.go+'">'+esc(d.act)+'</button><button class="btn small '+(isd?"":"primary")+'" data-doordone="'+d.id+'">'+(isd?"✓ Done":"Mark done")+'</button></span></div>';
+    }).join("");
+    $$("[data-doordone]",box).forEach(function(x){ x.addEventListener("click",function(){ var p=store("learnpath")||{}; p[x.getAttribute("data-doordone")]=1; store("learnpath",p); doors() }) });
+    $$("[data-doorgo]",box).forEach(function(x){ x.addEventListener("click",function(){ var g=x.getAttribute("data-doorgo"); if(g==="lf"){ var q=$("#lfq"); if(q){ q.focus(); q.scrollIntoView({behavior:"smooth",block:"center"}) } } else go(g) }) });
+  }
+  doors();
   renderList(); quiz(); card(); stats();
   $("#ladd").addEventListener("click",function(){
     var t=($("#ltopic").value||"").trim(), f=($("#lfact").value||"").trim(); if(!t||!f)return;
