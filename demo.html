@@ -318,7 +318,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261207-0736";
+var CK_BUILD="v20261207-0740";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -1343,6 +1343,7 @@ SCREENS.sports={title:"Sports",html:function(){
   '<div class="panel"><h3>Standings</h3><div id="spstand"><p class="small">Pulling the table…</p></div></div>'+
   '<div class="panel"><h3>🏒 Yesterday’s finals — NHL</h3><div data-autoload="p1Yday"><p class="small">Checking yesterday’s scores…</p></div></div>'+
   '<div class="panel"><h3>⭐ Clanker\'s Picks — the PROLINE+ board</h3><div id="sp-picks"><p class="small">Building the picks board…</p></div><p class="small" style="margin-top:8px">How the demo picks: hard stats — both records, the team leaders and the venue off each game\'s own file, plus home edge, worked out in the open — the full app runs Clanker\'s real model. Book lines are the real ones off the feed, book named on each game. If you bet, it\'s on PROLINE+ itself: <a href="https://proline.ca" target="_blank" rel="noopener">proline.ca</a> — you sign in there yourself; <b>Clanker never holds that login, ever</b>, and nothing is bet from inside Clanker.</p></div>'+
+  '<div class="panel"><h3>Trades, moves & injuries — the whole league</h3><div id="spmoves"><p class="small">Pulling the wire…</p></div></div>'+
   '<div class="panel"><h3>Live sports channels</h3><div id="spchan"><p class="small">Pulling from the TV wire…</p></div></div>';
 },init:function(){
   var cur="nhl";
@@ -1361,7 +1362,32 @@ SCREENS.sports={title:"Sports",html:function(){
     var un=$("#spuntil"); if(un)un.addEventListener("change",function(){ store("awayuntil",un.value) });
     var au=$("#spauto"); if(au)au.addEventListener("change",function(){ store("pvrauto",au.checked); var s=SCREENS[currentId]; $("#content").innerHTML=s.html(); s.init() });
   })();
-  function load(lg){
+  function loadMoves(lg){
+    var box=$("#spmoves"); if(!box)return;
+    var base="https://site.api.espn.com/apis/site/v2/sports/"+SPORTPATH[lg];
+    box.innerHTML='<p class="small">Pulling the wire…</p>';
+    Promise.allSettled([
+      fetch(base+"/transactions").then(function(r){ return r.json() }),
+      fetch(base+"/injuries").then(function(r){ return r.json() })
+    ]).then(function(rs){
+      var tx=rs[0].status==="fulfilled"?(rs[0].value.transactions||[]):[];
+      var inj=rs[1].status==="fulfilled"?(rs[1].value.injuries||[]):[];
+      var h='<b style="display:block;margin-bottom:4px">Latest moves</b>';
+      if(tx.length){ h+=tx.slice(0,12).map(function(t){
+        var d=new Date(t.date).toLocaleDateString("en-CA",{timeZone:"America/Toronto",month:"short",day:"numeric"});
+        var desc=t.description||"";
+        var kind=/trad/i.test(desc)?"TRADE":/waiv/i.test(desc)?"WAIVERS":/sign|agree|contract/i.test(desc)?"SIGNING":/injur|injured list|activated/i.test(desc)?"INJURY MOVE":"MOVE";
+        var tn=t.team?((t.team.location?t.team.location+" ":"")+(t.team.name||"")):"";
+        return '<div class="listrow"><div class="grow"><b>'+esc(tn)+'</b><small>'+esc(desc)+'</small></div><span class="tag">'+kind+'</span><span class="tag">'+d+'</span></div>';
+      }).join("") } else h+='<p class="small">No moves on the wire.</p>';
+      var flat=[];
+      inj.forEach(function(tm){ (tm.injuries||[]).forEach(function(x){ flat.push({team:tm.displayName, x:x}) }) });
+      h+='<b style="display:block;margin:10px 0 4px">Injury report — '+flat.length+' players league-wide</b>';
+      if(flat.length){ h+=flat.slice(0,24).map(function(f){ var x=f.x, det=x.details||{}; return '<div class="listrow"><div class="grow"><b>'+esc(x.athlete?x.athlete.displayName:"")+' <span class="small">· '+esc(f.team)+'</span></b><small>'+esc(det.type||"")+(det.detail?" — "+esc(det.detail):"")+(x.longComment?" — "+esc(String(x.longComment).slice(0,140)):"")+'</small></div><span class="tag warn">'+esc(x.status||"")+'</span></div>' }).join("") } else h+='<p class="small">Nobody on the list — a clean bill league-wide.</p>';
+      box.innerHTML=h;
+    });
+  }
+  function load(lg){ loadMoves(lg);
     cur=lg; $("#spwhen").textContent="loading "+lg.toUpperCase()+"…";
     fetch("https://site.api.espn.com/apis/site/v2/sports/"+SPORTPATH[lg]+"/scoreboard").then(function(r){return r.json()}).then(function(d){
       var evs=d.events||[];
