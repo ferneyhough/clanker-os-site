@@ -270,7 +270,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-2204";
+var CK_BUILD="v20261206-2208";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -3409,6 +3409,7 @@ SCREENS.grab={title:"Grab",html:function(){
      books, the Archive’s comics shelves for comics. */
   return head("Grab","Grab digital books and comic books — graphic novels too. Everything here is free and public-domain: grab it onto your shelf, then read it in the Librarian, covers and all.")+
   '<div class="panel"><h3>📚 Grab a book</h3><div class="row"><input type="text" id="gbq" placeholder="A book, an author — try mark twain, jane austen, h. g. wells" style="flex:1;min-width:220px"><button class="btn primary" id="gbgo">Find books</button></div><div id="gbres" style="margin-top:12px"></div></div>'+
+  '<div class="panel"><h3>📖 Planet eBook — free classics</h3><p class="small">Free classic books from planetebook.com — read the PDF right here in Clanker, or take the PDF / ePub in your browser.</p><div class="row"><input type="text" id="peq" placeholder="Search Planet eBook — Dracula, Austen, Dickens…" style="flex:1;min-width:180px"><button class="btn primary" id="pego">Search</button><button class="btn" id="pelatest">Latest</button></div><div id="pelist" style="margin-top:10px"></div><div id="pebread" style="margin-top:10px"></div></div>'+
   '<div class="panel"><h3>💥 Grab a comic or graphic novel</h3><div class="row"><input type="text" id="gcq" placeholder="A hero, a title, a publisher — try horror, science fiction, romance" style="flex:1;min-width:220px"><button class="btn primary" id="gcgo">Find comics</button></div><div id="gcres" style="margin-top:12px"><p class="small">Pulling a starter shelf of public-domain comics…</p></div></div>'+
   '<div class="panel"><h3>Your shelf so far</h3><div id="gbshelf"></div><p><button class="btn" data-go="librarian">Open the Librarian — read them there</button></p></div>'+
   '<div class="panel"><h3>💥 Free comics — GetComics</h3><p class="small">The newest free comics from getcomics.org, listed live. Download takes you to the comic’s page in your browser; “Read in demo” pulls the comic’s file down and opens it right here, page by page — when the file host lets the demo reach it.</p><div class="row"><input type="text" id="ggq" placeholder="Search GetComics — Batman, X-Men, Walking Dead…" style="flex:1;min-width:180px"><button class="btn primary" id="gggo">Search</button><button class="btn" id="gglatest">Latest</button></div><div id="gglist" style="margin-top:10px"></div><div id="gbread" style="margin-top:10px"></div></div>'+
@@ -3564,6 +3565,24 @@ SCREENS.grab={title:"Grab",html:function(){
   });
   $$("[data-tg]").forEach(function(b){ b.addEventListener("click",function(){ window.open(b.getAttribute("data-tg"),"_blank","noopener") }) });
   if($("#wtgo"))$("#wtgo").addEventListener("click",function(){ var q=($("#wtq").value||"").trim(); window.open("https://www.webtoons.com/en/search"+(q?"?keyword="+encodeURIComponent(q):""),"_blank","noopener") });
+  function peRender(posts){
+    var box=$("#pelist"); if(!box)return;
+    var books=(posts||[]).filter(function(p){ return p.slug&&p.type==="post" });
+    if(!books.length){ box.innerHTML='<p class="small">Planet eBook answered with nothing — try other words.</p>'; return }
+    box.innerHTML='<div class="grid g3">'+books.map(function(p){
+      var cov=""; try{ cov=p._embedded["wp:featuredmedia"][0].source_url }catch(e){}
+      return '<div class="panel" style="padding:10px">'+(cov?'<img src="'+cov+'" alt="" loading="lazy" style="width:100%;height:170px;object-fit:cover;object-position:top;border-radius:8px">':'')+'<b style="display:block;margin-top:6px;font-size:13.5px">'+esc(ggDecode(p.title.rendered))+'</b><p style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" data-peread="'+esc(p.slug)+'">Read here</button><a class="btn small" href="https://www.planetebook.com/free-ebooks/'+esc(p.slug)+'.pdf" target="_blank" rel="noopener">PDF</a><a class="btn small" href="https://www.planetebook.com/free-ebooks/'+esc(p.slug)+'.epub" target="_blank" rel="noopener">ePub</a></p></div>';
+    }).join("")+'</div>';
+    $$("[data-peread]",box).forEach(function(b){ b.addEventListener("click",function(){
+      var slug=b.getAttribute("data-peread"), rb=$("#pebread");
+      rb.innerHTML='<b>Reading the Planet eBook PDF</b><iframe src="https://www.planetebook.com/free-ebooks/'+slug+'.pdf" style="width:100%;height:600px;border:1px solid var(--line);border-radius:10px;margin-top:8px"></iframe>';
+      rb.scrollIntoView({behavior:"smooth"});
+    }) });
+  }
+  function peLoad(url){ var box=$("#pelist"); if(box)box.innerHTML='<p class="small">Asking Planet eBook…</p>'; fetchT(url,15000).then(function(t){ peRender(JSON.parse(t)) }).catch(function(){ if(box)box.innerHTML='<p class="small">Planet eBook didn’t answer — try again in a moment.</p>' }) }
+  if($("#pego"))$("#pego").addEventListener("click",function(){ var q=($("#peq").value||"").trim(); if(q)peLoad("https://www.planetebook.com/wp-json/wp/v2/posts?per_page=12&_embed=1&search="+encodeURIComponent(q)) });
+  if($("#pelatest"))$("#pelatest").addEventListener("click",function(){ peLoad("https://www.planetebook.com/wp-json/wp/v2/posts?per_page=12&_embed=1") });
+  peLoad("https://www.planetebook.com/wp-json/wp/v2/posts?per_page=12&_embed=1");
   renderShelf();
 }};
 
@@ -3580,6 +3599,7 @@ SCREENS.librarian={title:"Librarian",html:function(){
   '<div class="panel"><h3>Start with the classics</h3><div id="lbclass" class="small">Pulling the classics shelf…</div></div>'+
   '<div class="panel"><h3>Reader</h3><div id="lbread"><p class="small">Open a book from any shelf — the ones with a reading copy at the Archive open right here, page text and all. Comics open in the Archive’s own book reader, inside Clanker.</p></div></div>'+
   '<div class="panel"><h3>Index files from this device</h3><div class="row"><input type="file" id="lbfile" multiple><input type="text" id="lbfilter" placeholder="Filter the index" style="flex:1;min-width:160px"></div><div id="lbidx" style="margin-top:10px"></div></div>'+
+  '<div class="panel"><h3>🦸 DC Comics — the big library</h3><div class="row"><img src="https://archive.org/download/DCComicsCollectedEditionsGraphicNovelsLibrary/DC%20Comics%3A%20Collected%20Editions%20%26%20Graphic%20Novels%20Library_disc_thumb.jpg" alt="" style="width:110px;height:110px;object-fit:cover;border-radius:10px"><div class="grow"><b>Collected Editions &amp; Graphic Novels Library</b><p class="small">A whole DC library packed as one disc image on the Archive — 662 MB of collected editions and graphic novels. On the PC it mounts like a disc and the library is just there. A disc image can’t be opened inside a web page, so here it’s a download: take it in your browser and it’s yours.</p><p class="row"><a class="btn small primary" href="https://archive.org/download/DCComicsCollectedEditionsGraphicNovelsLibrary/DC%20Comics%3A%20Collected%20Editions%20%26%20Graphic%20Novels%20Library.iso" target="_blank" rel="noopener">Download the library</a><a class="btn small" href="https://archive.org/details/DCComicsCollectedEditionsGraphicNovelsLibrary" target="_blank" rel="noopener">Open it on the Archive</a></p></div></div></div>'+
   '<p><button class="btn" data-go="launchpad">← Back to Launchpad</button></p>';
 },init:function(){
   function cover(b,sz){ return b.cover?'<img src="'+b.cover+'" alt="" style="width:100%;height:'+(sz||150)+'px;object-fit:cover" onerror="this.style.display=\'none\'">':'<div style="height:'+(sz||150)+'px;display:flex;align-items:center;justify-content:center;font-size:34px;background:linear-gradient(135deg,#17344d,#0a1826)">📚</div>' }
@@ -3819,7 +3839,7 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     return list.map(function(r){ return '<div class="listrow"><div class="grow"><b>'+r[0]+'</b><small>'+r[1]+'</small></div>'+(r[2]?'<span class="tag '+(r[3]||'')+'">'+r[2]+'</span>':"")+'</div>' }).join("");
   }
   var h=head("What's New","Everything that landed, newest first — and everything planned, labelled as planned. If it says LIVE it’s in the build you’re looking at.");
-  h+='<div class="panel"><h3>Tonight — build v20261206-2204</h3>'+rows([
+  h+='<div class="panel"><h3>Tonight — build v20261206-2208</h3>'+rows([
     ["The load gate pulls everything","News, weather and sports are pulled while the boot checks run — racing three proxies so one dead wire can’t hang a page — and screens render from the gate instead of spinning.", "LIVE","ok"],
     ["VOD rebuilt","16 real public-domain films with posters, Continue Watching from your history, the Prime rail, a TVMaze series rail — and your local files and links kept.", "LIVE","ok"],
     ["Admin is the code window now","Console, auto-run scripts, a live code runner, script tools, the lockpick bench with its pin trainer, the wake checks and the onion desk — one proper panel.", "LIVE","ok"],
