@@ -5466,14 +5466,11 @@ SCREENS.librarian={title:"Librarian",html:function(){
     var seen={};
     iaQuery("identifier:marvel-comics-encyclopedia-new-edition",1,"downloads desc").then(function(pin){
       pin=clean(pin,seen).slice(0,1);
-      return iaQuery(FQ,40,"downloads desc").then(function(fav){
-        fav=clean(fav,seen);
-        var picked=[], heroes=["deadpool","silver surfer","hulk","thor","x-men","avengers"];
-        heroes.forEach(function(hw){ if(picked.length>=6)return; for(var k=0;k<fav.length;k++){ if(fav[k].title.toLowerCase().indexOf(hw)>=0){ picked.push(fav[k]); fav.splice(k,1); break } } });
-        fav=picked;
-        var missing=heroes.filter(function(hw){ return !fav.some(function(b){ return b.title.toLowerCase().indexOf(hw)>=0 }) });
-        var extraP=missing.length?iaQuery("title:(\"Silver Surfer\" OR Avengers OR Deadpool OR Hulk OR Thor OR \"X-Men\") AND collection:comics AND mediatype:texts AND language:(eng OR English) AND NOT subject:Manga",24,"downloads desc").then(function(ex){ ex=clean(ex,seen); missing.forEach(function(hw){ if(fav.length>=6)return; for(var k=0;k<ex.length;k++){ if(ex[k].title.toLowerCase().indexOf(hw)>=0){ fav.push(ex[k]); break } } }) }):Promise.resolve();
-        return extraP.then(function(){ return iaQuery(MQ,24,"downloads desc") }).then(function(mv){
+      var heroes=["Deadpool","Silver Surfer","Hulk","Thor","X-Men","Avengers"];
+      return Promise.all(heroes.map(function(hw){ return iaQuery("title:(\""+hw+"\")"+TAIL,6) })).then(function(per){
+        var fav=[];
+        per.forEach(function(list){ var c=clean(list,seen); if(c.length) fav.push(c[0]) });
+        return iaQuery(MQ,24,"downloads desc").then(function(mv){
           mv=clean(mv,seen).slice(0,Math.max(0,6-pin.length-fav.length));
           var books=pin.concat(fav,mv);
           box.innerHTML=books.length?'<div class="grid g3">'+books.map(function(b){ return card(b,grabBtn(b)) }).join("")+'</div>':'<p class="small">That shelf didn\u2019t answer just now.</p>';
@@ -5855,6 +5852,7 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     ["Real line art, at last","The painters paint in colour and ignore the words \u2018line art\u2019 \u2014 proven the hard way this morning. A coloring page is now painted, then turned into real line art on the spot: black lines on white, ready to print and colour.","FIXED","ok"],
     ["Three dead buttons, fixed","The bottom \u2190 Back to Launchpad bar now ends EVERY screen (Music was skipping it), and a News Read button can no longer be killed by an apostrophe in its own headline \u2014 Monday's hockey headline was one of the casualties.","FIXED","ok"],
     ["Guide: English only, no world soccer, more shelves","Non-English channels are out of the Guide (French included), soccer is out unless a North American team is in it, and the Guide gains two shelves: 🎵 Music and 🗣 Talk Shows. Game Shows got deeper too — Game Show Network, The Price Is Right and more, every one gate-proven before it lists.","NEW","ok"],
+    ["Marvel heroes, one hunt each","Each of the six favourite heroes now gets his own hunt on the Marvel shelf \u2014 there are only four Silver Surfer comics in the whole Archive, and the shared pool kept missing him.","FIX","ok"],
     ["Author buttons fixed properly","The Your-authors buttons now search the Archive by creator, so Stephen King\u2019s own books lead his results \u2014 no more books about him on top.","FIX","ok"],
     ["Round L fixes","The TCG Desk\u2019s missing switch is in (the builders render now), author searches rank the author\u2019s own books first, the Marvel shelf seats all six favourite heroes, and the BOOM! shelf dropped its stray game book.","FIX","ok"],
     ["Best Selling and Classics shelves","The Librarian gains the two shelves it was missing: Best Selling (the Archive\u2019s most-downloaded fiction) and Classics (Austen, Dickens, Shelley, Stoker and the rest of the canon), right under the taste-picked Books.","NEW","ok"],
