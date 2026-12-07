@@ -270,7 +270,7 @@ function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(
    shipped — the "I see no change" loop. The page now checks its own build
    stamp against version.txt (fetched uncached) and reloads itself ONCE
    onto the newest build when they differ. */
-var CK_BUILD="v20261206-2149";
+var CK_BUILD="v20261206-2153";
 (function(){
   try{
     fetch("version.txt?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
@@ -2735,8 +2735,44 @@ SCREENS.travel={title:"Travel",html:function(){
   '<div class="panel"><h3>Anywhere to anywhere</h3><div class="row"><input type="text" id="trfrom" value="St. Thomas, Ontario" style="flex:1;min-width:170px"><input type="text" id="trto" placeholder="To — try Sydney Mines, Nova Scotia" style="flex:1;min-width:170px"><button class="btn primary" id="trgo">Get the drive</button></div><div id="trres" style="margin-top:10px"></div></div>'+
   '<div class="panel"><h3>Weather where you’re headed</h3><div class="row"><input type="text" id="trwxq" placeholder="Destination — try Halifax" style="flex:1;min-width:170px"><button class="btn" id="trwxgo">Check its weather</button></div><div id="trwx" style="margin-top:10px"></div><div id="trpack"></div></div>'+
   '<div class="panel"><h3>Your trips</h3><div class="row"><input type="text" id="trname" placeholder="Trip name" style="flex:1;min-width:140px"><input type="date" id="trwhen"><input type="text" id="trnote" placeholder="Note" style="flex:1;min-width:140px"><button class="btn primary" id="tradd">Keep it</button></div><div id="trtrips" style="margin-top:10px"></div></div>'+
-  '<div class="panel"><h3>Booking flows</h3><p class="small">Booking runs as a flow, one confirmed step at a time — “Start booking”, then “I confirm this step” before anything is booked. Nothing is ever booked silently.</p><p><button class="btn" data-go="maps">Open Maps</button></p></div>';
+    '<div class=\"panel\"><h3>🧳 The booking desk</h3><p class=\"small\">Everything a trip needs, booked at the real services — they open in your browser, where booking actually works. Clanker’s rule stands: nothing is ever booked silently; every booking is a step you confirm.</p><div class="listrow"><div class="grow"><b>🏨 Hotels & places to stay</b><small>Hotels, motels, B&Bs and rentals, anywhere.</small></div><span style="display:flex;gap:6px;flex-wrap:wrap"><a class="btn small" href="https://www.google.com/travel/hotels" target="_blank" rel="noopener">Google Hotels</a> <a class="btn small" href="https://www.booking.com" target="_blank" rel="noopener">Booking.com</a> </span></div><div class="listrow"><div class="grow"><b>✈️ Flights</b><small>Compare the airlines and the times.</small></div><span style="display:flex;gap:6px;flex-wrap:wrap"><a class="btn small" href="https://www.google.com/travel/flights" target="_blank" rel="noopener">Google Flights</a> <a class="btn small" href="https://www.skyscanner.ca" target="_blank" rel="noopener">Skyscanner</a> </span></div><div class="listrow"><div class="grow"><b>🚗 Vehicles</b><small>Rental cars at the other end — or someone’s car near you.</small></div><span style="display:flex;gap:6px;flex-wrap:wrap"><a class="btn small" href="https://www.expedia.ca/Cars" target="_blank" rel="noopener">Expedia Cars</a> <a class="btn small" href="https://turo.com/ca/en" target="_blank" rel="noopener">Turo</a> </span></div><div class="listrow"><div class="grow"><b>⛵ Charters</b><small>Boats by the day, fishing charters, a bus for the whole crew.</small></div><span style="display:flex;gap:6px;flex-wrap:wrap"><a class="btn small" href="https://www.getmyboat.com" target="_blank" rel="noopener">GetMyBoat</a> <a class="btn small" href="https://www.boatsetter.com" target="_blank" rel="noopener">Boatsetter</a> <a class="btn small" href="https://www.coachcanada.com" target="_blank" rel="noopener">Coach Canada</a> </span></div><div class="listrow"><div class="grow"><b>🎟 Tours</b><small>Guided days out, tickets and experiences, booked ahead.</small></div><span style="display:flex;gap:6px;flex-wrap:wrap"><a class="btn small" href="https://www.viator.com" target="_blank" rel="noopener">Viator</a> <a class="btn small" href="https://www.getyourguide.com" target="_blank" rel="noopener">GetYourGuide</a> </span></div><div class="listrow"><div class="grow"><b>🧑‍🤝‍🧑 Local guides — hire a local</b><small>A real person who lives there, showing you their place. The best way into a new town.</small></div><span style="display:flex;gap:6px;flex-wrap:wrap"><a class="btn small" href="https://www.toursbylocals.com" target="_blank" rel="noopener">ToursByLocals</a> <a class="btn small" href="https://www.withlocals.com" target="_blank" rel="noopener">Withlocals</a> <a class="btn small" href="https://www.showaround.com" target="_blank" rel="noopener">Showaround</a> </span></div>'</div>'+
+  '<div class="panel"><h3>🎢 Attractions & theme parks</h3><p class="small">Name a place — Clanker finds the attractions, theme parks, zoos, aquariums and museums around it, off the open map wire.</p><div class="row"><input type="text" id="trattrq" placeholder="Around where — Niagara Falls, Toronto, here…" style="flex:1;min-width:180px"><button class="btn primary" id="trattrgo">Find the fun</button></div><p class="row" style="margin-top:8px"><button class="btn small" data-attr="Vaughan, Ontario">Canada’s Wonderland</button><button class="btn small" data-attr="London, Ontario">Storybook Gardens & East Park</button><button class="btn small" data-attr="Cambridge, Ontario">African Lion Safari</button><button class="btn small" data-attr="Niagara Falls, Ontario">Niagara Falls</button><button class="btn small" data-attr="St. Thomas, Ontario">Near home</button></p><div id="trattr" style="margin-top:10px"></div></div>'+
+  '<div class="panel"><h3>🌅 Getaways</h3><p class="small">Three shelves: the weekend, the local, and the far side of the ocean. “Plan it” loads the place into the weather-and-packing panel above.</p>'+
+  '<b>Weekend — a tank of gas</b>'+
+  '<div class="listrow"><div class="grow"><b>Niagara Falls</b><small>The falls, the gorge, Clifton Hill — and Marineland down the road.</small></div><button class="btn small" data-gw="Niagara Falls, Ontario">Plan it</button></div>'+
+  '<div class="listrow"><div class="grow"><b>Grand Bend & the Pinery</b><small>Lake Huron sand, sunsets, and the provincial park.</small></div><button class="btn small" data-gw="Grand Bend, Ontario">Plan it</button></div>'+
+  '<div class="listrow"><div class="grow"><b>Tobermory</b><small>Glass-bottom boats, the Grotto, Flowerpot Island.</small></div><button class="btn small" data-gw="Tobermory, Ontario">Plan it</button></div>'+
+  '<div class="listrow"><div class="grow"><b>Stratford</b><small>The festival, the river, the swans.</small></div><button class="btn small" data-gw="Stratford, Ontario">Plan it</button></div>'+
+  '<b style="display:block;margin-top:10px">Local — out and back by supper</b>'+
+  '<div class="listrow"><div class="grow"><b>Port Stanley</b><small>The beach, the pier, the little theatre — your own Lake Erie.</small></div><button class="btn small" data-gw="Port Stanley, Ontario">Plan it</button></div>'+
+  '<div class="listrow"><div class="grow"><b>St. Thomas itself</b><small>The Elevated Park, the railway museum, Jumbo’s monument.</small></div><button class="btn small" data-gw="St. Thomas, Ontario">Plan it</button></div>'+
+  '<div class="listrow"><div class="grow"><b>Sparta & Aylmer</b><small>Quaker country, the wildlife area, small-town pie.</small></div><button class="btn small" data-gw="Aylmer, Ontario">Plan it</button></div>'+
+  '<b style="display:block;margin-top:10px">Overseas — the big ones</b>'+
+  '<div class="listrow"><div class="grow"><b>Sydney Mines & Cape Breton</b><small>Home ground — the coast, the Cabot Trail, family country.</small></div><button class="btn small" data-gw="Sydney Mines, Nova Scotia">Plan it</button></div>'+
+  '<div class="listrow"><div class="grow"><b>Ireland</b><small>Roots country for half the names in the family desk.</small></div><button class="btn small" data-gw="Dublin, Ireland">Plan it</button></div>'+
+  '<div class="listrow"><div class="grow"><b>Scotland</b><small>Falkirk and the Highlands — Miller country.</small></div><button class="btn small" data-gw="Falkirk, Scotland">Plan it</button></div>'+
+  '<div class="listrow"><div class="grow"><b>Staffordshire, England</b><small>Where the Ferneyhough name itself comes from — Ferny Hough, near Leek.</small></div><button class="btn small" data-gw="Leek, Staffordshire, England">Plan it</button></div></div>';
 },init:function(){
+  /* attractions finder — the open map wire (Overpass) */
+  function hav(a,b,c,d){ var R=6371, x=(c-a)*Math.PI/180, y=(d-b)*Math.PI/180, h=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(y/2)*Math.sin(y/2); return 2*R*Math.asin(Math.sqrt(h)) }
+  function findFun(q){
+    var box=$("#trattr"); if(!box)return;
+    box.innerHTML='<p class="small">Asking the map…</p>';
+    fetchT("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(q),12000).then(function(t){
+      var d=JSON.parse(t); if(!d||!d[0])throw 0;
+      var lat=+d[0].lat, lon=+d[0].lon;
+      var query="[out:json][timeout:25];(nwr[\"tourism\"~\"attraction|theme_park|zoo|aquarium|museum\"](around:45000,"+lat+","+lon+");nwr[\"leisure\"~\"theme_park|water_park\"](around:45000,"+lat+","+lon+"););out center 24;";
+      return fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:"data="+encodeURIComponent(query)}).then(function(r){ return r.json() }).then(function(j){
+        var seen={}, rows=[];
+        (j.elements||[]).forEach(function(e){ var nm=e.tags&&e.tags.name; if(!nm||seen[nm])return; seen[nm]=1; var la=e.lat||(e.center&&e.center.lat), lo=e.lon||(e.center&&e.center.lon); if(!la)return; rows.push({n:nm,k:(e.tags.tourism||e.tags.leisure||"attraction").replace(/_/g," "),d:hav(lat,lon,la,lo)}) });
+        rows.sort(function(a,b){ return a.d-b.d });
+        box.innerHTML=rows.length?('<p class="small">Around <b>'+esc(d[0].display_name.split(",").slice(0,2).join(","))+'</b>:</p>'+rows.map(function(r){ return '<div class="listrow"><div class="grow"><b>'+esc(r.n)+'</b><small>'+esc(r.k)+'</small></div><span class="tag">'+r.d.toFixed(0)+' km</span></div>' }).join("")):'<p class="small">The map wire found nothing named around there — try the nearest town.</p>';
+      });
+    }).catch(function(){ box.innerHTML='<p class="small">The map wire didn’t answer — give it a moment and try again.</p>' });
+  }
+  if($("#trattrgo"))$("#trattrgo").addEventListener("click",function(){ var q=($("#trattrq").value||"").trim(); if(q)findFun(q) });
+  $$("[data-attr]").forEach(function(b){ b.addEventListener("click",function(){ $("#trattrq").value=b.getAttribute("data-attr"); findFun(b.getAttribute("data-attr")) }) });
+  $$("[data-gw]").forEach(function(b){ b.addEventListener("click",function(){ var q=b.getAttribute("data-gw"); var inp=$("#trwxq"); if(inp){ inp.value=q; $("#trwxgo").click(); inp.scrollIntoView({behavior:"smooth",block:"center"}) } }) });
   var dests=[["London, Ontario",-81.25,42.98],["Toronto, Ontario",-79.38,43.65],["Detroit, Michigan",-83.05,42.33],["Hamilton, Ontario",-79.87,43.26],["Sydney Mines, Nova Scotia",-60.22,46.24]];
   var out=[], pending=dests.length;
   dests.forEach(function(d,i){
@@ -3668,7 +3704,7 @@ SCREENS.whatsnew={title:"What's New",html:function(){
     return list.map(function(r){ return '<div class="listrow"><div class="grow"><b>'+r[0]+'</b><small>'+r[1]+'</small></div>'+(r[2]?'<span class="tag '+(r[3]||'')+'">'+r[2]+'</span>':"")+'</div>' }).join("");
   }
   var h=head("What's New","Everything that landed, newest first — and everything planned, labelled as planned. If it says LIVE it’s in the build you’re looking at.");
-  h+='<div class="panel"><h3>Tonight — build v20261206-2149</h3>'+rows([
+  h+='<div class="panel"><h3>Tonight — build v20261206-2153</h3>'+rows([
     ["The load gate pulls everything","News, weather and sports are pulled while the boot checks run — racing three proxies so one dead wire can’t hang a page — and screens render from the gate instead of spinning.", "LIVE","ok"],
     ["VOD rebuilt","16 real public-domain films with posters, Continue Watching from your history, the Prime rail, a TVMaze series rail — and your local files and links kept.", "LIVE","ok"],
     ["Admin is the code window now","Console, auto-run scripts, a live code runner, script tools, the lockpick bench with its pin trainer, the wake checks and the onion desk — one proper panel.", "LIVE","ok"],
