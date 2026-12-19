@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://clanker-os.com/sitemap.xml
