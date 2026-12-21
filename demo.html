@@ -1700,48 +1700,29 @@ SCREENS.sports={title:"Sports",html:function(){
         if(bc.length)extra.push("📺 On: "+esc(bc.join(" · ")));
         var od=comp.odds&&comp.odds[0];
         if(od&&(od.details||od.overUnder))extra.push("Book line ("+esc((od.provider&&od.provider.name)||"the book")+"): "+esc(od.details||"")+(od.overUnder?" · O/U "+esc(String(od.overUnder)):""));
-        /* Watch row (owner, 2026-12-06): Details carries a play button —
-           live games open the game's source page where the feeds are open;
-           scheduled games get a waitstream: countdown + when feeds unlock. */
+        /* Watch row (rebuilt legal, 2026-12-21): the old button guessed
+           a stream-page address from team names and opened dead pages.
+           Now the button uses only the official game-page link ESPN's
+           own data carries for this exact game, with the broadcasters
+           ESPN lists. No guessed addresses, ever. */
         var gst=(ev.status&&ev.status.type&&ev.status.type.state)||"pre";
-        /* Watch route (owner, 2026-12-06, final form): the button goes
-           DIRECTLY to this game's own stream page — built from the two
-           team names (plus the date for CrackStreams), and verified
-           against today's real listings on both sites:
-           NHL — MethStreams /stream/<away>-vs-<home>
-           NBA — CrackStreams /game/m-<away>-vs-<home>-<MMDD>
-           MLB — the MethStreams pattern (in season).
-           QualiWatch stays as a small secondary link only: its match ids
-           come from an API that refuses every domain except its own, so
-           no outside page can deep-link a game there. */
-        function slugTeam(n){ return (n||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/&/g,"and").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"") }
         var awayT="", homeT="";
         (comp.competitors||[]).forEach(function(x){ if(x.homeAway==="away")awayT=x.team.displayName; if(x.homeAway==="home")homeT=x.team.displayName });
-        var gsrc, gurl;
-        if(cur==="nba"){
-          var dtw=new Date(ev.date);
-          var mmdd=dtw.toLocaleString("en-CA",{timeZone:"America/Toronto",month:"2-digit"})+dtw.toLocaleString("en-CA",{timeZone:"America/Toronto",day:"2-digit"});
-          gsrc={name:"CrackStreams"}; gurl="https://crackstreams.gdn/game/m-"+slugTeam(awayT)+"-vs-"+slugTeam(homeT)+"-"+mmdd;
-        } else {
-          gsrc={name:"MethStreams"}; gurl="https://methstreams.gdn/stream/"+slugTeam(awayT)+"-vs-"+slugTeam(homeT);
-        }
-        var foxBtn="";
-        if(cur==="nhl"){
-          var dtf=new Date(ev.date);
-          var mmddF=dtf.toLocaleString("en-CA",{timeZone:"America/Toronto",month:"2-digit"})+dtf.toLocaleString("en-CA",{timeZone:"America/Toronto",day:"2-digit"});
-          foxBtn='<p class="row" style="margin-top:8px"><button class="btn" onclick="openWeb(\'FoxTrend feed\',\'https://pijirege.st/event/m-'+slugTeam(awayT)+'-vs-'+slugTeam(homeT)+'-'+mmddF+'?stream=1\')">▶ Watch — FoxTrend feed</button><span class="small">The embedded feed for this exact game, inside Clanker.</span></p>';
-        }
+        var espnLink="";
+        (ev.links||[]).forEach(function(l){ if(!espnLink&&l&&l.href&&(l.rel||[]).indexOf("summary")>=0)espnLink=l.href });
+        if(!espnLink&&(ev.links||[]).length&&ev.links[0].href)espnLink=ev.links[0].href;
         function watchBlock(){
-          var q='<p class="small" style="margin-top:6px">Also listed on <a href="https://qualiwatch.com/" data-ext="1" target="_blank" rel="noopener">QualiWatch</a> — the main source; its own match links only work from inside its site.</p>';
-          if(gst==="in")return '<p class="row" style="margin-top:8px"><a class="btn primary" href="'+gurl+'" data-ext="1" target="_blank" rel="noopener">▶ Watch live — this game\'s stream page</a><span class="small">Straight to '+esc(awayT)+' at '+esc(homeT)+' on '+gsrc.name+' — the game\'s own page, not a homepage, no detours. Playback stays on the source\'s own page, the way the sources are registered.</span></p>'+foxBtn+q;
-          if(gst==="post")return '<p class="row" style="margin-top:8px"><a class="btn primary" href="'+gurl+'" data-ext="1" target="_blank" rel="noopener">▶ This game\'s page on '+gsrc.name+'</a><span class="small">Final — replays and highlights live on the game\'s page.</span></p>'+q;
-          return '<div style="margin-top:8px;border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px"><b>⏳ Stream watch</b> — this game hasn\'t started. <span class="small">Its own page on '+gsrc.name+' opens about an hour before the start. Starts in <b data-wdcount>…</b> ('+esc(when2)+' Toronto).</span><p class="row" style="margin-top:8px"><a class="btn" href="'+gurl+'" data-ext="1" target="_blank" rel="noopener">Open this game\'s page now</a></p>'+q+'</div>';
+          var on=bc.length?(" On: "+esc(bc.join(" · "))+"."):"";
+          var btn=espnLink?'<a class="btn primary" href="'+esc(espnLink)+'" data-ext="1" target="_blank" rel="noopener">▶ Official game page — ESPN</a>':"";
+          if(gst==="in")return '<p class="row" style="margin-top:8px">'+btn+'<span class="small">Live now: '+esc(awayT)+' at '+esc(homeT)+'.'+on+' The official page carries live scoring and the broadcaster\'s own watch route.</span></p>';
+          if(gst==="post")return '<p class="row" style="margin-top:8px">'+btn+'<span class="small">Final: '+esc(awayT)+' at '+esc(homeT)+'. Recap and highlights live on the official game page.</span></p>';
+          return '<div style="margin-top:8px;border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px"><b>⏳ Game watch</b> — this game hasn\'t started. <span class="small">Starts in <b data-wdcount>…</b> ('+esc(when2)+' Toronto).'+on+'</span><p class="row" style="margin-top:8px">'+btn+'</p></div>';
         }
         if(window._wdT)clearInterval(window._wdT);
         box.innerHTML='<p>'+lgRow+'<br>'+extra.join("<br>")+'<br><span class="small">Pulling the rest of the game file…</span></p>'+watchBlock();
         box.scrollIntoView({block:"center"});
         if(gst==="pre"){
-          var tickWd=function(){ var el=box.querySelector("[data-wdcount]"); if(!el){ clearInterval(window._wdT); return } var ms=startMs-Date.now(); if(ms<=0){ el.textContent="now — feeds should be open"; return } var h=Math.floor(ms/3600000), m=Math.floor(ms%3600000/60000), s=Math.floor(ms%60000/1000); el.textContent=(h>0?h+"h ":"")+m+"m "+s+"s" };
+          var tickWd=function(){ var el=box.querySelector("[data-wdcount]"); if(!el){ clearInterval(window._wdT); return } var ms=startMs-Date.now(); if(ms<=0){ el.textContent="now — game time"; return } var h=Math.floor(ms/3600000), m=Math.floor(ms%3600000/60000), s=Math.floor(ms%60000/1000); el.textContent=(h>0?h+"h ":"")+m+"m "+s+"s" };
           tickWd(); window._wdT=setInterval(tickWd,1000);
         }
         var detDone=false;
