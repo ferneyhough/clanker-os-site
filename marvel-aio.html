@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Marvel AIO — Side AI</title>
+<style>
+body{margin:0;background:#101216;color:#fdf3df;font-family:system-ui,sans-serif}
+.banner{background:#e8a94e;color:#1d1204;padding:12px;text-align:center;font-weight:800}
+.banner a{color:#1d1204}
+main{max-width:1000px;margin:auto;padding:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.card{background:#1d2026;border:2px solid rgba(232,169,78,.4);border-radius:16px;padding:16px}
+.card h3{margin:0 0 6px;color:#ffd98f}.small{color:#e8d9bd;line-height:1.55}
+#gate{position:fixed;inset:0;background:#101216;display:flex;align-items:center;justify-content:center;z-index:9}
+.gatebox{text-align:center;padding:24px}input,button{padding:11px;border-radius:10px;font-size:16px}
+button{background:#2ee6ff;border:0;font-weight:800;cursor:pointer}
+</style></head><body>
+<div id="gate"><div class="gatebox"><h1>Side AI</h1><p>Private fan page. Type the password to come in.</p>
+<input type="password" id="gatein" placeholder="Password" autocomplete="off"> <button id="gatebtn">Enter</button>
+<p id="gatemsg" class="small"></p></div></div>
+<div class="banner">Side project — the real build is Clanker. <a href="https://clanker-os.com/">clanker-os.com</a></div>
+<main>
+<h1>Marvel AIO — all the AIs, bashed together</h1>
+<p class="small">Personal fan side project. Marvel names belong to Marvel; no Marvel art is copied here, and nothing of the main build is in this page unless its owner approves it.</p>
+<h2>The roster</h2><div class="grid" id="roster"></div>
+<h2>Theme rooms</h2><div class="grid" id="rooms"></div>
+</main>
+<script>
+var ROSTER=[["JARVIS","House brain — runs everything."],["FRIDAY","Field ops — in your ear."],["EDITH","The glasses — sees what you see."],["Gwen","Suit systems. Gwen, not Karen."],["Widow","Stealth and intel. Widow, not Natalie."],["HERBIE","Lab bot — comic relief with tools."],["Vision","The conscience."],["Jocasta","Ethics check. Jocasta stays Jocasta."],["Ultron","Locked in the basement as the red-team tester. Never let out."],["Nimrod","Hunter mode — adapts to threats."],["Stark AI","The Stark mind backup, renamed clean."]];
+var ROOMS=[["TVA","Timelines and variants — coordinator room."],["Cerebro / Danger Room","Scan and train — guardian room."],["Sanctum","Portals — mode switching."],["Baxter Building","Family room."],["Wakanda / Shuri Lab","Maker room."],["Asgard / Bifrost","Travel room."],["Spider-Verse","Variants of everything."],["Venom","Symbiote — bonds and adapts."],["Hell's Kitchen","Street-level gritty."],["Pym / Quantum","Scale tricks."],["Oscorp / Daily Bugle","Lab and newsroom."],["Cosmic","Silver Surfer territory."],["SHIELD Helicarrier","Command deck."]];
+function cards(id,rows){document.getElementById(id).innerHTML=rows.map(function(r){return '<div class="card"><h3>'+r[0]+'</h3><p class="small">'+r[1]+'</p></div>'}).join("")}
+cards("roster",ROSTER);cards("rooms",ROOMS);
+function gateTry(){var v=document.getElementById("gatein").value.trim().toLowerCase();
+ if(v==="momandgord"||sessionStorage.getItem("ck_gate")==="1"){sessionStorage.setItem("ck_gate","1");document.getElementById("gate").style.display="none"}
+ else{document.getElementById("gatemsg").textContent="That's not it — try again."}}
+document.getElementById("gatebtn").addEventListener("click",gateTry);
+document.getElementById("gatein").addEventListener("keydown",function(e){if(e.key==="Enter")gateTry()});
+if(sessionStorage.getItem("ck_gate")==="1")document.getElementById("gate").style.display="none";
+</script></body></html>
