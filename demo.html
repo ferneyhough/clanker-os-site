@@ -787,7 +787,7 @@ var LP_GROUPS=[
  ["HOME",[["Agents","agents","Tools \u00b7 channels \u00b7 tasks \u00b7 memory"],["Research","research","Checked reports & verdicts"],["Get Started","getstarted","First run & system requirements"],["What's New","whatsnew","Recent changes, newest first"],["Guardian","guardian","Paste anything \u00b7 plain verdict"],["GameHub","gamehub","Avatar fights \u00b7 achievements \u00b7 policy"],["Scout & Coordinator","scoutcoord","Early warning \u00b7 honest status"],["API Catalogue","apicat","Pre-set free APIs per mode"]]],
  ["CREATE",[["Create","create","AI generators — pics, clips, code & more"],["AI Clips","genclips","Generate clips with AI"],["AI Code","gencode","Generate code with AI"],["Compilations","compile","Clips + music, one video"],["Models","models","View, move & cut 3D"],["Remaster","remaster","Disassemble \u2192 reassemble \u2192 rebrand"],["Sell & Publish","sell","Publish, sell, advertise & distribute what you make"],["Ideas Bank","ideas","Every idea you have had and not used yet — kept safe"],["Music Trainer","musictrainer","Ear training, in steps"]]],
  ["WATCH",[["VOD","media","Movies & Shows · public domain shelf"],["PVR","pvr","Record what plays · recordings live here"],["Streams","streams","Live services"],["Creators","creators","New from the people you follow"],["Live Guide","guide","Now, next & later"],["Sports","sports","Desk · live scores · sports channels"],["Music","music","Your generated songs & sources"],["News","news","Headlines & weather alerts"],["Radio","radio","AM · FM · Internet — live streams"]]],
- ["PLAY",[["Games","games","Minecraft & library"],["Record — Games","gamerecord","Gameplay clips & sessions"],["Mods","mods","Load orders"],["Kids","kids","Family games"]]],
+ ["PLAY",[["Games","games","Minecraft & library"],["Record — Games","gamerecord","Gameplay clips & sessions"],["ModHub","mods","ModHub \u00b7 load orders \u00b7 Mod Studio"],["Kids","kids","Family games"]]],
  ["LIFE",[["Rooms","rooms","Group rooms & threads"],["Maps","maps","Places & drive times"],["Finance","finance","Bills & watchlist"],["Health","health","Week plan \u00b7 grocery list \u00b7 fitness"],["Travel","travel","Trips & rides"],["Learn","learn","Clank-It \u00b7 study plan \u00b7 quiz"],["Shopping","shopping","Lists & price watch"],["Social","social","Feeds & posts"],["Stores","shopping","Your stores"],["Crypto","crypto","Market prices — no wallet, ever"],["Family Tree","family","Search a name — its tree from the archives"],["Canada","canada","Ask Canada \u00b7 census \u00b7 alerts"],["Records","records","Collections & all records"],["Librarian","librarian","Books & comics \u2014 covers, reader, suggestions"]]],
  ["SYSTEM",[["Admin","admin","Code window, lockpick bench, file explorer & every tool"],["Security & Lockpick","security","Vault · scans · Prompt Lab"],["Operating Systems","os","Machines Clanker can reach"],["Job Audio","audio","Mics, speakers & presets"],["Apps","apps","Installed apps, grouped"],["Data Sources","datasources","Channels & memory — live source checks"],["Logs","logs","Recent activity from this session"],["Modes","modes","The fifteen modes & their rules"]]]
 ];
@@ -923,9 +923,12 @@ SCREENS.gamehub={title:"GameHub",html:function(){
   return head("GameHub","Your games, accounts, achievements and avatar fights in one place. Demo data only; the real GameHub runs on the PC.")+
   '<div class="panel"><h3>Avatar fight — local offline bout</h3><p class="small">Both fighters are local accounts. No online play, no netcode. Pick fighters and run a bout.</p><div class="row"><select id="gha"><option value="blaze">Alice — blaze</option><option value="ranger">Alice — ranger</option></select><select id="ghb"><option value="ranger">Bob — ranger</option><option value="blaze">Bob — blaze</option></select><button class="btn primary" id="ghbtn">Run bout</button><button class="btn" id="ghbad">Try a refused bout</button></div><div id="ghout" style="margin-top:12px"><p class="small">No local bouts yet this visit. Winner earns 10 points, once.</p></div></div>'+
   '<div class="panel"><h3>Policy gates — plain rules</h3><p class="small">Public streaming needs owner authorization. No unauthorized network exposure. No paid hosting without approval. No game-process tampering or multiplayer cheating automation. Statistics are labelled verified or estimated, never made up. Demo checklist; real gates tested in the workshop (reported).</p></div>'+
-  '<div class="panel"><h3>Achievements &amp; accounts</h3><p class="small">One profile across your libraries, achievements wall, points, rewards and levels — in build and recovery, labelled honestly until seen live.</p></div>';
+  '<div class="panel"><h3>Achievements &amp; accounts</h3><p class="small">One profile across your libraries, achievements wall, points, rewards and levels. Demo wall below — badges earned in this demo stay in this demo; the real wall runs on the PC.</p><div id="ghach"></div><p class="small" id="ghpts">Points — Alice 0 · Bob 0 · Level 1</p></div>';
 },init:function(){
   var pts={alice:0,bob:0};
+  var ach=[{n:"First Steps",d:"Open GameHub",got:true},{n:"First Blood",d:"Win a local avatar bout",got:false},{n:"Clean Sweep",d:"Win a bout 3 rounds to 0",got:false},{n:"Policy Pro",d:"Read the policy gates",got:true},{n:"Collector",d:"Link a second library (real app)",got:false}];
+  function renderAch(){ var box=$("#ghach"); if(box)box.innerHTML=ach.map(function(a){ return '<div class="listrow"><span class="tag '+(a.got?"ok":"")+'">'+(a.got?"\u2605":"\u2606")+'</span><div class="grow"><b>'+esc(a.n)+'</b><small>'+esc(a.d)+(a.got?" — earned":" — locked")+'</small></div></div>' }).join(""); var pp=$("#ghpts"); if(pp)pp.textContent="Points — Alice "+pts.alice+" · Bob "+pts.bob+" · Level "+(1+Math.floor((pts.alice+pts.bob)/50)); }
+  renderAch();
   function bout(a,b){
     var log=[], ha=80, hb=80, ra=0, rb=0;
     for(var r=1;r<=3;r++){ ha=80; hb=80;
@@ -940,6 +943,7 @@ SCREENS.gamehub={title:"GameHub",html:function(){
   }
   var btn=$("#ghbtn"); if(btn)btn.addEventListener("click",function(){
     var r=bout($("#gha").value,$("#ghb").value);
+    if(r.w!=="draw"){ ach[1].got=true; if((r.ra===3&&r.rb===0)||(r.rb===3&&r.ra===0))ach[2].got=true; renderAch(); }
     $("#ghout").innerHTML='<p><span class="tag ok">Bout resolved — local offline only</span></p><p>Winner: <b>'+esc(r.w)+'</b> · rounds A '+r.ra+' · B '+r.rb+' · points Alice '+pts.alice+' / Bob '+pts.bob+'</p><p class="small">local-only=true · online=false · netcode=false</p><pre class="small" style="white-space:pre-wrap">'+esc(r.log.join("\n"))+'</pre>';
   });
   var bad=$("#ghbad"); if(bad)bad.addEventListener("click",function(){
@@ -1619,7 +1623,7 @@ SCREENS.sports={title:"Sports",html:function(){
   '<div id="splist"></div>'+
   '<div class="panel"><h3>Game details</h3><div id="spdetail"><p class="small">Click any game above and its details land here — time, venue, broadcast, and the book line, straight off the wire.</p></div></div>'+
   '<div class="panel"><h3>Standings</h3><div id="spstand"><p class="small">Pulling the table…</p></div></div>'+
-  '<div class="panel"><h3>🏒 Yesterday’s finals — NHL</h3><div data-autoload="p1Yday"><p class="small">Checking yesterday’s scores…</p></div></div>'+
+  '<div class="panel"><h3 id="spydaytitle">Yesterday’s finals — NHL</h3><div id="spyday"><p class="small">Checking yesterday’s scores…</p></div></div>'+
   '<div class="panel"><h3>⭐ Clanker\'s Picks — the PROLINE+ board</h3><div id="sp-picks"><p class="small">Building the picks board…</p></div><p class="small" style="margin-top:8px">How the demo picks: hard stats — both records, the team leaders and the venue off each game\'s own file, plus home edge, worked out in the open — the full app runs Clanker\'s real model. Book lines are the real ones off the feed, book named on each game. If you bet, it\'s on PROLINE+ itself: <a href="https://proline.ca" target="_blank" rel="noopener">proline.ca</a> — you sign in there yourself; <b>Clanker never holds that login, ever</b>, and nothing is bet from inside Clanker.</p></div>'+
   '<div class="panel"><h3>Trades, moves & injuries — the whole league</h3><div id="spmoves"><p class="small">Pulling the wire…</p></div></div>'+
   '<div class="panel"><h3>Live sports channels</h3><div id="spchan"><p class="small">Pulling from the TV wire…</p></div></div>';
@@ -1631,12 +1635,19 @@ SCREENS.sports={title:"Sports",html:function(){
     fetchJ("https://site.api.espn.com/apis/v2/sports/"+SPORTPATH[lg]+"/standings",9000).then(function(d){
       var ch=d.children||[];
       if(!ch.length&&(d.standings||{}).entries)ch=[{name:"Standings",standings:d.standings}];
+      function stn(e,n){ var f=(e.stats||[]).find(function(x){ return x.name===n }); return f?parseFloat(f.displayValue):0 }
+      function st(e,n){ var f=(e.stats||[]).find(function(x){ return x.name===n }); return f&&f.displayValue!==""?f.displayValue:"\u2013" }
+      var cols=lg==="nhl"?[["GP","gamesPlayed"],["W","wins"],["L","losses"],["OTL","otLosses"],["PTS","points"]]
+        :lg==="nfl"?[["W","wins"],["L","losses"],["T","ties"],["PCT","winPercent"],["DIV","divisionRecord"]]
+        :[["W","wins"],["L","losses"],["PCT","winPercent"],["GB","gamesBehind"]];
       box.innerHTML=ch.map(function(c){
-        var ent=((c.standings||{}).entries)||[];
+        var ent=(((c.standings||{}).entries)||[]).slice();
         if(!ent.length)return "";
-        function st(e,n){ var f=(e.stats||[]).find(function(x){ return x.name===n }); return f?f.displayValue:"\u2013" }
-        var lgk=lg==="nhl"?"nhl":lg==="nba"?"nba":"mlb";
-        return '<b style="display:block;margin:6px 0 4px">'+esc(c.name||"")+'</b><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="text-align:left;padding:3px 4px">Team</th><th>GP</th><th>W</th><th>L</th><th>OTL</th><th>PTS</th></tr>'+ent.map(function(e){ var t=e.team||{}; var ab=(t.abbreviation||"").toLowerCase(); return '<tr'+(/Toronto/.test(t.displayName||"")?' style="background:rgba(255,217,138,.08)"':'')+'><td style="padding:3px 4px">'+(ab?'<img src="https://a.espncdn.com/i/teamlogos/'+lgk+'/500/'+ab+'.png" alt="" style="width:18px;height:18px;vertical-align:-4px;margin-right:6px" onerror="this.style.display=\'none\'">':'')+esc(t.displayName||"")+'</td><td style="text-align:center">'+st(e,"gamesPlayed")+'</td><td style="text-align:center">'+st(e,"wins")+'</td><td style="text-align:center">'+st(e,"losses")+'</td><td style="text-align:center">'+st(e,"otLosses")+'</td><td style="text-align:center"><b>'+st(e,"points")+'</b></td></tr>' }).join("")+'</table>';
+        ent.sort(function(a,b){
+          if(lg==="nhl")return stn(b,"points")-stn(a,"points")||stn(b,"wins")-stn(a,"wins");
+          return stn(b,"winPercent")-stn(a,"winPercent")||stn(b,"wins")-stn(a,"wins");
+        });
+        return '<b style="display:block;margin:6px 0 4px">'+esc(c.name||"")+'</b><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="text-align:left;padding:3px 4px">Team</th>'+cols.map(function(col){ return '<th>'+col[0]+'</th>' }).join("")+'</tr>'+ent.map(function(e){ var t=e.team||{}; var ab=(t.abbreviation||"").toLowerCase(); return '<tr'+(/Toronto/.test(t.displayName||"")?' style="background:rgba(255,217,138,.08)"':'')+'><td style="padding:3px 4px">'+(ab?'<img src="https://a.espncdn.com/i/teamlogos/'+lg+'/500/'+ab+'.png" alt="" style="width:18px;height:18px;vertical-align:-4px;margin-right:6px" onerror="this.style.display=\'none\'">':'')+esc(t.displayName||"")+'</td>'+cols.map(function(col,i){ var v=st(e,col[1]); return '<td style="text-align:center">'+(i===cols.length-1?'<b>'+esc(v)+'</b>':esc(v))+'</td>' }).join("")+'</tr>' }).join("")+'</table>';
       }).join("")||'<p class="small">No table on the wire right now.</p>';
     }).catch(function(){ box.innerHTML='<p class="small">The standings wire didn\u2019t answer just now.</p>' });
   }
@@ -1686,7 +1697,24 @@ SCREENS.sports={title:"Sports",html:function(){
       box.innerHTML=h; }catch(e){ box.innerHTML='<p class="small">The moves wire answered in a shape Clanker didn\u2019t expect.</p>' }
     });
   }
-  function load(lg){ loadMoves(lg); loadStandings(lg); fillSportsChan();
+  function loadYesterday(lg){
+    var box=$("#spyday"), ttl=$("#spydaytitle"); if(!box)return;
+    if(ttl)ttl.textContent="Yesterday\u2019s finals — "+lg.toUpperCase();
+    box.innerHTML='<p class="small">Checking yesterday\u2019s '+lg.toUpperCase()+' scores\u2026</p>';
+    var d=new Date(); d.setDate(d.getDate()-1);
+    var ymd=d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");
+    fetchJ("https://site.api.espn.com/apis/site/v2/sports/"+SPORTPATH[lg]+"/scoreboard?dates="+ymd,12000).then(function(d2){
+      var evs=d2.events||[];
+      if(!evs.length){ box.innerHTML='<p class="small">No '+lg.toUpperCase()+' games yesterday.</p>'; return }
+      box.innerHTML=evs.map(function(e){
+        var cs=(e.competitions||[])[0], cm=(cs&&cs.competitors)||[];
+        var line=cm.map(function(c){ return (c.team?c.team.abbreviation:'')+' '+((c.score&&c.score.displayValue)||c.score||'') }).join(' · ');
+        var st=cs&&cs.status&&cs.status.type?cs.status.type.description:'';
+        return '<div class="row" style="margin:5px 0"><b>'+esc(e.shortName||e.name||'')+'</b><span class="small">'+esc(line)+' — '+esc(st)+'</span></div>';
+      }).join("");
+    }).catch(function(){ box.innerHTML='<p class="small">The scores wire didn\u2019t answer.</p>' });
+  }
+  function load(lg){ loadMoves(lg); loadStandings(lg); loadYesterday(lg); fillSportsChan();
     cur=lg; $("#spwhen").textContent="loading "+lg.toUpperCase()+"\u2026";
     var SPQ=fetchJ("https://site.api.espn.com/apis/site/v2/sports/"+SPORTPATH[lg]+"/scoreboard?dates="+new Date().toLocaleDateString("en-CA",{timeZone:"America/Toronto"}).replace(/-/g,""),9000).catch(function(){ if(WIRES.sports&&WIRES.sports[lg])return WIRES.sports[lg]; throw new Error("wire") });
     SPQ.catch(function(){ $("#spwhen").textContent="the wire didn\u2019t answer"; $("#splist").innerHTML='<p class="small">The sports wire didn\u2019t answer just now \u2014 yesterday\u2019s finals are below, and the guide\u2019s sports channels still play.</p>'; var pk=$("#sp-picks"); if(pk)pk.innerHTML='<p class="small">No board while the wire is quiet \u2014 the picks build off today\u2019s games.</p>' });
@@ -4728,8 +4756,8 @@ SCREENS.gamerecord={title:"Record \u2014 Games",html:function(){
     renderSess();
   });
 }};
-SCREENS.mods={title:"Game Mode & Mod Studio",html:function(){
-  return head("Game Mode & Mod Studio","Per-game modding readiness, the GameHub surface, hands-free setup, Zero-Drop Game Mode and the Mod Studio — the app's own page, panel for panel.")+
+SCREENS.mods={title:"ModHub — Game Mode & Mod Studio",html:function(){
+  return head("ModHub — Game Mode & Mod Studio","ModHub: per-game modding readiness, the GameHub surface, hands-free setup, Zero-Drop Game Mode and the Mod Studio — the app's own page, panel for panel.")+
   '<div class="panel"><h3>Per-game modding readiness</h3><p class="small">For each game: is it ready to mod, and what fits this PC\'s budget — suggestions sized to the machine, never a list that would choke it. Readiness is computed on the PC against the real install folders; this demo carries the panel, not the PC.</p></div>'+
   '<div class="panel"><h3>GameHub</h3>'+
   '<div class="listrow"><div class="grow"><b>Vault</b><small>Owned games and their keys, kept straight.</small></div></div>'+
