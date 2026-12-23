@@ -614,7 +614,7 @@ function prefetchWires(){
     fetchT("https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=clankeros.bsky.social",10000).then(function(t){ WIRES.bskyProfile=JSON.parse(t) }).catch(function(){}),
     fetchT("https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=clankeros.bsky.social&limit=6",10000).then(function(t){ WIRES.bskyFeed=JSON.parse(t) }).catch(function(){}),
     fetch("https://api.tvmaze.com/shows?page=0").then(function(r){ return r.json() }).then(function(j){ WIRES.tvmaze=j }).catch(function(){}),
-    (function(){ WIRES.sports={}; var ds=new Date().toLocaleDateString("en-CA",{timeZone:"America/Toronto"}).replace(/-/g,""); return Promise.allSettled(["nhl","nba","mlb"].map(function(lg){ return fetch("https://site.api.espn.com/apis/site/v2/sports/"+SPORTPATH[lg]+"/scoreboard?dates="+ds).then(function(r){ return r.json() }).then(function(j){ WIRES.sports[lg]=j }).catch(function(){}) })) })(),
+    (function(){ WIRES.sports={}; var ds=new Date().toLocaleDateString("en-CA",{timeZone:"America/Toronto"}).replace(/-/g,""); return Promise.allSettled(["nhl","nba","mlb","nfl"].map(function(lg){ return fetch("https://site.api.espn.com/apis/site/v2/sports/"+SPORTPATH[lg]+"/scoreboard?dates="+ds).then(function(r){ return r.json() }).then(function(j){ WIRES.sports[lg]=j }).catch(function(){}) })) })(),
     fetch("https://archive.org/advancedsearch.php?q="+encodeURIComponent("mediatype:audio AND collection:opensource_audio")+"&fl[]=identifier,title&rows=12&output=json").then(function(r){ return r.json() }).then(function(d){
       var docs=(d.response&&d.response.docs)||[], out=[], chain=Promise.resolve();
       docs.forEach(function(doc){ chain=chain.then(function(){ return fetch("https://archive.org/metadata/"+doc.identifier).then(function(r){ return r.json() }).then(function(m){ var f=(m.files||[]).find(function(x){ return /\.(mp3|ogg)$/i.test(x.name) }); if(f)out.push({t:doc.title||doc.identifier,u:"https://archive.org/download/"+doc.identifier+"/"+encodeURIComponent(f.name)}) }).catch(function(){}) }) });
@@ -1608,10 +1608,10 @@ SCREENS.streams={title:"Streams",html:function(){
 }};
 
 /* ================= Sports ================= */
-var SPORTPATH={nhl:"hockey/nhl",nba:"basketball/nba",mlb:"baseball/mlb"};
+var SPORTPATH={nhl:"hockey/nhl",nba:"basketball/nba",mlb:"baseball/mlb",nfl:"football/nfl"};
 SCREENS.sports={title:"Sports",html:function(){
   return head("Sports","Live scores off the sports wire — Toronto first. Click a game for its details, and the sports channels below really play.")+
-  '<div class="row" style="margin-bottom:12px"><button class="chip" data-lg="nhl">NHL</button><button class="chip" data-lg="nba">NBA</button><button class="chip" data-lg="mlb">MLB</button><span class="tag" id="spwhen">loading…</span></div>'+
+  '<div class="row" style="margin-bottom:12px"><button class="chip" data-lg="nhl">NHL</button><button class="chip" data-lg="nba">NBA</button><button class="chip" data-lg="mlb">MLB</button><button class="chip" data-lg="nfl">NFL</button><span class="tag" id="spwhen">loading…</span></div>'+
   '<div class="panel"><h3>● Record for me — PVR</h3><p class="small">Pick your teams once. Any game of theirs has a ● Record button — and if a game lands at a time you’re never home, Clanker offers to record it, and with Auto on it just does it: the game waits in your PVR.</p><div id="spoffer"></div>'+
   '<div class="row" id="spfavs"></div>'+
   '<div class="row" style="margin-top:8px"><span class="small">Days you’re away all day:</span><span id="spdays"></span></div>'+
