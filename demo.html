@@ -905,51 +905,116 @@ window.__al.p1NewDeals=function(el){
 };
 
 SCREENS.guardian={title:"Guardian",html:function(){
-  return head("Guardian","Paste a link, number or message. Get a plain verdict: Safe, Suspicious, or Scam — and why. Demo data only in this page; the real Guardian checks live sources on the PC.")+
-  '<div class="panel"><h3>Check something</h3><div class="row"><input type="text" id="gdq" placeholder="Paste a link, phone number, or message…" style="flex:1;min-width:200px"><button class="btn primary" id="gdbtn">Check</button></div><div id="gdout" style="margin-top:12px"><p class="small">Try: apple-sifkf.top · a CRA voicemail script · any normal link. Unknown means unknown — never called safe.</p></div></div>'+
-  '<div class="panel"><h3>How Guardian decides</h3><p class="small">Licence-clean threat database (403,119 indicators, in build), community reports with poisoning guards, behaviour checks. Unverified reports never decide a verdict alone. Light, plain, no fear-selling.</p></div>';
+  function card(col,title,body){ return '<div class="panel" style="margin:0;border-top:3px solid '+col+'"><h3 style="border:0;padding:0">'+title+'</h3><p class="small" style="margin:0">'+body+'</p></div>'; }
+  return head("Guardian","Paste a link, number or message. Get a plain verdict — Safe, Be careful, or Scam — and why. This page uses demo examples; the real Guardian checks live sources on the PC.")+
+  '<div class="panel"><h3>Check something</h3><div class="row"><input type="text" id="gdq" placeholder="Paste a link, phone number, or message…" style="flex:1;min-width:200px"><button class="btn primary" id="gdbtn">Check it</button></div>'+
+  '<p class="small" style="margin:12px 0 8px">Or tap an example:</p><div class="grid g3">'+
+  '<button class="btn" data-gdex="apple-sifkf.top" style="text-align:left;height:auto;padding:12px"><b style="color:var(--bad)">⛔ A scam lookalike</b><br><span class="small">apple-sifkf.top — pretending to be Apple</span></button>'+
+  '<button class="btn" data-gdex="clanker-os.com" style="text-align:left;height:auto;padding:12px"><b style="color:var(--ok)">✓ A known-good site</b><br><span class="small">clanker-os.com — on the known-good list</span></button>'+
+  '<button class="btn" data-gdex="some-random-site.example" style="text-align:left;height:auto;padding:12px"><b style="color:var(--warn)">? Something unknown</b><br><span class="small">Never seen it — unknown is never called safe</span></button>'+
+  '</div><div id="gdout" style="margin-top:14px"><p class="small">Your verdict will land here, in plain words.</p></div></div>'+
+  '<h3 style="margin:18px 0 10px">The three verdicts</h3><div class="grid g3">'+
+  card("var(--ok)","✓ Safe","Known good. Guardian recognises it and nothing looks off. Still use your own judgement with money and passwords.")+
+  card("var(--warn)","⚠ Be careful","Something looks off, or Guardian simply does not know it yet. Slow down and check through the official app or a number you already trust.")+
+  card("var(--bad)","⛔ Scam","Matches a known scam. Do not tap, do not pay, do not reply. Guardian tells you exactly why it flagged it.")+
+  '</div>'+
+  '<h3 style="margin:18px 0 10px">What Guardian watches for you</h3><div class="grid g3">'+
+  card("var(--cyan)","✉ Messages","Fake bank, delivery and account emails and texts — checked before you tap.")+
+  card("var(--cyan)","☎ Calls &amp; voicemail","The same scam script calling again and again, spotted even when the number keeps changing.")+
+  card("var(--cyan)","▦ Files &amp; downloads","A download pretending to be a real program gets flagged before it runs.")+
+  card("var(--cyan)","⌂ Family","Mom, Gord and the kids get the same plain verdict — no tech words, one clear next step.")+
+  card("var(--cyan)","◉ Accounts","Sign-in tricks and password pressure, caught and explained in plain words.")+
+  card("var(--cyan)","⬢ Wallets &amp; payments","Known scam payment addresses checked before money moves.")+
+  '</div>'+
+  '<div class="panel" style="margin-top:14px"><h3>Neighbours watching out for neighbours</h3><p class="small">When one person reports a scam, Guardian can warn everyone else — with names and private details stripped out first. One person\'s bad day protects thousands of others. Reports start as <b>unverified</b>, and only checked, confirmed patterns ever decide a verdict, so fake reports cannot poison the well.</p></div>'+
+  '<div class="panel"><h3>How Guardian decides</h3><p class="small">It checks a big known-bad list (403,119 entries in the current build), looks at how a message behaves — pressure, hiding tricks, lookalike names — and weighs confirmed community reports. Light on your machine, plain in its words, and it never tries to scare you into buying anything.</p></div>';
 },init:function(){
-  var b=$("#gdbtn"); if(!b)return;
-  b.addEventListener("click",function(){
-    var v=($("#gdq").value||"").toLowerCase(), o=$("#gdout"), verdict, why;
-    if(/apple-sifkf|cra|revenue|sextortion|withdraw now|ltcminer/.test(v)){ verdict="SCAM"; why="Matches a known scam pattern in the demo set. Do not click, do not pay, do not reply."; }
-    else if(/bit\.ly|tinyurl|gift card|urgent|password|verify now/.test(v)){ verdict="SUSPICIOUS"; why="Pressure or hiding tricks spotted. Slow down and check through the official app or number you already trust."; }
-    else if(v){ verdict="UNKNOWN — not safe"; why="No demo match. Unknown is not a clean bill of health; the real Guardian checks live sources."; }
-    else { verdict="Paste something first"; why="A link, number, or message text."; }
-    o.innerHTML='<p><span class="tag '+(verdict==="SCAM"?"bad":verdict==="SUSPICIOUS"?"warn":"")+'">'+esc(verdict)+'</span></p><p class="small">'+esc(why)+'</p>';
-  });
+  function check(){
+    var v=($("#gdq").value||"").trim().toLowerCase(), o=$("#gdout"), verdict, why, col, icon;
+    if(/apple-sifkf|cra|revenue|sextortion|withdraw now|ltcminer/.test(v)){ verdict="SCAM — do not tap, pay or reply"; col="var(--bad)"; icon="⛔"; why="This matches a known scam pattern: a lookalike name on a throwaway address, nothing to do with the real company. Delete it and move on."; }
+    else if(/clanker-os\.com|canada\.ca|apple\.com|microsoft\.com/.test(v)){ verdict="SAFE — known good"; col="var(--ok)"; icon="✓"; why="This is on Guardian\'s known-good list and nothing looks off. As always, take care with passwords and money."; }
+    else if(/bit\.ly|tinyurl|gift card|urgent|password|verify now/.test(v)){ verdict="BE CAREFUL — pressure tricks spotted"; col="var(--warn)"; icon="⚠"; why="Rushing you or hiding where a link really goes are classic scam moves. Slow down and check through the official app or a number you already trust."; }
+    else if(v){ verdict="COULDN\'T VERIFY — be careful"; col="var(--warn)"; icon="?"; why="Guardian has never seen this, so it cannot call it safe. Unknown does not mean bad — it means check first, especially before paying or signing in."; }
+    else { verdict="Paste something first"; col="var(--cyan)"; icon="✎"; why="A link, a phone number, or the words of a message — or tap one of the examples above."; }
+    o.innerHTML='<div style="border:2px solid '+col+';border-radius:12px;padding:16px;background:rgba(13,27,41,.75)"><div style="font-size:20px;font-weight:700;color:'+col+'">'+icon+' '+esc(verdict)+'</div><p class="small" style="margin:8px 0 0;font-size:14px">'+esc(why)+'</p></div>';
+  }
+  var b=$("#gdbtn"); if(b)b.addEventListener("click",check);
+  var q=$("#gdq"); if(q)q.addEventListener("keydown",function(e){ if(e.key==="Enter")check(); });
+  $$("[data-gdex]").forEach(function(x){ x.addEventListener("click",function(){ $("#gdq").value=x.getAttribute("data-gdex"); check(); }); });
 }};
 SCREENS.gamehub={title:"GameHub",html:function(){
+  function fighter(id,name,style,col,letter){
+    return '<div class="panel" style="margin:0;flex:1;min-width:220px;text-align:center;border-top:3px solid '+col+'"><div style="width:64px;height:64px;margin:2px auto 8px;border-radius:50%;border:3px solid '+col+';display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:'+col+';background:rgba(13,27,41,.8)">'+letter+'</div><b style="font-size:18px">'+name+'</b><div class="small" id="ghstyle'+id+'">'+style+'</div><div style="height:16px;border-radius:8px;background:rgba(255,255,255,.08);margin:12px 0 6px;overflow:hidden"><div id="ghhp'+id+'" style="height:100%;width:100%;background:linear-gradient(90deg,'+col+',#3ddc97);border-radius:8px;transition:width .18s ease"></div></div><div class="small" id="ghhpt'+id+'">Health 80 / 80</div><div class="small" id="ghrd'+id+'" style="margin-top:4px">Rounds won: 0</div></div>';
+  }
   return head("GameHub","Your games, accounts, achievements and avatar fights in one place. Demo data only; the real GameHub runs on the PC.")+
-  '<div class="panel"><h3>Avatar fight — local offline bout</h3><p class="small">Both fighters are local accounts. No online play, no netcode. Pick fighters and run a bout.</p><div class="row"><select id="gha"><option value="blaze">Alice — blaze</option><option value="ranger">Alice — ranger</option></select><select id="ghb"><option value="ranger">Bob — ranger</option><option value="blaze">Bob — blaze</option></select><button class="btn primary" id="ghbtn">Run bout</button><button class="btn" id="ghbad">Try a refused bout</button></div><div id="ghout" style="margin-top:12px"><p class="small">No local bouts yet this visit. Winner earns 10 points, once.</p></div></div>'+
-  '<div class="panel"><h3>Policy gates — plain rules</h3><p class="small">Public streaming needs owner authorization. No unauthorized network exposure. No paid hosting without approval. No game-process tampering or multiplayer cheating automation. Statistics are labelled verified or estimated, never made up. Demo checklist; real gates tested in the workshop (reported).</p></div>'+
-  '<div class="panel"><h3>Achievements &amp; accounts</h3><p class="small">One profile across your libraries, achievements wall, points, rewards and levels. Demo wall below — badges earned in this demo stay in this demo; the real wall runs on the PC.</p><div id="ghach"></div><p class="small" id="ghpts">Points — Alice 0 · Bob 0 · Level 1</p></div>';
+  '<div class="panel"><h3>⚔ Avatar fight — a game of its own</h3><p class="small">Alice and Bob are demo fighters on this machine. <b>Local bout — just this machine, no online play.</b> Pick a fighting style for each, then run the bout and watch it play out. Winner earns 10 points.</p>'+
+  '<div style="display:flex;gap:12px;align-items:stretch;flex-wrap:wrap;margin:12px 0">'+fighter("a","Alice","Blaze — hits hard","#ff9f6e","A")+'<div style="display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:var(--gold)">VS</div>'+fighter("b","Bob","Ranger — steady","#6fd3ff","B")+'</div>'+
+  '<div class="row"><label class="small">Alice fights as <select id="gha"><option value="blaze">Blaze — hits hard</option><option value="ranger">Ranger — steady</option></select></label><label class="small">Bob fights as <select id="ghb"><option value="ranger">Ranger — steady</option><option value="blaze">Blaze — hits hard</option></select></label><button class="btn primary" id="ghbtn">▶ Run the bout</button><button class="btn" id="ghbad">Try a refused bout</button></div>'+
+  '<div id="ghout" style="margin-top:14px"><p class="small">No bouts yet this visit. Press <b>Run the bout</b> and watch the health bars.</p></div></div>'+
+  '<div class="panel"><h3>🛡 Policy — the gates that keep play clean</h3><p class="small">Streaming in public needs the owner\'s say-so. No sneaking a game onto the network, no paid hosting without approval, no tampering with a running game or cheating in multiplayer. Scores are labelled checked or estimated — never made up. Demo checklist; the real gates are tested in the workshop (reported).</p></div>'+
+  '<div class="panel"><h3>🏆 Achievements &amp; accounts</h3><p class="small">One profile across your libraries, an achievements wall, points, rewards and levels. Demo wall below — badges earned here stay here; the real wall runs on the PC.</p><div id="ghach"></div><p class="small" id="ghpts">Points — Alice 0 · Bob 0 · Level 1</p></div>';
 },init:function(){
   var pts={alice:0,bob:0};
   var ach=[{n:"First Steps",d:"Open GameHub",got:true},{n:"First Blood",d:"Win a local avatar bout",got:false},{n:"Clean Sweep",d:"Win a bout 3 rounds to 0",got:false},{n:"Policy Pro",d:"Read the policy gates",got:true},{n:"Collector",d:"Link a second library (real app)",got:false}];
-  function renderAch(){ var box=$("#ghach"); if(box)box.innerHTML=ach.map(function(a){ return '<div class="listrow"><span class="tag '+(a.got?"ok":"")+'">'+(a.got?"\u2605":"\u2606")+'</span><div class="grow"><b>'+esc(a.n)+'</b><small>'+esc(a.d)+(a.got?" — earned":" — locked")+'</small></div></div>' }).join(""); var pp=$("#ghpts"); if(pp)pp.textContent="Points — Alice "+pts.alice+" · Bob "+pts.bob+" · Level "+(1+Math.floor((pts.alice+pts.bob)/50)); }
+  function renderAch(){ var box=$("#ghach"); if(box)box.innerHTML=ach.map(function(a){ return '<div class="listrow"><span class="tag '+(a.got?"ok":"")+'">'+(a.got?"★":"☆")+'</span><div class="grow"><b>'+esc(a.n)+'</b><small>'+esc(a.d)+(a.got?" — earned":" — locked")+'</small></div></div>' }).join(""); var pp=$("#ghpts"); if(pp)pp.textContent="Points — Alice "+pts.alice+" · Bob "+pts.bob+" · Level "+(1+Math.floor((pts.alice+pts.bob)/50)); }
   renderAch();
+  function styleName(v){ return v==="blaze"?"Blaze — hits hard":"Ranger — steady"; }
+  function syncStyles(){ var a=$("#ghstylea"),b=$("#ghstyleb"); if(a)a.textContent=styleName($("#gha").value); if(b)b.textContent=styleName($("#ghb").value); }
+  ["gha","ghb"].forEach(function(id){ var s=$("#"+id); if(s)s.addEventListener("change",syncStyles); }); syncStyles();
+  function setHP(ha,hb,ra,rb){
+    var ba=$("#ghhpa"),bb=$("#ghhpb"); if(!ba||!bb)return;
+    ba.style.width=Math.max(ha,0)/80*100+"%"; bb.style.width=Math.max(hb,0)/80*100+"%";
+    ba.style.background=ha<=20?"#ff6b6b":"linear-gradient(90deg,#ff9f6e,#3ddc97)";
+    bb.style.background=hb<=20?"#ff6b6b":"linear-gradient(90deg,#6fd3ff,#3ddc97)";
+    $("#ghhpta").textContent="Health "+Math.max(ha,0)+" / 80"; $("#ghhptb").textContent="Health "+Math.max(hb,0)+" / 80";
+    $("#ghrda").textContent="Rounds won: "+ra; $("#ghrdb").textContent="Rounds won: "+rb;
+  }
   function bout(a,b){
-    var log=[], ha=80, hb=80, ra=0, rb=0;
+    var steps=[],rounds=[],ha,hb,ra=0,rb=0;
     for(var r=1;r<=3;r++){ ha=80; hb=80;
       for(var i=1;i<=11 && ha>0 && hb>0;i++){
         var da=(a==="blaze"?9:6)+(i%3), db=(b==="ranger"?10:6)+((i+1)%3);
-        ha-=db; hb-=da; log.push("R"+r+"."+i+" trade — Alice "+Math.max(ha,0)+"/80 · Bob "+Math.max(hb,0)+"/80");
+        ha-=db; hb-=da;
+        steps.push({r:r,i:i,ha:Math.max(ha,0),hb:Math.max(hb,0),da:da,db:db,ra:ra,rb:rb});
       }
-      if(ha>hb)ra++; else if(hb>ha)rb++;
+      var rw=ha>hb?"Alice":hb>ha?"Bob":"Draw"; if(rw==="Alice")ra++; else if(rw==="Bob")rb++;
+      rounds.push({r:r,w:rw,ha:Math.max(ha,0),hb:Math.max(hb,0),ra:ra,rb:rb});
+      steps.push({roundEnd:true,r:r,w:rw,ha:Math.max(ha,0),hb:Math.max(hb,0),ra:ra,rb:rb});
     }
-    var w=ra>rb?"alice":rb>ra?"bob":"draw"; if(w!=="draw")pts[w]+=10;
-    return {w:w,ra:ra,rb:rb,log:log};
+    var w=ra>rb?"alice":rb>ra?"bob":"draw";
+    return {w:w,ra:ra,rb:rb,steps:steps,rounds:rounds};
   }
+  var timer=null;
   var btn=$("#ghbtn"); if(btn)btn.addEventListener("click",function(){
-    var r=bout($("#gha").value,$("#ghb").value);
-    if(r.w!=="draw"){ ach[1].got=true; if((r.ra===3&&r.rb===0)||(r.rb===3&&r.ra===0))ach[2].got=true; renderAch(); }
-    $("#ghout").innerHTML='<p><span class="tag ok">Bout resolved — local offline only</span></p><p>Winner: <b>'+esc(r.w)+'</b> · rounds A '+r.ra+' · B '+r.rb+' · points Alice '+pts.alice+' / Bob '+pts.bob+'</p><p class="small">local-only=true · online=false · netcode=false</p><pre class="small" style="white-space:pre-wrap">'+esc(r.log.join("\n"))+'</pre>';
+    if(timer)return;
+    var r=bout($("#gha").value,$("#ghb").value), out=$("#ghout"), idx=0;
+    btn.disabled=true; btn.textContent="Fighting…";
+    out.innerHTML='<p class="small" id="ghstatus">Round 1 — they trade blows…</p>';
+    setHP(80,80,0,0);
+    timer=setInterval(function(){
+      if(idx>=r.steps.length){
+        clearInterval(timer); timer=null; btn.disabled=false; btn.textContent="▶ Run the bout";
+        if(r.w!=="draw"){ pts[r.w]+=10; ach[1].got=true; if((r.ra===3&&r.rb===0)||(r.rb===3&&r.ra===0))ach[2].got=true; renderAch(); }
+        var wname=r.w==="draw"?"A draw":(r.w==="alice"?"Alice":"Bob")+" wins "+Math.max(r.ra,r.rb)+"–"+Math.min(r.ra,r.rb);
+        var log=r.steps.filter(function(s){return !s.roundEnd;}).map(function(s){ return "Round "+s.r+", exchange "+s.i+": Alice lands "+s.da+", Bob lands "+s.db+" — Alice "+s.ha+" health, Bob "+s.hb+" health."; }).join("\n");
+        out.innerHTML='<div style="border:2px solid var(--gold);border-radius:12px;padding:16px;text-align:center;background:rgba(13,27,41,.75)"><div style="font-size:24px;font-weight:700;color:var(--gold)">🏆 '+esc(wname)+'</div><p class="small" style="margin:8px 0 0">Local bout — just this machine, no online play. Points now: Alice '+pts.alice+' · Bob '+pts.bob+(r.w!=="draw"?" (winner +10)":"")+'</p></div>'+
+        '<div class="grid g3" style="margin-top:12px">'+r.rounds.map(function(x){ return '<div class="panel" style="margin:0;text-align:center"><b>Round '+x.r+'</b><div class="small" style="margin-top:4px">'+(x.w==="Draw"?"Even round":esc(x.w)+" takes it")+'<br>Alice '+x.ha+' health · Bob '+x.hb+' health</div></div>'; }).join("")+'</div>'+
+        '<p style="margin-top:12px"><button class="btn small" id="ghlogbtn">See every exchange</button></p><div id="ghlog" style="display:none"><pre class="small" style="white-space:pre-wrap;border:1px solid var(--line-soft);border-radius:10px;padding:12px">'+esc(log)+'</pre></div>';
+        var lb=$("#ghlogbtn"); if(lb)lb.addEventListener("click",function(){ var d=$("#ghlog"); var open=d.style.display!=="none"; d.style.display=open?"none":""; lb.textContent=open?"See every exchange":"Hide the exchanges"; });
+        return;
+      }
+      var s=r.steps[idx++];
+      setHP(s.ha,s.hb,s.ra,s.rb);
+      var st=$("#ghstatus");
+      if(st)st.textContent=s.roundEnd?("Round "+s.r+" done — "+(s.w==="Draw"?"even round":s.w+" takes the round")+". Score: Alice "+s.ra+" · Bob "+s.rb):("Round "+s.r+" — Alice lands "+s.da+", Bob lands "+s.db+"…");
+      if(s.roundEnd&&idx<r.steps.length){ var ra=s.ra,rb=s.rb; setTimeout(function(){ setHP(80,80,ra,rb); },160); }
+    },190);
   });
   var bad=$("#ghbad"); if(bad)bad.addEventListener("click",function(){
-    $("#ghout").innerHTML='<p><span class="tag warn">Refused</span></p><p class="small">No moveset for that game in the versus store — import a moveset first. Nothing crashed, no points moved.</p>';
+    $("#ghout").innerHTML='<div style="border:2px solid var(--warn);border-radius:12px;padding:16px;background:rgba(13,27,41,.75)"><b style="color:var(--warn)">⛔ That bout was refused</b><p class="small" style="margin:8px 0 0">There is no fighting style saved for that game yet, so GameHub will not invent one. Import a style first. Nothing crashed and no points moved — refusing cleanly is the point.</p></div>';
   });
 }};
+
 SCREENS.scoutcoord={title:"Scout & Coordinator",html:function(){
   return head("Scout & Coordinator","Early warning and the worker loop, stated plainly. Demo snapshot, Dec 23 2026, reported from the workshop.")+
   '<div class="grid g2"><div class="panel"><h3>Scout — early warning</h3><p class="small">Five channels: developer, community, dark-AI claims, incident, public reporting. Latest reported scan: fetched 75, new 16, relevant 9. Reddit wire down (403), labelled honestly, no fake fix.</p></div>'+
