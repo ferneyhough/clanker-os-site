@@ -46,14 +46,14 @@ Status meanings:
 | ModHub | ModHub, load-order, conflict/dependency and platform helpers in source | Load-order, conflict checks, creation studio, platform compatibility and community sharing | Preserve current mod workflows; verify actual supported managers and game-specific data |
 | Creator / making / 3D | Creation, media and project workflow surfaces in source | Extensive creator tools, 3D/rig/animation, licensing and publishing surfaces | Candidate-only until file operations, exports, rights checks and project persistence are implemented |
 | Weather / news / radio / library | Wire probes and media/provider helpers in source | Named public data endpoints and discovery surfaces | Test endpoints, quotas, CORS, regional availability, attribution and failure states |
-| Persistence / offline | Existing state and application-specific flows require targeted inspection | Mock-up source has no `localStorage`, `sessionStorage`, IndexedDB or WebSocket use; persistence is not established by this source | Do not replace existing persistence; design explicit storage and offline behaviour before migration |
+| Persistence / offline | Existing state and application-specific flows require targeted inspection | Original mock-up source had no browser persistence; a separate prototype patch now adds browser-local persistence only | Do not replace existing persistence; design explicit storage and offline behaviour before migration |
 | External services / API keys | Existing demo has service probes and stream URLs; credentials must stay server-side | Mock-up uses direct public endpoint calls and includes one fetch call in static source | Move secrets behind server-side endpoints; apply timeouts, schema validation, rate limits and safe fallbacks |
 | Accessibility / usability | Existing responsive styles and keyboard/focus styling in source | Extensive controls and labels, but runtime accessibility is unverified | Test keyboard, focus, contrast, screen readers, touch targets and reduced motion |
 
 ## High-risk findings before adoption
 
 1. The mock-up is a large standalone prototype, not a verified replacement for the current demo.
-2. The mock-up has no browser persistence API usage in its source. User-created work, settings and state may not survive refresh or a new session.
+2. A browser-local persistence patch has been added to the candidate copy. It restores known STATE keys and observes nested mutations. It is not account sync, server persistence, or evidence that simulated services are real.
 3. The mock-up's one visible `fetch()` call and external endpoint references do not establish reliable integrations. Several surfaces are much broader than the source's integration layer.
 4. The existing demo contains deeper media/player/PVR and Coordinator helper paths. Replacing it wholesale would risk losing functionality.
 5. The existing demo's embedded stream URLs must be tested for current availability, geo restrictions, rights and playback behaviour; source presence is not a guarantee of playable channels.
@@ -86,5 +86,9 @@ No replacement of the existing demo until:
 
 - Existing source fetched from GitHub at baseline commit above; `demo.html` blob SHA: `4e5b66f8924e2b1ca9a1b908300ac7a2384f9b0f`.
 - Supplied mock-up ZIP integrity/listing checked; it contains one HTML file. The extracted HTML passed `node --check` for its inline JavaScript.
-- A headless Chromium dump attempt timed out in this environment, so browser runtime QA is still outstanding.
+- A candidate copy with browser-local state persistence was generated separately as `Mom-and-Gord-Mockup-v2-local-persistence.html`; original mock-up and existing demo files were not overwritten.
+- `node --check` passes on the patched inline JavaScript.
+- A Node VM behavioural test passes for top-level writes, nested array/object mutations, and restoration on a subsequent load.
+- Headless Chromium runtime QA is blocked in this environment (`ERR_BLOCKED_BY_ADMINISTRATOR` for both file and local HTTP navigation); visual/browser interaction QA remains outstanding.
+- The persistence implementation is also committed separately at `mom-gord-v2/persistence.js`.
 - No production file has been changed or deployed.
