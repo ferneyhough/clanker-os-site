@@ -129,7 +129,7 @@
     installPanel();
     var observer=new MutationObserver(function(){installPanel();});
     observer.observe(document.body,{childList:true,subtree:true});
-    setTimeout(function(){observer.disconnect();},120000);
+    /* Keep observing for the life of the page so the panel returns after every navigation. */
   }
   /* Replace the demo's synthetic progress narrative with honest local-worker status. */
   try {
