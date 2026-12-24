@@ -10376,7 +10376,7 @@ function openJob(i){
  div.querySelectorAll("[data-jact]").forEach(function(b){b.onclick=function(){
  var a=b.dataset.jact;
  if(a==="room"){closeDrawer();go(j.room);return}
- if(a==="start"){j.st="running";j.prog=Math.max(j.prog,3);j.startedAt=Date.now();
+ if(a==="start"){if(!j.realJob){toast("This item is a saved reminder, not a connected task. Use the Local Coordinator panel for real work.");return;}j.st="running";j.prog=Math.max(j.prog,3);j.startedAt=Date.now();
   logAct("Job started: "+j.t);jobFeedPush(j.who+" started “"+j.t+"”.",j);
   toast("Running — watch it move on the board.")}
  if(a==="pause"){j.st="queued";logAct("Job paused to queue: "+j.t);
