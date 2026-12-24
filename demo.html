@@ -2213,10 +2213,10 @@ function recordMedia(title,sub){
  if(PLAYER.current&&PLAYER.current.t===title&&PLAYER.src){
   entry.src=PLAYER.src;entry.kind=PLAYER.kind;entry.live=PLAYER.live;
   entry.source="Recorded from the player — plays here";
-  entry.st="Recorded — ready to play";entry.at=nowT();paintRow();
-  logAct("Recorded to PVR: "+title);
-  notify("Recorded: "+title+" — on the PVR shelf, ready to play.");
-  toast("● Recorded — PVR shelf, ready to play here.");return}
+  entry.st="Playable source shortcut saved — ready to play";entry.at=nowT();paintRow();
+  logAct("Playable source shortcut saved to PVR: "+title);
+  notify("PVR source shortcut saved: "+title+" — ready to play here.");
+  toast("PVR source shortcut saved — ready to play here, not a full DVR recording.");return}
  if(entry.src){
   toast("Already on the PVR shelf — ▶ Play there plays it here.");return}
  entry.st="Saving playable source shortcut…";paintRow();
@@ -3025,8 +3025,8 @@ function bindWorkbench(id){
   '<input type="text" class="flex" id="mailSubj" placeholder="Subject" aria-label="Subject"></div>'+
   '<textarea id="mailBody" rows="3" style="width:100%;margin-top:10px" placeholder="Say it plain…" aria-label="Message"></textarea>'+
   '<div class="row mt"><button class="btn" type="submit">Open in email app</button>'+
-  '<button class="btn ghost" type="button" id="mailDraft">Save draft details</button></div></form>'+
-  (STATE.mailSent.length?'<h3 class="mt">Sent &amp; drafts</h3><ul class="list">'+STATE.mailSent.map(function(m){
+  '<button class="btn ghost" type="button" id="mailDraft">Save recipient &amp; subject only</button></div></form>'+
+  (STATE.mailSent.length?'<h3 class="mt">Draft log</h3><ul class="list">'+STATE.mailSent.map(function(m){
   return "<li><div class='grow'><b>"+esc(m.subj||"(no subject)")+"</b><small>To "+esc(m.to)+" · "+esc(m.st)+"</small></div></li>"}).join("")+"</ul>":"");
   body.querySelectorAll("[data-mailread]").forEach(function(b){b.onclick=function(){
   STATE.inbox[+b.dataset.mailread].read=true;logAct("Mail read: "+STATE.inbox[+b.dataset.mailread].t);drawMail()}});
@@ -11924,7 +11924,7 @@ function liveGuideCard(el,context){
    logAct("Guide favourite: "+name+(STATE.guideFavs[name]?" pinned.":" unpinned."))}});
   body.querySelectorAll("[data-guide-rec]").forEach(function(b){b.onclick=function(){
    recordMedia(b.dataset.guideRec,"Live Guide TV — "+b.dataset.guideChannel+" — PVR");
-   b.textContent="● Recording set ✓";
+   b.textContent="● PVR source saved ✓";
    var pc=el.querySelector("[data-guide-pvr-count]");
    if(pc)pc.textContent="PVR shelf: "+STATE.pvr.length+" recording"+(STATE.pvr.length===1?"":"s")}});
   body.querySelectorAll("[data-guide-queue]").forEach(function(b){b.onclick=function(){
