@@ -99,7 +99,14 @@
       return '<div class="mg-coord-history-row"><span class="wiredot '+(h.ok?"live":"down")+'"></span><div><b>'+escText(h.label)+'</b><small>'+escText(h.summary)+'</small></div><time>'+new Date(h.at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+'</time></div>';
     }).join("") || '<p class="wp-note">No Coordinator tasks run yet. Choose a real source task above.</p>';
   }
+  function installStyles() {
+    if (document.getElementById("mg-coord-styles")) return;
+    var style=document.createElement("style"); style.id="mg-coord-styles";
+    style.textContent=".mg-coord-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}.mg-coord-action{display:flex;flex-direction:column;gap:7px;text-align:left;min-height:92px;padding:13px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,var(--panel2),var(--panel));color:var(--ink)}.mg-coord-action:hover{border-color:var(--cyan);box-shadow:0 0 14px rgba(57,214,232,.14)}.mg-coord-action:disabled{opacity:.55;cursor:wait}.mg-coord-action b{color:var(--brass2)}.mg-coord-action small,.mg-coord-history-row small{color:var(--muted);line-height:1.45}.mg-coord-output{padding:13px 15px;border:1px solid var(--cyan-dim);border-radius:12px;background:rgba(57,214,232,.06);line-height:1.55;white-space:pre-wrap}.mg-coord-output.is-error{border-color:var(--warn);background:rgba(251,191,36,.06)}.mg-coord-history-row{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:start;padding:9px 0;border-bottom:1px solid var(--line)}.mg-coord-history-row b,.mg-coord-history-row small{display:block}.mg-coord-history-row time{font-size:12px;color:var(--muted)}@media(max-width:900px){.mg-coord-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.mg-coord-grid{grid-template-columns:1fr}}";
+    document.head.appendChild(style);
+  }
   function installPanel() {
+    installStyles();
     var board=document.getElementById("jobBoard");
     if(!board || document.getElementById("realCoordPanel"))return;
     var panel=document.createElement("section");
