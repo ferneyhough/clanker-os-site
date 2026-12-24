@@ -2219,17 +2219,17 @@ function recordMedia(title,sub){
   toast("● Recorded — PVR shelf, ready to play here.");return}
  if(entry.src){
   toast("Already on the PVR shelf — ▶ Play there plays it here.");return}
- entry.st="Set to record — keeping the source…";paintRow();
- logAct("Recording set: "+title);
- notify("Recording set: "+title);
- toast("● Recording set — keeping its real source on the PVR shelf.");
+ entry.st="Saving playable source shortcut…";paintRow();
+ logAct("PVR source shortcut saved: "+title);
+ notify("PVR source shortcut saved: "+title);
+ toast("PVR source shortcut saved — this is not a full DVR recording.");
  resolveSource(title,sub||"").then(function(res){
   if(res.kind==="game"){
    entry.st="Set to record — game shelf kept";
    entry.source="Playable house game kept on the shelf";paintRow();return}
   entry.src=res.src;entry.kind=res.kind;entry.live=!!res.live;
   entry.source=res.source||"Source kept — plays here";
-  entry.st=res.live?"Recording set — live source kept":"Recorded — ready to play";
+  entry.st=res.live?"Live source shortcut saved":"Playable source shortcut saved";
   entry.at=nowT();paintRow();
   logAct("PVR source kept: "+title+" — "+entry.st);
   toast("● PVR ready: "+title+" — ▶ Play on the shelf plays it here.")})
@@ -3024,8 +3024,8 @@ function bindWorkbench(id){
   '<input type="text" class="flex" id="mailTo" placeholder="To — e.g. Mom" aria-label="To">'+
   '<input type="text" class="flex" id="mailSubj" placeholder="Subject" aria-label="Subject"></div>'+
   '<textarea id="mailBody" rows="3" style="width:100%;margin-top:10px" placeholder="Say it plain…" aria-label="Message"></textarea>'+
-  '<div class="row mt"><button class="btn" type="submit">Send</button>'+
-  '<button class="btn ghost" type="button" id="mailDraft">Save draft</button></div></form>'+
+  '<div class="row mt"><button class="btn" type="submit">Open in email app</button>'+
+  '<button class="btn ghost" type="button" id="mailDraft">Save draft details</button></div></form>'+
   (STATE.mailSent.length?'<h3 class="mt">Sent &amp; drafts</h3><ul class="list">'+STATE.mailSent.map(function(m){
   return "<li><div class='grow'><b>"+esc(m.subj||"(no subject)")+"</b><small>To "+esc(m.to)+" · "+esc(m.st)+"</small></div></li>"}).join("")+"</ul>":"");
   body.querySelectorAll("[data-mailread]").forEach(function(b){b.onclick=function(){
@@ -3036,7 +3036,7 @@ function bindWorkbench(id){
   logAct("Mail "+st.toLowerCase()+" to "+to+(subj?": "+subj:""));
   if(st==="Sent"){addPoints(5,"mail sent");notify("Mail sent to "+to+".")}
   drawMail();toast(st==="Sent"?"Sent — plain and done.":"Draft saved — finish it any time.")}
-  document.getElementById("mailForm").onsubmit=function(e){e.preventDefault();save("Sent")};
+  document.getElementById("mailForm").onsubmit=function(e){e.preventDefault();toast("No mail account is connected. Use Open in email app to review and send externally.");};
   document.getElementById("mailDraft").onclick=function(){save("Draft saved")}}
  drawMail();return}
  if(kind==="dash"){
@@ -10755,6 +10755,7 @@ function updateJobLiveUI(statusChanged,flash){
    setTimeout(function(){el.classList.remove("flash")},1800)})})}
 var JOB_LAST_TICK=Date.now();
 function tickJobs(){
+ if(window.__REAL_COORDINATOR_MODE__){JOB_LAST_TICK=Date.now();updateJobLiveUI(false);return;}
  var now=Date.now();
  if(STATE.jobsPaused||document.hidden){
   JOB_LAST_TICK=now;updateJobLiveUI(false);return}
@@ -10815,6 +10816,7 @@ function tickJobs(){
   if(doneRoutine.length)startNext()}
  if(runningCount()>0||changed)STATE.jobsUpdated=now;
  updateJobLiveUI(changed,flash)}
+window.__REAL_COORDINATOR_MODE__=true;
 setInterval(tickJobs,1000);
 document.addEventListener("visibilitychange",function(){
  JOB_LAST_TICK=Date.now()});
@@ -13663,5 +13665,6 @@ renderWireChip();
 go("home");
 setTimeout(function(){probeWires(true)},700);
 </script>
+<script src="./mom-gord-live-coordinator.js" defer></script>
 </body>
 </html>
